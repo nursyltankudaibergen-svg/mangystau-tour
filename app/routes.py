@@ -18,6 +18,7 @@ from flask import (
     flash,
     current_app,
     jsonify,
+    Response,
 )
 
 from markupsafe import Markup, escape
@@ -6105,7 +6106,139 @@ def _inject_site_context():
         "tr": Tr(language),
         "settings": settings(),
         "now_year": date.today().year,
+
+        # Іздеу жүйелері үшін — толық https мекенжайлар
+        "canonical_url": canonical_url,
+        "absolute_url": absolute_url,
+        "site_base": site_base,
     }
+
+
+# =========================================================
+# ІЗДЕУ ЖҮЙЕЛЕРІ: robots.txt, sitemap.xml, canonical
+# =========================================================
+
+def site_base():
+    """
+    Сайттың толық мекенжайы: https://mangystautour.kz
+
+    nginx-тің артында тұрғандықтан Flask-тің өзі http деп
+    ойлайды — шын схеманы X-Forwarded-Proto тақырыбынан
+    аламыз. Әйтпесе canonical мен sitemap https емес, http
+    сілтемелер береді де, Google екі түрлі сайт деп санайды.
+    """
+
+    proto = (
+        request.headers.get("X-Forwarded-Proto")
+        or request.scheme
+        or "https"
+    ).split(",")[0].strip()
+
+    host = (
+        request.headers.get("X-Forwarded-Host")
+        or request.host
+        or ""
+    ).split(",")[0].strip()
+
+    return "{}://{}".format(proto, host)
+
+
+def canonical_url(path=None):
+    """Беттің жалғыз дұрыс мекенжайы — қайталанбасы үшін."""
+
+    if path is None:
+        path = request.path
+
+    return site_base() + path
+
+
+def absolute_url(url):
+    """Суреттің толық мекенжайы — әлеуметтік желілер үшін."""
+
+    url = (url or "").strip()
+
+    if not url:
+        return ""
+
+    if url.startswith("http://") or url.startswith("https://"):
+        return url
+
+    if not url.startswith("/"):
+        url = "/" + url
+
+    return site_base() + url
+
+
+@site_bp.get("/robots.txt")
+def robots_txt():
+    """
+    Іздеу роботтарына нұсқау.
+
+    Әкімшілік, чат және жеке брондау беттері индекстелмеуі керек:
+    оларда басқа адамға керегі жоқ (әрі құпия) мәлімет тұр.
+    """
+
+    lines = [
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /admin",
+        "Disallow: /chat/",
+        "Disallow: /language/",
+        "Disallow: /booking/status",
+        "",
+        "Sitemap: {}/sitemap.xml".format(site_base()),
+        "",
+    ]
+
+    return Response("\n".join(lines), mimetype="text/plain")
+
+
+@site_bp.get("/sitemap.xml")
+def sitemap_xml():
+    """
+    Google-ға сайттың картасы: қандай беттер бар.
+
+    Бұл файлсыз робот беттерді сілтемелер арқылы өзі іздеп
+    табуға мәжбүр — ол баяу. Картамен бірнеше күнде индекстейді.
+    """
+
+    base = site_base()
+
+    try:
+        barlygy = Tour.query.order_by(Tour.sort_order, Tour.id).all()
+    except Exception:
+        barlygy = []
+
+    tours = [t for t in barlygy if getattr(t, "active", True)]
+
+    pages = [
+        (base + "/", "weekly", "1.0"),
+        (base + "/booking", "monthly", "0.8"),
+    ]
+
+    for tour in tours:
+        pages.append((
+            "{}/tour/{}".format(base, tour.id), "monthly", "0.9"
+        ))
+
+    bugin = date.today().isoformat()
+
+    parts = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ]
+
+    for loc, freq, priority in pages:
+        parts.append("  <url>")
+        parts.append("    <loc>{}</loc>".format(escape(loc)))
+        parts.append("    <lastmod>{}</lastmod>".format(bugin))
+        parts.append("    <changefreq>{}</changefreq>".format(freq))
+        parts.append("    <priority>{}</priority>".format(priority))
+        parts.append("  </url>")
+
+    parts.append("</urlset>")
+
+    return Response("\n".join(parts), mimetype="application/xml")
 
 
 # =========================================================

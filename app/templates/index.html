@@ -16,13 +16,13 @@
     {# SEO: бұрын мұнда 4 тілдік if-elif болатын да, IT/FR/PL/JA таңдағанда
        description БОС шығатын. Енді аударма сөздігінен келеді (EN — фолбэк). #}
     <meta name="description" content="{{ tr.discover_text }}">
-    <link rel="canonical" href="{{ request.base_url }}">
+    <link rel="canonical" href="{{ canonical_url() }}">
 
     <meta property="og:title" content="{{ settings.brand_name }} — {{ settings.brand_subtitle }}">
     <meta property="og:description" content="{{ tr.discover_text }}">
-    <meta property="og:image" content="{{ media_url(settings.hero_image) }}">
+    <meta property="og:image" content="{{ absolute_url(media_url(settings.hero_image)) }}">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="{{ request.base_url }}">
+    <meta property="og:url" content="{{ canonical_url() }}">
     <meta name="twitter:card" content="summary_large_image">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
