@@ -81,7 +81,8 @@ def column_sql(column):
         if isinstance(value, str):
             parts.append("DEFAULT '{}'".format(value.replace("'", "''")))
         elif isinstance(value, bool):
-            parts.append("DEFAULT {}".format(1 if value else 0))
+            # Postgres 0/1 қабылдамайды — TRUE/FALSE керек
+            parts.append("DEFAULT {}".format("TRUE" if value else "FALSE"))
         elif isinstance(value, (int, float)):
             parts.append("DEFAULT {}".format(value))
 

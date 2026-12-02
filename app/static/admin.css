@@ -549,7 +549,7 @@ h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -.02em; }
 .admin-overlay.is-visible { opacity: 1; visibility: visible; }
 
 @media (max-width: 1050px) {
-    .admin-columns { grid-template-columns: 1fr; }
+    .admin-columns { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 860px) {
@@ -921,7 +921,7 @@ h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -.02em; }
 }
 
 @media (max-width: 520px) {
-    .booking-head { grid-template-columns: 1fr; gap: 10px; }
+    .booking-head { grid-template-columns: minmax(0, 1fr); gap: 10px; }
     .booking-status,
     .booking-toggle { grid-column: span 1; }
 }
@@ -1110,7 +1110,7 @@ h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -.02em; }
 
 .form-field .mt { margin-top: 8px; }
 
-.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 
 .file-input {
     width: 100%;
@@ -1158,6 +1158,19 @@ h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -.02em; }
     border-radius: 7px;
 }
 
+/* Видеоның көрінісі суретпен бірдей өлшемде тұрсын */
+.image-preview video {
+    display: block;
+    width: 100%;
+    max-height: 200px;
+
+    /* Биіктігі шектелгенде кадр созылып кетпесін */
+    object-fit: cover;
+
+    border-radius: 7px;
+    background: #000;
+}
+
 .image-preview small {
     display: block;
     margin-top: 6px;
@@ -1199,7 +1212,7 @@ h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -.02em; }
 }
 
 @media (max-width: 1050px) {
-    .form-columns { grid-template-columns: 1fr; }
+    .form-columns { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 720px) {
@@ -1215,7 +1228,7 @@ h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -.02em; }
         border-top: 1px solid var(--line);
     }
 
-    .form-row { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Маршрут бағасы — тізімде айқын көрінсін */
@@ -1484,7 +1497,7 @@ h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -.02em; }
 }
 
 @media (max-width: 720px) {
-    .review-grid { grid-template-columns: 1fr; }
+    .review-grid { grid-template-columns: minmax(0, 1fr); }
     .review-item-foot { flex-wrap: wrap; }
 }
 
@@ -1546,7 +1559,7 @@ h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -.02em; }
 .slot-map {
     flex: 0 0 38px;
     display: grid;
-    grid-template-columns: 1.2fr 1fr;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     grid-template-rows: 1fr 1fr;
     gap: 2px;
     width: 38px;
@@ -1671,7 +1684,7 @@ h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -.02em; }
 .thumb-delete:hover { background: var(--bad); }
 
 @media (max-width: 1150px) {
-    .gallery-admin { grid-template-columns: 1fr; }
+    .gallery-admin { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* на телефоне инструменты видны всегда — наведения нет */
@@ -1836,7 +1849,7 @@ h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -.02em; }
 
 .package-price-field {
     display: grid !important;
-    grid-template-columns: 90px 1fr;
+    grid-template-columns: 90px minmax(0, 1fr);
     align-items: center;
     gap: 10px;
     margin-bottom: 8px !important;
@@ -1855,7 +1868,7 @@ h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -.02em; }
 }
 
 .form-row-3 {
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: start;
 }
 
@@ -1870,12 +1883,12 @@ h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -.02em; }
         padding-top: 10px;
         border-top: 1px solid var(--line);
     }
-    .form-row-3 { grid-template-columns: 1fr; }
+    .form-row-3 { grid-template-columns: minmax(0, 1fr); }
     .form-check-inline { margin-top: 0; }
 }
 
 @media (max-width: 520px) {
-    .tour-item { grid-template-columns: 1fr; }
+    .tour-item { grid-template-columns: minmax(0, 1fr); }
     .tour-item-cover { height: 140px; }
 }
 
@@ -2008,3 +2021,1814 @@ body.admin-login-page {
 }
 
 .notice-ok strong { color: var(--ok) !important; }
+
+/* ===========================================================================
+   ҚАРЖЫ БЕТІ (ФИНАНСЫ)
+=========================================================================== */
+
+/* Мәзірдегі белгіше — баған диаграмма */
+.admin-icon-chart {
+    border-radius: 3px;
+    position: relative;
+    overflow: hidden;
+}
+
+.admin-icon-chart::after {
+    content: "";
+    position: absolute;
+    left: 2.5px;
+    bottom: 2.5px;
+
+    width: 2.5px;
+    height: 4px;
+
+    background: currentColor;
+    box-shadow:
+        4px -3px 0 0 currentColor,
+        8px -1px 0 0 currentColor;
+}
+
+/* ---------- күні бар сүзгі ---------- */
+
+.filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.filter-form input[type="date"] {
+    min-height: 40px;
+    padding: 9px 11px;
+
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel-2);
+
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.filter-form input[type="date"]:focus {
+    border-color: rgba(255, 90, 0, .5);
+    outline: none;
+}
+
+.filter-dash { color: var(--dim); font-size: 12px; }
+
+/* Қаржы бетінде күн өрісі форма ішінде де керек */
+.form-field input[type="date"] {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel-2);
+
+    color: var(--text);
+    font: inherit;
+    font-weight: 700;
+}
+
+.form-field input[type="date"]:focus {
+    border-color: rgba(255, 90, 0, .5);
+    outline: none;
+}
+
+/* Қара фондағы күнтізбе белгішесі көрінбей қалады */
+input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+    opacity: .55;
+    cursor: pointer;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+
+/* ---------- түсті санаушылар ---------- */
+
+.stat-ok {
+    background: linear-gradient(180deg, rgba(61, 220, 132, .12), rgba(61, 220, 132, .02)), var(--panel);
+    border-color: rgba(61, 220, 132, .28);
+}
+
+.stat-ok .stat-value { color: var(--ok); }
+
+.stat-bad {
+    background: linear-gradient(180deg, rgba(255, 92, 92, .10), rgba(255, 92, 92, .02)), var(--panel);
+    border-color: rgba(255, 92, 92, .26);
+}
+
+.stat-bad .stat-value { color: var(--bad); }
+
+.stat-warn {
+    background: linear-gradient(180deg, rgba(255, 192, 67, .10), rgba(255, 192, 67, .02)), var(--panel);
+    border-color: rgba(255, 192, 67, .26);
+}
+
+.stat-warn .stat-value { color: var(--warn); }
+
+/* ---------- кіші сандар жолағы ---------- */
+
+.fin-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+
+    margin-bottom: 18px;
+}
+
+.fin-mini {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    padding: 13px 15px;
+
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--panel-2);
+}
+
+.fin-mini > span {
+    color: var(--dim);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.fin-mini > strong {
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+}
+
+.fin-mini > strong small {
+    color: var(--dim);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* ---------- 12 айлық диаграмма ---------- */
+
+.fin-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    color: var(--dim);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.fin-legend .dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-left: 6px;
+
+    border-radius: 3px;
+}
+
+.fin-legend .dot-income  { background: var(--accent); }
+.fin-legend .dot-expense { background: #44515f; }
+
+.fin-chart {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 6px;
+
+    padding: 4px 0 0;
+}
+
+.fin-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+
+    padding: 8px 2px 9px;
+
+    border-radius: 11px;
+}
+
+.fin-col.is-now { background: rgba(255, 255, 255, .03); }
+
+.fin-col-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 3px;
+
+    width: 100%;
+    height: 112px;
+}
+
+.fin-bar {
+    width: 11px;
+    min-height: 3px;
+
+    border-radius: 4px 4px 2px 2px;
+
+    transition: height .5s cubic-bezier(.22, .61, .36, 1);
+}
+
+.fin-bar-income  { background: linear-gradient(180deg, var(--accent), rgba(255, 90, 0, .45)); }
+.fin-bar-expense { background: linear-gradient(180deg, #5b6977, #39434e); }
+
+.fin-col-label {
+    color: var(--dim);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.fin-col.is-now .fin-col-label { color: var(--accent); }
+
+.fin-col-sum {
+    color: var(--text);
+    font-size: 10px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+
+    opacity: .75;
+    white-space: nowrap;
+}
+
+.admin-hint {
+    margin: 14px 0 0;
+    color: var(--dim);
+    font-size: 11px;
+}
+
+.admin-dim { color: var(--dim); font-size: 11px; font-weight: 700; }
+
+/* ---------- жолақты тізім ---------- */
+
+.bar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+
+.bar-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(70px, 1.1fr) auto;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Қаржы бетінде 6 санауыш — 3-тен екі қатар */
+.stat-grid-fin { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+@media (max-width: 1100px) {
+    .stat-grid-fin { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 620px) {
+    .stat-grid-fin { grid-template-columns: minmax(0, 1fr); }
+}
+
+.bar-name {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    min-width: 0;
+}
+
+.bar-name strong {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.bar-name small { color: var(--dim); font-size: 11px; }
+
+.bar-track {
+    display: block;
+    width: 100%;
+    height: 7px;
+
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .05);
+    overflow: hidden;
+}
+
+.bar-track-sm { max-width: 90px; }
+
+.bar-fill {
+    display: block;
+    height: 100%;
+    min-width: 2px;
+
+    border-radius: 999px;
+    background: var(--accent);
+
+    transition: width .5s cubic-bezier(.22, .61, .36, 1);
+}
+
+.bar-income       { background: var(--accent); }
+.bar-expense      { background: #5b6977; }
+.bar-новая        { background: var(--accent); }
+.bar-в-работе     { background: var(--warn); }
+.bar-подтверждена { background: var(--ok); }
+.bar-отменена     { background: var(--bad); }
+
+.bar-value {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+/* ---------- плюс / минус ---------- */
+
+.is-plus  { color: var(--ok) !important; }
+.is-minus { color: var(--bad) !important; }
+
+.nowrap { white-space: nowrap; }
+
+/* ---------- төлемдер кестесі ---------- */
+
+.admin-table-pay tr.is-done td { opacity: .72; }
+
+.pay-form {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.money-input {
+    width: 104px;
+    min-height: 34px;
+    padding: 7px 9px;
+
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--panel-2);
+
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.money-input:focus {
+    border-color: rgba(255, 90, 0, .5);
+    outline: none;
+}
+
+.pay-form .admin-btn-ghost {
+    min-height: 34px;
+    padding: 7px 11px;
+    font-size: 11px;
+}
+
+.pay-track {
+    display: block;
+    width: 78px;
+    height: 6px;
+
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .06);
+    overflow: hidden;
+}
+
+.pay-fill {
+    display: block;
+    height: 100%;
+    min-width: 2px;
+
+    border-radius: 999px;
+    background: var(--ok);
+
+    transition: width .45s ease;
+}
+
+.pay-percent {
+    display: block;
+    margin-top: 4px;
+
+    color: var(--dim);
+    font-size: 10px;
+    font-weight: 800;
+}
+
+/* Кестедегі түйме сілтеме сияқты көрінуі керек */
+button.admin-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+button.admin-link:hover { text-decoration: underline; }
+
+.admin-link-dim    { color: var(--dim) !important; }
+.admin-link-danger { color: var(--bad) !important; margin-left: 10px; }
+
+/* ---------- шығын қосу формасы ---------- */
+
+.expense-form {
+    display: grid;
+    grid-template-columns: 140px 170px minmax(0, 1fr) 170px 130px auto;
+    align-items: end;
+    gap: 12px;
+
+    padding: 15px;
+    margin-bottom: 16px;
+
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel-2);
+}
+
+.expense-form .form-field { margin-bottom: 0; }
+
+.form-field-btn { display: flex; align-items: flex-end; }
+
+.form-field-btn .admin-btn { width: 100%; }
+
+/* ---------- планшет / телефон ---------- */
+
+@media (max-width: 1100px) {
+    .expense-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .expense-form .form-field-wide { grid-column: span 2; }
+    .form-field-btn { grid-column: span 2; }
+}
+
+@media (max-width: 860px) {
+    .fin-chart {
+        grid-template-columns: repeat(12, 42px);
+        gap: 4px;
+
+        overflow-x: auto;
+        padding-bottom: 8px;
+
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .fin-col-bars { height: 90px; }
+    .fin-bar { width: 9px; }
+    .fin-col-sum { font-size: 9px; }
+}
+
+@media (max-width: 640px) {
+    .expense-form {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 13px;
+    }
+
+    .expense-form .form-field-wide,
+    .form-field-btn { grid-column: span 1; }
+
+    .bar-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+    }
+
+    .bar-track { grid-column: span 2; }
+
+    .fin-mini > strong { font-size: 16px; }
+
+    .filter-form { width: 100%; }
+    .filter-form input[type="date"] { flex: 1 1 120px; min-width: 0; }
+}
+
+/* ---------- басты беттегі қаржы блогы ---------- */
+
+.fin-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+}
+
+.fin-summary .fin-mini { background: rgba(255, 255, 255, .02); }
+
+.is-income { color: var(--accent) !important; }
+.is-warn   { color: var(--warn) !important; }
+
+/* ---------- өтінімнің нөмірі және клиенттің бас тартуы ---------- */
+
+.booking-code {
+    display: block;
+    margin-top: 3px;
+
+    color: var(--dim);
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 800;
+    letter-spacing: .08em;
+}
+
+.booking.is-client-cancel { border-color: rgba(255, 92, 92, .3); }
+
+.cancel-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+
+    padding: 11px 15px;
+    margin: -1px -1px 0;
+
+    border-radius: 16px 16px 0 0;
+    background: rgba(255, 92, 92, .12);
+}
+
+.cancel-banner strong {
+    color: #ff8f8f;
+    font-size: 12px;
+    font-weight: 900;
+}
+
+.cancel-banner span {
+    color: var(--dim);
+    font-size: 11px;
+}
+
+/* ===========================================================================
+   ҚАРЖЫ — БАНК КӨРІНІСІ
+   ---------------------------------------------------------------------------
+   Тек қарау үшін: ештеңе енгізілмейді. Сомалар ₸ және $ арасында
+   бет жүктелмей ауысады.
+=========================================================================== */
+
+.bank {
+    padding: 30px 32px 26px;
+    margin-bottom: 16px;
+
+    border: 1px solid rgba(255, 90, 0, .22);
+    border-radius: 22px;
+
+    background:
+        radial-gradient(120% 140% at 100% 0%, rgba(255, 90, 0, .16), transparent 60%),
+        linear-gradient(160deg, #11161d, #0a0d12);
+
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .35);
+}
+
+.bank-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+
+    margin-bottom: 14px;
+}
+
+.bank-label {
+    color: var(--dim);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+}
+
+/* ---------- ₸ / $ ---------- */
+
+.bank-switch {
+    display: inline-flex;
+    padding: 3px;
+
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, .35);
+}
+
+.bank-cur {
+    min-width: 40px;
+    padding: 6px 12px;
+
+    border: 0;
+    border-radius: 999px;
+    background: none;
+
+    color: var(--dim);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+
+    transition: background .22s ease, color .22s ease;
+}
+
+.bank-cur:hover { color: var(--text); }
+
+.bank-cur.is-active {
+    background: var(--accent);
+    color: #fff;
+}
+
+/* ---------- негізгі сан ---------- */
+
+.bank-sum {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+
+    color: #fff;
+    font-size: 46px;
+    font-weight: 900;
+    letter-spacing: -.04em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.05;
+}
+
+.bank-sign {
+    color: var(--accent);
+    font-size: 28px;
+    font-weight: 900;
+}
+
+.bank-second {
+    margin: 10px 0 0;
+
+    color: var(--dim);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.bank-second em { font-style: normal; font-weight: 800; }
+
+.bank-second small {
+    margin-left: 4px;
+    font-size: 11px;
+    opacity: .75;
+}
+
+/* ---------- өткен аймен салыстыру ---------- */
+
+.bank-trend {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    margin: 16px 0 0;
+    padding-top: 15px;
+
+    border-top: 1px solid rgba(255, 255, 255, .07);
+}
+
+.trend {
+    padding: 4px 10px;
+
+    border-radius: 999px;
+
+    font-size: 12px;
+    font-weight: 900;
+}
+
+.trend.is-up   { background: rgba(61, 220, 132, .14); color: var(--ok); }
+.trend.is-down { background: rgba(255, 92, 92, .14);  color: var(--bad); }
+
+.bank-trend small { color: var(--dim); font-size: 12px; }
+
+/* ---------- үш кіші сан ---------- */
+
+.bank-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+
+    margin-bottom: 16px;
+}
+
+.bank-mini {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    padding: 15px 17px;
+
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel);
+}
+
+.bank-mini > span {
+    color: var(--dim);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.bank-mini > strong {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+
+    color: var(--text);
+    font-size: 19px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+}
+
+.bank-mini > strong em {
+    color: var(--accent);
+    font-size: 13px;
+    font-style: normal;
+}
+
+.bank-mini > small { color: var(--dim); font-size: 11px; }
+
+/* ---------- тізім ---------- */
+
+.bank-list {
+    display: flex;
+    flex-direction: column;
+
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+
+    overflow: hidden;
+}
+
+.bank-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    padding: 14px 18px;
+
+    border-bottom: 1px solid var(--line);
+}
+
+.bank-row:last-child { border-bottom: 0; }
+
+.bank-row:hover { background: rgba(255, 255, 255, .02); }
+
+.bank-row-date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    flex: 0 0 40px;
+}
+
+.bank-row-date strong {
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 900;
+    line-height: 1;
+}
+
+.bank-row-date small {
+    margin-top: 2px;
+    color: var(--dim);
+    font-size: 10px;
+}
+
+.bank-row-main {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.bank-row-main strong {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 800;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bank-row-main small {
+    color: var(--dim);
+    font-size: 11px;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bank-row-code {
+    flex: 0 0 auto;
+
+    color: var(--dim);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .06em;
+}
+
+.bank-row-sum {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+
+    flex: 0 0 auto;
+
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.bank-row-sum em {
+    color: var(--accent);
+    font-size: 11px;
+    font-style: normal;
+}
+
+/* ---------- телефон ---------- */
+
+@media (max-width: 760px) {
+
+    .bank { padding: 22px 20px 20px; }
+
+    .bank-sum { font-size: 34px; }
+    .bank-sign { font-size: 21px; }
+
+    .bank-mini-grid { grid-template-columns: minmax(0, 1fr); }
+
+    .bank-row { gap: 12px; padding: 12px 14px; flex-wrap: wrap; }
+
+    .bank-row-code {
+        order: 5;
+        flex: 1 1 100%;
+        padding-left: 52px;
+    }
+}
+
+/* ===========================================================================
+   АНИМАЦИЯ: ВАЛЮТА АУЫСУЫ ЖӘНЕ ЖҰМСАҚ БАСЫЛУ
+=========================================================================== */
+
+/* ---------- сырғымалы қосқыш ---------- */
+
+.bank-switch { position: relative; }
+
+.bank-switch-pill {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+
+    width: calc(50% - 3px);
+    height: calc(100% - 6px);
+
+    border-radius: 999px;
+    background: var(--accent);
+
+    box-shadow: 0 4px 14px rgba(255, 90, 0, .35);
+
+    /* сәл серпілетін қисық — банк қосымшасындағыдай */
+    transition: transform .42s cubic-bezier(.34, 1.42, .5, 1);
+}
+
+.bank-switch.is-usd .bank-switch-pill { transform: translateX(100%); }
+
+.bank-cur {
+    position: relative;
+    z-index: 1;
+
+    overflow: hidden;
+    background: none;
+}
+
+.bank-cur.is-active { background: none; color: #fff; }
+
+.bank-cur:active { transform: scale(.9); }
+
+/* ---------- сан домалағанда ---------- */
+
+.bank-sum span[data-kzt] {
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Карточка бір дем алғандай */
+.bank.is-pulse {
+    animation: bank-pulse .62s cubic-bezier(.22, .61, .36, 1);
+}
+
+@keyframes bank-pulse {
+    0%   { border-color: rgba(255, 90, 0, .22); }
+    35%  { border-color: rgba(255, 90, 0, .65); }
+    100% { border-color: rgba(255, 90, 0, .22); }
+}
+
+/* ---------- валюта таңбасы аусқанда ---------- */
+
+[data-sign],
+[data-sign-alt] {
+    display: inline-block;
+}
+
+.is-flip {
+    animation: sign-flip .34s cubic-bezier(.34, 1.3, .5, 1);
+}
+
+@keyframes sign-flip {
+    0%   { transform: translateY(0) scale(1);      opacity: 1; }
+    40%  { transform: translateY(-7px) scale(.82); opacity: 0; }
+    60%  { transform: translateY(7px) scale(.82);  opacity: 0; }
+    100% { transform: translateY(0) scale(1);      opacity: 1; }
+}
+
+/* ---------- жұмсақ басылу ---------- */
+
+.admin-btn,
+.chip,
+.bank-cur,
+.admin-btn-danger {
+    position: relative;
+    overflow: hidden;
+
+    -webkit-tap-highlight-color: transparent;
+}
+
+.admin-btn,
+.chip,
+.admin-btn-danger {
+    transition:
+        background .2s ease,
+        border-color .2s ease,
+        color .2s ease,
+        transform .22s cubic-bezier(.34, 1.4, .5, 1),
+        box-shadow .22s ease;
+}
+
+.admin-btn:active,
+.admin-btn-danger:active { transform: scale(.955); }
+
+.chip:active { transform: scale(.96); }
+
+/* Басқан жерден тарайтын толқын */
+.press-wave {
+    position: absolute;
+    border-radius: 50%;
+
+    background: rgba(255, 255, 255, .28);
+
+    pointer-events: none;
+    transform: scale(0);
+    opacity: .55;
+
+    animation: press-wave .6s cubic-bezier(.22, .61, .36, 1) forwards;
+}
+
+.chip .press-wave,
+.admin-btn-ghost .press-wave { background: rgba(255, 90, 0, .3); }
+
+@keyframes press-wave {
+    to { transform: scale(1); opacity: 0; }
+}
+
+/* ---------- тізім жолдары ---------- */
+
+.bank-row {
+    transition: background .22s ease, transform .22s cubic-bezier(.34, 1.3, .5, 1);
+}
+
+.bank-row:active { transform: scale(.995); }
+
+/* ---------- анимацияны өшіргендерге ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .bank-switch-pill,
+    .admin-btn,
+    .chip,
+    .bank-row { transition: none; }
+
+    .bank.is-pulse,
+    .is-flip,
+    .press-wave { animation: none; }
+
+    .press-wave { display: none; }
+}
+
+/* ===========================================================================
+   ҚАРЖЫ: СТАТУС СТАТИСТИКАСЫ
+=========================================================================== */
+
+.bank-stats {
+    padding: 18px 20px 16px;
+    margin-bottom: 16px;
+
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+}
+
+.bank-stats-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+
+    margin-bottom: 13px;
+}
+
+.bank-stats-head span {
+    color: var(--dim);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+.bank-stats-head small { color: var(--dim); font-size: 11px; }
+
+/* ---------- бір жолақ ---------- */
+
+.bank-bar {
+    display: flex;
+    gap: 3px;
+
+    height: 8px;
+    margin-bottom: 16px;
+
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.bank-bar-part {
+    display: block;
+    height: 100%;
+
+    border-radius: 999px;
+
+    transition: width .5s cubic-bezier(.22, .61, .36, 1);
+}
+
+.bank-bar-part.is-ok     { background: var(--ok); }
+.bank-bar-part.is-warn   { background: var(--warn); }
+.bank-bar-part.is-accent { background: var(--accent); }
+.bank-bar-part.is-bad    { background: var(--bad); }
+
+/* Жолақ бос болса да көрінсін */
+.bank-bar:empty {
+    background: rgba(255, 255, 255, .05);
+}
+
+/* ---------- төрт күй ---------- */
+
+.bank-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.bank-stat {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    padding: 11px 13px;
+
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel-2);
+}
+
+.bank-stat-dot {
+    flex: 0 0 8px;
+    width: 8px;
+    height: 8px;
+
+    border-radius: 50%;
+}
+
+.bank-stat-dot.is-ok     { background: var(--ok); }
+.bank-stat-dot.is-warn   { background: var(--warn); }
+.bank-stat-dot.is-accent { background: var(--accent); }
+.bank-stat-dot.is-bad    { background: var(--bad); }
+
+.bank-stat-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.bank-stat-text small {
+    color: var(--dim);
+    font-size: 10px;
+    font-weight: 700;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bank-stat-text strong {
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+}
+
+.bank-stat-text strong em {
+    color: var(--dim);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 700;
+}
+
+.bank-stat-sum {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+
+    flex: 0 0 auto;
+
+    color: var(--dim);
+    font-size: 11px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.bank-stat-sum em { font-style: normal; }
+
+@media (max-width: 1180px) {
+    .bank-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+    .bank-stats-grid { grid-template-columns: minmax(0, 1fr); }
+    .bank-stats { padding: 15px 15px 13px; }
+}
+
+/* ===========================================================================
+   АДМИНКАДАҒЫ ЧАТ
+=========================================================================== */
+
+.admin-icon-chat {
+    border-radius: 5px 5px 5px 1px;
+}
+
+.admin-badge.is-chat { background: var(--ok); color: #06240f; }
+
+.chat-admin {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 12px;
+
+    height: calc(100vh - 190px);
+    min-height: 460px;
+}
+
+/* ---------- сол жақ: диалогтар ---------- */
+
+.chat-threads {
+    display: flex;
+    flex-direction: column;
+
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.chat-thread {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    padding: 13px 15px;
+
+    border-bottom: 1px solid var(--line);
+
+    transition: background .18s ease;
+}
+
+.chat-thread:last-child { border-bottom: 0; }
+
+.chat-thread:hover { background: rgba(255, 255, 255, .03); }
+
+.chat-thread.is-active {
+    background: rgba(255, 90, 0, .09);
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.chat-thread-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.chat-thread-top strong {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 800;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chat-thread-top small {
+    flex: 0 0 auto;
+    color: var(--dim);
+    font-size: 10px;
+}
+
+.chat-thread-preview {
+    color: var(--dim);
+    font-size: 12px;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chat-thread-preview em {
+    color: var(--accent);
+    font-style: normal;
+    font-weight: 700;
+}
+
+.chat-thread.is-unread .chat-thread-preview {
+    color: var(--text);
+    font-weight: 700;
+}
+
+.chat-thread-meta {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.chat-thread-meta small { color: var(--dim); font-size: 10px; }
+
+.chat-thread-badge {
+    position: absolute;
+    right: 13px;
+    bottom: 13px;
+
+    min-width: 19px;
+    padding: 2px 6px;
+
+    border-radius: 999px;
+    background: var(--ok);
+
+    color: #06240f;
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 900;
+    text-align: center;
+}
+
+/* ---------- оң жақ: әңгіме ---------- */
+
+.chat-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+
+    overflow: hidden;
+}
+
+.chat-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+
+    padding: 13px 16px;
+
+    border-bottom: 1px solid var(--line);
+    background: var(--panel-2);
+
+    flex: 0 0 auto;
+}
+
+.chat-panel-who {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.chat-panel-who strong { color: var(--text); font-size: 14px; font-weight: 900; }
+
+.chat-panel-who small {
+    color: var(--dim);
+    font-size: 11px;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chat-panel-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.chat-panel-actions form { display: inline; }
+
+/* ---------- хабарлар ---------- */
+
+.chat-log {
+    flex: 1 1 auto;
+
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+
+    padding: 18px;
+
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.chat-line {
+    max-width: 70%;
+    padding: 10px 13px;
+
+    border-radius: 14px;
+
+    font-size: 13px;
+    line-height: 1.5;
+
+    animation: chat-line-in .3s cubic-bezier(.22, .61, .36, 1);
+}
+
+@keyframes chat-line-in {
+    from { opacity: 0; transform: translateY(7px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.chat-line p {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.chat-line span {
+    display: block;
+    margin-top: 4px;
+
+    font-size: 10px;
+    opacity: .55;
+}
+
+.chat-line.is-client {
+    align-self: flex-start;
+
+    border-bottom-left-radius: 4px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+
+    color: var(--text);
+}
+
+.chat-line.is-admin {
+    align-self: flex-end;
+
+    border-bottom-right-radius: 4px;
+    background: var(--accent);
+
+    color: #fff;
+}
+
+.chat-line.is-admin span { text-align: right; }
+
+/* ---------- жауап ---------- */
+
+.chat-reply {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+
+    padding: 12px 14px;
+
+    border-top: 1px solid var(--line);
+    background: var(--panel-2);
+
+    flex: 0 0 auto;
+}
+
+.chat-reply textarea {
+    flex: 1 1 auto;
+
+    min-height: 44px;
+    max-height: 140px;
+    padding: 11px 13px;
+
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--panel);
+
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.45;
+
+    resize: vertical;
+}
+
+.chat-reply textarea:focus {
+    border-color: rgba(255, 90, 0, .5);
+    outline: none;
+}
+
+.chat-reply .admin-btn { min-height: 44px; }
+
+/* ---------- телефон ---------- */
+
+@media (max-width: 900px) {
+
+    .chat-admin {
+        grid-template-columns: minmax(0, 1fr);
+        height: auto;
+    }
+
+    .chat-threads {
+        max-height: 280px;
+    }
+
+    .chat-panel { min-height: 460px; }
+
+    .chat-line { max-width: 85%; }
+
+    .chat-panel-head { gap: 10px; }
+}
+
+/* ---------- боттың жинағаны ---------- */
+
+.chat-answers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+
+    padding: 11px 16px;
+
+    border-bottom: 1px solid var(--line);
+    background: rgba(255, 90, 0, .06);
+
+    flex: 0 0 auto;
+}
+
+.chat-answers-label {
+    color: var(--dim);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+.chat-answer {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+
+    padding: 5px 11px;
+
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+}
+
+.chat-answer small {
+    color: var(--dim);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.chat-answer strong {
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+/* ---------- боттың хабары ---------- */
+
+.chat-line.is-bot {
+    align-self: flex-start;
+
+    border-bottom-left-radius: 4px;
+    border: 1px dashed rgba(255, 90, 0, .35);
+    background: rgba(255, 90, 0, .07);
+
+    color: rgba(255, 255, 255, .85);
+}
+
+.chat-line.is-bot::before {
+    content: "Помощник";
+
+    display: block;
+    margin-bottom: 4px;
+
+    color: var(--accent);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+/* ===========================================================================
+   ТЕЛЕФОНДА БЕТ ӨЗІНЕН-ӨЗІ ҮЛКЕЙМЕСІН
+   ---------------------------------------------------------------------------
+   iOS Safari-дың ережесі: өрістің шрифті 16px-тен кіші болса, оған
+   басқан кезде бетті автоматты түрде жақындатады да, солай қалдырады.
+   Шешімі біреу — телефонда барлық өрістің шрифтін 16px қылу.
+
+   viewport-қа maximum-scale=1 жазуға БОЛМАЙДЫ: ол саусақпен
+   үлкейтуді де өшіреді, көзі нашар адам сайтты оқи алмай қалады.
+=========================================================================== */
+
+@media (max-width: 860px) {
+
+    .admin input[type="text"],
+    .admin input[type="search"],
+    .admin input[type="number"],
+    .admin input[type="email"],
+    .admin input[type="password"],
+    .admin input[type="date"],
+    .admin input[type="tel"],
+    .admin select,
+    .admin textarea {
+        font-size: 16px !important;
+    }
+
+    /* Шрифт үлкейген соң биіктігі де сәйкес болсын */
+    .chat-reply textarea { min-height: 48px; }
+
+    .money-input { width: 120px; min-height: 40px; }
+
+    .filter-form input[type="date"] { min-height: 44px; }
+}
+
+/* ===========================================================================
+   ТЕЛЕФОН: ЭКРАНҒА СЫЮЫ
+=========================================================================== */
+
+@media (max-width: 860px) {
+
+    /* ---------- жоғарғы жолақ ---------- */
+    /* Бұрын бәрі бір қатарда тұрып, тақырып пен түйме қысылып қалатын.
+       Енді түймелер өз қатарына түседі. */
+
+    .admin-top {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .admin-top-text {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .admin-top-text h1 {
+        overflow-wrap: break-word;
+    }
+
+    .admin-top-actions {
+        flex: 1 1 100%;
+        margin-left: 0;
+    }
+
+    .admin-top-actions .admin-btn {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+
+    /* ---------- кестелер ---------- */
+    /* Кесте экранға сыймаса, өз ішінде жанына сырғиды.
+       Оң жағында көмескі жиек тұрады — әрі қарай бар екені білінеді. */
+
+    .admin-card { overflow: hidden; }
+
+    .admin-table-wrap {
+        position: relative;
+
+        margin: 0 -14px;
+        padding: 0 14px;
+
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+
+        scrollbar-width: thin;
+    }
+
+    .admin-table-wrap::-webkit-scrollbar { height: 4px; }
+
+    .admin-table-wrap::-webkit-scrollbar-thumb {
+        border-radius: 999px;
+        background: rgba(255, 255, 255, .18);
+    }
+
+    /* Бағаналар қысылып оқылмай қалмасын — сырғығаны жақсы */
+    .admin-table { min-width: 520px; }
+
+    .admin-table th,
+    .admin-table td { padding-left: 9px; padding-right: 9px; }
+
+    /* Ештеңе экраннан шығып кетпесін */
+    .admin-main { overflow-x: hidden; }
+}
+
+@media (max-width: 560px) {
+    .admin-top-text h1 { font-size: 18px; }
+}
+
+/* Сурет дайындалып жатқанда шығатын хабар */
+.upload-note {
+    display: block;
+    margin-top: 6px;
+
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* ===========================================================================
+   БІРЫҢҒАЙ ӨЛШЕМ: РАМКАЛАР БІР СЫЗЫҚТА
+   ---------------------------------------------------------------------------
+   Бұрын әр блоктың өз бұрыш радиусы (13, 14, 16, 20, 22px) және өз
+   шегінісі (14, 15, 17, 18, 20, 32px) болатын. Сондықтан блоктардың
+   ішіндегі мәтін әр жерден басталып, беттің сол жақ шеті тегіс
+   көрінбейтін.
+
+   Енді бәрі бір өлшемде:
+     · үлкен блок   — 16px бұрыш, 18px шегініс
+     · ішкі тақтайша — 12px бұрыш
+     · батырма/өріс  — 10px бұрыш
+
+   Осы блок файлдың ЕҢ СОҢЫНДА тұруы керек.
+=========================================================================== */
+
+:root {
+    --r-card: 16px;      /* үлкен блок */
+    --r-tile: 12px;      /* ішкі тақтайша */
+    --r-control: 10px;   /* батырма, өріс */
+    --pad-card: 18px;    /* блоктың бүйір шегінісі */
+}
+
+/* ---------- бұрыштар ---------- */
+
+.admin-card,
+.stat,
+.bank,
+.bank-stats,
+.bank-list,
+.chat-threads,
+.chat-panel,
+.notice-card,
+.expense-form { border-radius: var(--r-card); }
+
+.bank-mini,
+.bank-stat,
+.fin-mini,
+.route-row,
+.chat-answer,
+.image-preview { border-radius: var(--r-tile); }
+
+/* ---------- бүйір шегінісі: бәрі бір тік сызықтан ---------- */
+
+.bank { padding: 24px var(--pad-card) 20px; }
+
+.bank-stats { padding: 16px var(--pad-card) 15px; }
+
+.bank-mini { padding: 15px var(--pad-card); }
+
+.bank-row { padding: 14px var(--pad-card); }
+
+.chat-thread { padding: 13px var(--pad-card); }
+
+.chat-thread-badge { right: var(--pad-card); }
+
+.chat-panel-head,
+.chat-answers,
+.chat-reply { padding-left: var(--pad-card); padding-right: var(--pad-card); }
+
+.chat-log { padding: 18px var(--pad-card); }
+
+/* ---------- кестенің бірінші бағанасы блоктың шетімен тең ---------- */
+
+.admin-table th:first-child,
+.admin-table td:first-child { padding-left: 0; }
+
+.admin-table th:last-child,
+.admin-table td:last-child { padding-right: 0; }
+
+/* ---------- жұмсақ басылу: басуға болатын бәріне ---------- */
+
+.admin-btn,
+.admin-btn-ghost,
+.admin-btn-danger,
+.chip,
+.bank-cur,
+.admin-link,
+.admin-nav-item,
+.booking-toggle,
+.route-tools button,
+.chat-thread,
+.chat-hide,
+.toggle-pill,
+.admin-logout,
+.admin-site-link {
+    position: relative;
+    overflow: hidden;
+
+    -webkit-tap-highlight-color: transparent;
+
+    transition:
+        background .2s ease,
+        border-color .2s ease,
+        color .2s ease,
+        box-shadow .2s ease,
+        transform .22s cubic-bezier(.34, 1.4, .5, 1);
+}
+
+.admin-btn:active,
+.admin-btn-ghost:active,
+.admin-btn-danger:active { transform: scale(.955); }
+
+.chip:active,
+.bank-cur:active,
+.booking-toggle:active,
+.route-tools button:active,
+.toggle-pill:active { transform: scale(.94); }
+
+.admin-link:active,
+.admin-nav-item:active,
+.admin-logout:active,
+.admin-site-link:active { transform: scale(.97); }
+
+.chat-thread:active { transform: scale(.99); }
+
+/* Өшірулі түйме басылмайды */
+.admin-btn:disabled:active,
+.admin-btn-ghost:disabled:active,
+.admin-btn-danger:disabled:active { transform: none; }
+
+/* Басқан жерден тарайтын толқын */
+.press-wave {
+    position: absolute;
+    border-radius: 50%;
+
+    background: rgba(255, 255, 255, .26);
+
+    pointer-events: none;
+    transform: scale(0);
+    opacity: .5;
+
+    animation: press-wave .6s cubic-bezier(.22, .61, .36, 1) forwards;
+}
+
+.chip .press-wave,
+.admin-btn-ghost .press-wave,
+.admin-link .press-wave,
+.admin-nav-item .press-wave,
+.chat-thread .press-wave,
+.route-tools button .press-wave { background: rgba(255, 90, 0, .28); }
+
+@keyframes press-wave {
+    to { transform: scale(1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .admin-btn, .admin-btn-ghost, .admin-btn-danger,
+    .chip, .bank-cur, .admin-link, .admin-nav-item,
+    .booking-toggle, .chat-thread, .toggle-pill { transition: none; }
+
+    .press-wave { display: none; }
+}
+
+/* Админкадағы жауап өрісінде де жолақ көрінбесін */
+.chat-reply textarea {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.chat-reply textarea::-webkit-scrollbar { width: 0; height: 0; display: none; }

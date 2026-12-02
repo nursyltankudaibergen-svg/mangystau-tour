@@ -4,29 +4,187 @@
 {% block heading %}Заявки{% endblock %}
 
 {% block subheading %}
-    <p>{{ items | length }} заявок · {{ total_sum }} ₸</p>
+    <p>{{ period_label }} · {{ items | length }} заявок</p>
+{% endblock %}
+
+{% block head %}
+<style>
+    /* Топтық өтінімнің белгісі. admin.css ішінде .tag бар,
+       біз тек түсін ауыстырамыз. */
+    .tag-group {
+        border-color: rgba(255, 90, 0, .45) !important;
+        background: rgba(255, 90, 0, .12) !important;
+        color: #ff8a3d !important;
+    }
+</style>
 {% endblock %}
 
 {% block content %}
 
-<!-- ===================== СҮЗГІ ===================== -->
+{# Аралық сүзгісін сілтемелерде жоғалтып алмау үшін #}
+{% set keep = period if period != 'all' else None %}
+
+<!-- ===================== ҚАРЖЫ ===================== -->
+<section class="bank" data-rate="{{ rate }}">
+
+    <div class="bank-top">
+        <span class="bank-label">Доход · {{ period_label }}</span>
+
+        <div class="bank-switch" id="bankSwitch" role="group" aria-label="Валюта">
+            <span class="bank-switch-pill" aria-hidden="true"></span>
+            <button type="button" class="bank-cur is-active" data-cur="kzt">₸</button>
+            <button type="button" class="bank-cur" data-cur="usd">$</button>
+        </div>
+    </div>
+
+    <strong class="bank-sum">
+        <span class="bank-sign" data-sign>₸</span>
+        <span data-kzt="{{ stats.total }}" data-usd="{{ stats.total_usd }}">{{ stats.total }}</span>
+    </strong>
+
+    <p class="bank-second">
+        ≈ <span data-kzt="{{ stats.total_usd }}" data-usd="{{ stats.total }}">{{ stats.total_usd }}</span>
+        <em data-sign-alt>$</em>
+        <small>· курс 1 $ = {{ rate_text }} ₸</small>
+    </p>
+
+    {% if previous %}
+    <p class="bank-trend">
+        {% if previous.change is not none %}
+        <span class="trend {{ 'is-up' if previous.is_up else 'is-down' }}">
+            {{ '▲' if previous.is_up else '▼' }} {{ previous.change | abs }}%
+        </span>
+        {% endif %}
+        <small>{{ previous.label }}: {{ previous.total }} ₸</small>
+    </p>
+    {% endif %}
+
+</section>
+
+
+<!-- ===================== АРАЛЫҚ ===================== -->
+<section class="filters">
+
+    <div class="filter-chips">
+        <a class="chip{% if period == 'all' %} is-active{% endif %}"
+           href="{{ url_for('admin.bookings', status=current_status or None, q=query or None) }}">Всё время</a>
+
+        <a class="chip{% if period == 'month' %} is-active{% endif %}"
+           href="{{ url_for('admin.bookings', period='month', status=current_status or None, q=query or None) }}">Этот месяц</a>
+
+        <a class="chip{% if period == 'prev' %} is-active{% endif %}"
+           href="{{ url_for('admin.bookings', period='prev', status=current_status or None, q=query or None) }}">Прошлый месяц</a>
+
+        <a class="chip{% if period == 'year' %} is-active{% endif %}"
+           href="{{ url_for('admin.bookings', period='year', status=current_status or None, q=query or None) }}">Этот год</a>
+    </div>
+
+    <form class="filter-form" method="GET" action="{{ url_for('admin.bookings') }}">
+        {% if current_status %}<input type="hidden" name="status" value="{{ current_status }}">{% endif %}
+        {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+
+        <input type="date" name="from" value="{{ day_from.isoformat() if day_from and period == 'custom' else '' }}">
+        <span class="filter-dash">—</span>
+        <input type="date" name="to" value="{{ day_to.isoformat() if day_to and period == 'custom' else '' }}">
+        <button type="submit" class="admin-btn admin-btn-ghost">Показать</button>
+    </form>
+
+</section>
+
+
+<!-- ===================== ЗАЯВКИ + ЕСЕП ===================== -->
+<section class="bank-mini-grid">
+
+    <div class="bank-mini">
+        <span>Заявок</span>
+        <strong>{{ stats.count }}</strong>
+        <small>за выбранный период</small>
+    </div>
+
+    <div class="bank-mini">
+        <span>За 3 месяца</span>
+        <strong>
+            <em data-sign>₸</em>
+            <span data-kzt="{{ stats.quarter }}" data-usd="{{ stats.quarter_usd }}">{{ stats.quarter }}</span>
+        </strong>
+        <small>{{ stats.quarter_count }} заявок</small>
+    </div>
+
+    <div class="bank-mini">
+        <span>За год</span>
+        <strong>
+            <em data-sign>₸</em>
+            <span data-kzt="{{ stats.year }}" data-usd="{{ stats.year_usd }}">{{ stats.year }}</span>
+        </strong>
+        <small>{{ stats.year_count }} заявок</small>
+    </div>
+
+</section>
+
+
+<!-- ===================== СТАТУС СТАТИСТИКАСЫ ===================== -->
+<section class="bank-stats">
+
+    <div class="bank-stats-head">
+        <span>Статистика заявок</span>
+        <small>всего {{ stats.all_count }}</small>
+    </div>
+
+    <div class="bank-bar" aria-hidden="true">
+        {% for row in status_rows %}
+        {% if row.percent %}
+        <span
+            class="bank-bar-part is-{{ row.tone }}"
+            style="width: {{ row.percent }}%;"
+            title="{{ row.label }}: {{ row.count }}"
+        ></span>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    <div class="bank-stats-grid">
+        {% for row in status_rows %}
+        <div class="bank-stat">
+            <span class="bank-stat-dot is-{{ row.tone }}" aria-hidden="true"></span>
+
+            <span class="bank-stat-text">
+                <small>{{ row.label }}</small>
+                <strong>{{ row.count }} <em>· {{ row.percent }}%</em></strong>
+            </span>
+
+            <span class="bank-stat-sum">
+                <em data-sign>₸</em>
+                <span data-kzt="{{ row.amount }}" data-usd="{{ row.amount_usd }}">{{ row.amount }}</span>
+            </span>
+        </div>
+        {% endfor %}
+    </div>
+
+</section>
+
+
+<!-- ===================== СТАТУС СҮЗГІСІ ===================== -->
 <section class="filters">
 
     <div class="filter-chips">
         <a
             class="chip{% if not current_status %} is-active{% endif %}"
-            href="{{ url_for('admin.bookings', q=query or None) }}"
+            href="{{ url_for('admin.bookings', period=keep, q=query or None) }}"
         >Все <em>{{ counts[''] }}</em></a>
 
         {% for name in statuses %}
         <a
             class="chip chip-{{ name | lower | replace(' ', '-') }}{% if current_status == name %} is-active{% endif %}"
-            href="{{ url_for('admin.bookings', status=name, q=query or None) }}"
+            href="{{ url_for('admin.bookings', period=keep, status=name, q=query or None) }}"
         >{{ name }} <em>{{ counts.get(name, 0) }}</em></a>
         {% endfor %}
     </div>
 
     <form class="filter-search" method="GET" action="{{ url_for('admin.bookings') }}">
+        {% if keep %}
+        <input type="hidden" name="period" value="{{ period }}">
+        {% endif %}
+
         {% if current_status %}
         <input type="hidden" name="status" value="{{ current_status }}">
         {% endif %}
@@ -42,13 +200,15 @@
         <button type="submit" class="admin-btn admin-btn-ghost">Поиск</button>
 
         {% if query %}
-        <a class="admin-btn admin-btn-ghost" href="{{ url_for('admin.bookings', status=current_status or None) }}">
+        <a class="admin-btn admin-btn-ghost" href="{{ url_for('admin.bookings', period=keep, status=current_status or None) }}">
             Очистить
         </a>
         {% endif %}
     </form>
 
 </section>
+
+<p class="admin-hint">Найдено {{ items | length }} заявок на сумму {{ total_sum }} ₸</p>
 
 
 <!-- ===================== ӨТІНІМДЕР ===================== -->
@@ -57,7 +217,22 @@
 <div class="booking-list">
     {% for b in items %}
 
-    <article class="admin-card booking" id="booking-{{ b.id }}">
+    {# Топтық өтінім бе? mode бағанасы ескі базада болмауы мүмкін,
+       сондықтан «or ''» арқылы қорғаймыз. #}
+    {% set is_group = (b.mode or '') == 'group' %}
+    {% set dep = (group_info or {}).get(b.id|string) %}
+
+    <article class="admin-card booking{% if b.cancelled_by == 'client' %} is-client-cancel{% endif %}" id="booking-{{ b.id }}">
+
+        {% if b.cancelled_by == 'client' %}
+        <div class="cancel-banner">
+            <strong>Клиент отменил заявку сам</strong>
+            <span>
+                {% if b.cancelled_at %}{{ b.cancelled_at.strftime('%d.%m.%Y %H:%M') }}{% endif %}
+                {% if b.cancel_reason %} · «{{ b.cancel_reason }}»{% endif %}
+            </span>
+        </div>
+        {% endif %}
 
         <!-- ---------- ҮСТІҢГІ ЖОЛ ---------- -->
         <div class="booking-head">
@@ -70,20 +245,25 @@
             <div class="booking-who">
                 <strong>{{ b.name }}</strong>
                 <small>{{ b.phone }}</small>
+                <em class="booking-code">{{ code(b) }}</em>
             </div>
 
             <div class="booking-people">
                 <span class="field-label">Тур</span>
                 <strong>{{ b.tour or '—' }}</strong>
-                {% if b.package %}
+                {% if is_group %}
+                <small class="tag tag-group">В ГРУППЕ</small>
+                {% elif b.package %}
                 <small class="tag">{{ b.package | upper }}</small>
                 {% endif %}
             </div>
 
             <div class="booking-people">
-                <span class="field-label">Дата тура</span>
+                <span class="field-label">{{ 'Выезд' if is_group else 'Дата тура' }}</span>
                 <strong class="nums">
-                    {% if b.tour_date %}
+                    {% if is_group and dep %}
+                        {{ dep.label }}
+                    {% elif b.tour_date %}
                         {{ b.tour_date.strftime('%d.%m.%Y') }}
                     {% else %}—{% endif %}
                 </strong>
@@ -93,8 +273,13 @@
             </div>
 
             <div class="booking-people">
+                {% if is_group %}
+                <span class="field-label">Мест</span>
+                <strong class="nums">{{ seats_of(b) }}</strong>
+                {% else %}
                 <span class="field-label">Машин / гостей</span>
                 <strong class="nums">{{ b.groups or 1 }} · {{ b.guests or 1 }}</strong>
+                {% endif %}
             </div>
 
             <div class="booking-sum">
@@ -137,6 +322,17 @@
                     <h3>Контакты</h3>
 
                     <p class="field">
+                        <span>Номер заявки</span>
+                        <strong>
+                            <a
+                                class="admin-link"
+                                href="{{ url_for('site.booking_status', code=code(b)) }}"
+                                target="_blank" rel="noopener"
+                            >{{ code(b) }} ↗</a>
+                        </strong>
+                    </p>
+
+                    <p class="field">
                         <span>Телефон</span>
                         <strong>{{ b.phone }}</strong>
                     </p>
@@ -172,7 +368,34 @@
                         <strong>{{ b.tour or '—' }}</strong>
                     </p>
 
-                    {% if b.package %}
+                    {% if is_group %}
+                    <p class="field">
+                        <span>Тип</span>
+                        <strong>В группе</strong>
+                    </p>
+
+                    {% if dep %}
+                    <p class="field">
+                        <span>Выезд</span>
+                        <strong>
+                            <a class="admin-link"
+                               href="{{ url_for('admin.departure_page', id=dep.id) }}"
+                            >{{ dep.label }} ↗</a>
+                        </strong>
+                    </p>
+
+                    <p class="field">
+                        <span>Длительность</span>
+                        <strong>{{ dep.days }} дн.</strong>
+                    </p>
+
+                    <p class="field">
+                        <span>Цена за человека</span>
+                        <strong>{{ money(dep.price) }} ₸</strong>
+                    </p>
+                    {% endif %}
+
+                    {% elif b.package %}
                     <p class="field">
                         <span>Пакет</span>
                         <strong>{{ b.package | upper }}</strong>
@@ -186,10 +409,17 @@
                     </p>
                     {% endif %}
 
+                    {% if is_group %}
+                    <p class="field">
+                        <span>Мест</span>
+                        <strong>{{ seats_of(b) }} чел.</strong>
+                    </p>
+                    {% else %}
                     <p class="field">
                         <span>Машин / гостей</span>
                         <strong>{{ b.groups or 1 }} машин · {{ b.guests or 1 }} чел.</strong>
                     </p>
+                    {% endif %}
 
                     {% if b.services %}
                     <p class="field field-wide">
@@ -268,6 +498,174 @@
 
 
 {% block scripts %}
+<script>
+/* ---------------------------------------------------------------
+   ₸ / $ ауыстырғыш.
+
+   Бет қайта жүктелмейді: сандар ескі мәннен жаңасына дейін
+   домалап барады, таңбасы жұмсақ ауысады.
+--------------------------------------------------------------- */
+(function () {
+
+    var root = document.querySelector(".bank");
+    if (!root) return;
+
+    var switcher = document.getElementById("bankSwitch");
+    var buttons = Array.prototype.slice.call(document.querySelectorAll(".bank-cur"));
+    var values = Array.prototype.slice.call(document.querySelectorAll("[data-kzt]"));
+    var signs = Array.prototype.slice.call(document.querySelectorAll("[data-sign]"));
+    var signsAlt = Array.prototype.slice.call(document.querySelectorAll("[data-sign-alt]"));
+
+    var KEY = "mt-admin-currency";
+    var DURATION = 620;
+
+    var calm = window.matchMedia
+        && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    var current = "kzt";
+    var frame = null;
+
+    function toNumber(text) {
+        var digits = String(text || "").replace(/[^\d]/g, "");
+        return digits ? parseInt(digits, 10) : 0;
+    }
+
+    function format(value) {
+        var whole = Math.round(value);
+        var text = String(whole);
+        var out = "";
+
+        // 1980000 → "1 980 000"
+        for (var i = 0; i < text.length; i++) {
+            if (i > 0 && (text.length - i) % 3 === 0) out += " ";
+            out += text.charAt(i);
+        }
+
+        return out;
+    }
+
+    /* Басында жұмсақ, соңында баяу — ақша домалап тоқтағандай */
+    function ease(t) {
+        return 1 - Math.pow(1 - t, 4);
+    }
+
+    function roll(currency) {
+        var attribute = currency === "usd" ? "data-usd" : "data-kzt";
+
+        var items = values.map(function (node) {
+            return {
+                node: node,
+                from: toNumber(node.textContent),
+                to: toNumber(node.getAttribute(attribute)),
+                text: node.getAttribute(attribute)
+            };
+        });
+
+        if (calm) {
+            items.forEach(function (item) { item.node.textContent = item.text; });
+            return;
+        }
+
+        if (frame) cancelAnimationFrame(frame);
+
+        var started = null;
+
+        function step(now) {
+            if (started === null) started = now;
+
+            var progress = Math.min((now - started) / DURATION, 1);
+            var eased = ease(progress);
+
+            items.forEach(function (item) {
+                if (progress >= 1) {
+                    item.node.textContent = item.text;
+                    return;
+                }
+                item.node.textContent = format(item.from + (item.to - item.from) * eased);
+            });
+
+            if (progress < 1) {
+                frame = requestAnimationFrame(step);
+            } else {
+                frame = null;
+            }
+        }
+
+        frame = requestAnimationFrame(step);
+    }
+
+    function flip(nodes, text) {
+        nodes.forEach(function (node) {
+            if (calm) {
+                node.textContent = text;
+                return;
+            }
+
+            node.classList.remove("is-flip");
+            void node.offsetWidth;          // анимацияны қайта қосу
+            node.classList.add("is-flip");
+
+            window.setTimeout(function () {
+                node.textContent = text;
+            }, 110);
+        });
+    }
+
+    function apply(currency, animated) {
+
+        if (currency === current && animated) return;
+
+        current = currency;
+
+        if (switcher) switcher.classList.toggle("is-usd", currency === "usd");
+
+        buttons.forEach(function (button) {
+            button.classList.toggle(
+                "is-active",
+                button.getAttribute("data-cur") === currency
+            );
+        });
+
+        if (animated) {
+            roll(currency);
+            flip(signs, currency === "usd" ? "$" : "₸");
+            flip(signsAlt, currency === "usd" ? "₸" : "$");
+
+            root.classList.remove("is-pulse");
+            void root.offsetWidth;
+            root.classList.add("is-pulse");
+        } else {
+            var attribute = currency === "usd" ? "data-usd" : "data-kzt";
+            values.forEach(function (node) {
+                node.textContent = node.getAttribute(attribute);
+            });
+            signs.forEach(function (node) {
+                node.textContent = currency === "usd" ? "$" : "₸";
+            });
+            signsAlt.forEach(function (node) {
+                node.textContent = currency === "usd" ? "₸" : "$";
+            });
+        }
+
+        try { localStorage.setItem(KEY, currency); } catch (error) {}
+    }
+
+    buttons.forEach(function (button) {
+        button.addEventListener("click", function () {
+            apply(button.getAttribute("data-cur"), true);
+        });
+    });
+
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (error) {}
+
+    if (saved === "usd") apply("usd", false);
+})();
+
+
+/* Түймелердің жұмсақ басылуы admin-ui.js ішінде — барлық бетке ортақ */
+</script>
+
 <script>
 /* Өтінімнің толық мәліметін ашу-жабу */
 (function () {

@@ -30,6 +30,9 @@
     <link rel="stylesheet" href="{{ asset('tour-detail.css') }}">
     <link rel="stylesheet" href="{{ asset('depth.css') }}">
     <link rel="stylesheet" href="{{ asset('mobile.css') }}">
+
+    {# Турдың P / G қосқышы осы файлдан стиль алады #}
+    <link rel="stylesheet" href="{{ asset('group.css') }}">
 </head>
 
 <body>
@@ -41,6 +44,44 @@
    Бұрын әр тур үшін HTML-де қолмен жазылған ~1500 жол болатын, әрі
    логика тур АТАУЫНА байланған: атауды өзгертсең — маршрут жоғалатын.
 ------------------------------------------------------------------ #}
+{# ==================================================================
+   ТОПТЫҚ ШЫҒУ БЛОГЫ
+   ==================================================================
+   Оң жақтағы панельде пакеттердің орнына шығады. Екі тармақта да
+   (бағыт таңдалатын бір күндік тур және пакеттер) бірдей болу үшін
+   макрос етіп жаздық.
+   ================================================================== #}
+{% macro group_panel(tour, group, tr, language) %}
+{# Жеке турдың карточкасымен ДӘЛ БІРДЕЙ: сол класстар, сол құрылым.
+   Айырмасы екеу ғана — баға адам басына, батырма топтық брондауға.
+   Пакет (BASIC / PLUS / DELUXE) таңдау жоқ: топтық шығуда қызмет
+   деңгейі біреу, сондықтан мазмұны BASIC-тен алынады. #}
+{% set base = get_package('basic') %}
+<article class="package-card group-panel">
+
+    <p class="package-tagline">{{ L(base.tagline, language) }}</p>
+
+    <p class="package-price">
+        <strong data-kzt="{{ group.price }}">{{ group.price_text }} ₸</strong>
+        <small>{{ tr.per_person }}</small>
+    </p>
+
+    <p class="package-includes-label">{{ tr.package_includes }}</p>
+    <ul class="package-features">
+        {% for feature in base.features %}
+        <li>{{ L(feature, language) }}</li>
+        {% endfor %}
+    </ul>
+
+    <a
+        class="package-button is-current"
+        href="{{ url_for('site.booking', tour=tour.id, mode='group') }}"
+    >{{ tr.book_group }}</a>
+
+</article>
+{% endmacro %}
+
+
 {% set meta = route_meta(tour) %}
 {% set routes = routes_for(tour) %}
 {% set unit_word = tr.day if meta.unit == 'day' else tr.route %}
@@ -206,17 +247,57 @@
                Қосқыш пакеттердікімен бірдей — сол JS, сол анимация. --- #}
         {% set active_route = selected_route or options[0].n %}
 
-        <aside class="packages-aside" id="packages">
+        <aside
+            class="packages-aside"
+            id="packages"
+            {% if group %}data-tour-mode="{{ 'group' if group.only else 'private' }}"{% endif %}
+        >
 
             <div class="aside-head">
-                <h2 class="packages-aside-title">{{ tr.choose_route }}</h2>
+                <h2 class="packages-aside-title">
+                    {%- if group -%}
+                    <span class="mode-only-private">{{ tr.choose_route }}</span>
+                    <span class="mode-only-group">{{ tr.group_card_title }}</span>
+                    {%- else -%}{{ tr.choose_route }}
+                    {%- endif -%}
+                </h2>
             <div class="currency-switch" role="group" aria-label="{{ tr.currency }}">
                 <span class="currency-indicator" aria-hidden="true"></span>
                 <button type="button" data-currency="KZT" aria-pressed="true">₸</button>
                 <button type="button" data-currency="USD" aria-pressed="false">$</button>
             </div>
             </div>
-            <p class="packages-intro">{{ tr.choose_route_text }}</p>
+            <p class="packages-intro">
+                {%- if group -%}
+                <span class="mode-only-private">{{ tr.choose_route_text }}</span>
+                <span class="mode-only-group">{{ tr.group_note }}</span>
+                {%- else -%}{{ tr.choose_route_text }}
+                {%- endif -%}
+            </p>
+
+            {# ---- P / G ----
+               Тек топтық шығуы бар турда шығады. Тек топпен сатылатын
+               турда қосқыш жоқ — бет бірден топтық күйде ашылады. #}
+            {% if group and not group.only %}
+            <div class="tour-modes" role="group" aria-label="{{ tr.tour_type }}">
+                <button
+                    type="button" class="tour-mode is-active"
+                    data-tour-pick="private" aria-pressed="true"
+                >
+                    <span class="tour-mode-key">P</span>
+                    <span class="tour-mode-word">{{ tr.private_tour_short }}</span>
+                </button>
+                <button
+                    type="button" class="tour-mode"
+                    data-tour-pick="group" aria-pressed="false"
+                >
+                    <span class="tour-mode-key">G</span>
+                    <span class="tour-mode-word">{{ tr.group_tour }}</span>
+                </button>
+            </div>
+            {% endif %}
+
+            {% if group %}{{ group_panel(tour, group, tr, language) }}{% endif %}
 
             <div class="package-tabs package-tabs-routes" role="tablist">
 
@@ -281,17 +362,57 @@
 
         {% else %}
         <!-- ================= RIGHT: ПАКЕТТЕР ================= -->
-        <aside class="packages-aside" id="packages">
+        <aside
+            class="packages-aside"
+            id="packages"
+            {% if group %}data-tour-mode="{{ 'group' if group.only else 'private' }}"{% endif %}
+        >
 
             <div class="aside-head">
-                <h2 class="packages-aside-title">{{ tr.packages_title }}</h2>
+                <h2 class="packages-aside-title">
+                    {%- if group -%}
+                    <span class="mode-only-private">{{ tr.packages_title }}</span>
+                    <span class="mode-only-group">{{ tr.group_card_title }}</span>
+                    {%- else -%}{{ tr.packages_title }}
+                    {%- endif -%}
+                </h2>
             <div class="currency-switch" role="group" aria-label="{{ tr.currency }}">
                 <span class="currency-indicator" aria-hidden="true"></span>
                 <button type="button" data-currency="KZT" aria-pressed="true">₸</button>
                 <button type="button" data-currency="USD" aria-pressed="false">$</button>
             </div>
             </div>
-            <p class="packages-intro">{{ tr.packages_text }}</p>
+            <p class="packages-intro">
+                {%- if group -%}
+                <span class="mode-only-private">{{ tr.packages_text }}</span>
+                <span class="mode-only-group">{{ tr.group_note }}</span>
+                {%- else -%}{{ tr.packages_text }}
+                {%- endif -%}
+            </p>
+
+            {# ---- P / G ----
+               Тек топтық шығуы бар турда шығады. Тек топпен сатылатын
+               турда қосқыш жоқ — бет бірден топтық күйде ашылады. #}
+            {% if group and not group.only %}
+            <div class="tour-modes" role="group" aria-label="{{ tr.tour_type }}">
+                <button
+                    type="button" class="tour-mode is-active"
+                    data-tour-pick="private" aria-pressed="true"
+                >
+                    <span class="tour-mode-key">P</span>
+                    <span class="tour-mode-word">{{ tr.private_tour_short }}</span>
+                </button>
+                <button
+                    type="button" class="tour-mode"
+                    data-tour-pick="group" aria-pressed="false"
+                >
+                    <span class="tour-mode-key">G</span>
+                    <span class="tour-mode-word">{{ tr.group_tour }}</span>
+                </button>
+            </div>
+            {% endif %}
+
+            {% if group %}{{ group_panel(tour, group, tr, language) }}{% endif %}
 
             <!-- BASIC / PLUS / DELUXE қосқышы -->
             <div class="package-tabs" role="tablist">
@@ -639,6 +760,113 @@
         event.preventDefault();
         show(tab.getAttribute("data-package-tab"));
     });
+})();
+</script>
+
+<script>
+/* ТУРДЫҢ БЕТІ: P (жеке) / G (топпен)
+
+   Режим ауысқанда panel.data-tour-mode өзгереді — қалғанын CSS
+   шешеді. Бастапқы күй серверден келеді, сондықтан бет ашылғанда
+   ештеңе жыпылықтамайды.
+
+   Баға BASIC / PLUS / DELUXE ауысқандағыдай домалап өзгереді:
+   сол Currency.roll, сол is-switching класы. */
+(function () {
+
+    var aside = document.querySelector(".packages-aside[data-tour-mode]");
+    if (!aside) return;
+
+    function bagha(element) {
+        if (!element) return 0;
+
+        var value = element.getAttribute("data-price")
+            || element.getAttribute("data-kzt");
+
+        return parseFloat(value) || 0;
+    }
+
+    /* Қазір ашық тұрған пакет (немесе бағыт) карточкасы */
+    function paket() {
+        return aside.querySelector("[data-package-panel]:not([hidden])");
+    }
+
+    function toptyq() {
+        return aside.querySelector(".group-panel [data-kzt]");
+    }
+
+    function qozghalt(target, from, to) {
+
+        if (!target) return;
+
+        var card = target.closest(".package-card");
+
+        if (card) {
+            /* қайта іске қосу үшін класты алып, қайта саламыз */
+            card.classList.remove("is-switching");
+            void card.offsetWidth;
+            card.classList.add("is-switching");
+        }
+
+        if (window.Currency && window.Currency.roll && from && to && from !== to) {
+            window.Currency.roll(target, from, to);
+        }
+    }
+
+    function setMode(mode, animation) {
+
+        var panel = paket();
+        var group = toptyq();
+
+        var paketBaghasy = bagha(panel);
+        var toptyqBaghasy = bagha(group);
+
+        aside.setAttribute("data-tour-mode", mode);
+
+        var pills = aside.querySelectorAll("[data-tour-pick]");
+
+        for (var i = 0; i < pills.length; i++) {
+            var on = pills[i].getAttribute("data-tour-pick") === mode;
+            pills[i].classList.toggle("is-active", on);
+            pills[i].setAttribute("aria-pressed", on ? "true" : "false");
+        }
+
+        if (!animation) return;
+
+        if (mode === "group") {
+            qozghalt(group, paketBaghasy, toptyqBaghasy);
+        } else {
+            qozghalt(
+                panel ? panel.querySelector("[data-kzt]") : null,
+                toptyqBaghasy,
+                paketBaghasy
+            );
+        }
+    }
+
+    aside.addEventListener("click", function (event) {
+
+        var pill = event.target.closest("[data-tour-pick]");
+        if (!pill) return;
+
+        event.preventDefault();
+
+        var mode = pill.getAttribute("data-tour-pick");
+
+        /* Сол режимде тұрса, босқа домалатпаймыз */
+        if (aside.getAttribute("data-tour-mode") === mode) return;
+
+        setMode(mode, true);
+    });
+
+    /* Сілтеме ?mode=group болса, бірден топтық күйде ашылады —
+       мұнда анимация керек емес. */
+    try {
+        if (new URLSearchParams(window.location.search).get("mode") === "group"
+            && aside.querySelector('[data-tour-pick="group"]')) {
+            setMode("group", false);
+        }
+    } catch (error) {}
 })();
 </script>
 

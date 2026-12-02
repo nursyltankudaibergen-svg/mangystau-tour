@@ -1,0 +1,555 @@
+/* ==========================================================================
+   ТОПТЫҚ ТУР
+   ==========================================================================
+
+   Бұл файл сайттың дизайнын ӨЗГЕРТПЕЙДІ — тек жаңа элементтерді
+   қосады. Бар класстарға (.package-pill, .tour-picker, .stepper,
+   .booking-field) мүлде тиіспейді.
+
+   Негізгі шешім: ЖАҢА СТИЛЬ ЖАЗБАУ. Үш элементтің үшеуі де
+   сайтта бұрыннан бар класстарды қолданады:
+
+     • режим ауыстырғыш  →  .package-pills  (BASIC / PLUS / DELUXE)
+     • шығу күнін таңдау →  .tour-picker    («Выберите тур»)
+     • орын саны         →  .stepper        (қонақ саны)
+
+   Сондықтан мұндағы ереже өте аз: тек реттеу мен бірер қосымша жол.
+   ========================================================================== */
+
+:root {
+    --grp-accent: #ff5a00;
+    --grp-line: rgba(255, 255, 255, .10);
+    --grp-muted: #8b939e;
+    --grp-text: #e8ebef;
+}
+
+
+/* ==========================================================================
+   БІР БЕТКЕ СЫЮ
+   ==========================================================================
+   Өлшемдер booking.css-тен НАҚТЫ алынды, болжам емес.
+
+   Маңызды: .booking-form — grid те, flex те емес (booking.css:198),
+   сондықтан оған gap қоюдың пайдасы жоқ. Өрістердің арасы
+   .booking-field margin-bottom арқылы беріледі (booking.css:1643).
+
+   Жеке режимде бір жол артық (пакет немесе маршрут), ол ≈77px.
+   Соны өтеу үшін шегіністерді қысамыз — өрістердің ӨЗ биіктігіне
+   тимей, тек араларына.
+   ========================================================================== */
+
+/* Айналдыру жолағының ОРНЫ әрқашан бос тұрсын — жолақ шыққанда
+   макет 8px-ке тарылып, рамкалар «секіріп» кетпесін. */
+html {
+    scrollbar-gutter: stable;
+}
+
+
+/* Беттің биіктігі.
+
+   Сайтта box-sizing: border-box ЖОҚ, сондықтан booking.css-тегі
+       .booking-page { min-height: 100vh; padding-top: 76px }
+   шын мәнінде 100vh + 76px = беттен 76px БИІК блок жасайды.
+   Содан бет әрқашан айналдырылады. Шегіністі алып тастаймыз. */
+.booking-page {
+    /* booking.css ішінде .booking-page ЕКІ рет жазылған, екіншісінде
+       min-height: 100vh тұр. box-sizing: content-box болғандықтан
+       үстіндегі 76px шегініс соған қосылады да, бет терезеден
+       76px биік шығады. !important — жүктелу реті қалай болса да
+       біздікі қалсын. */
+    min-height: calc(100vh - 76px) !important;
+}
+
+
+/* Артық орын панельдің АСТЫНДА бос қалмауы керек.
+
+   booking.css .booking-page-ке align-items: center береді, сондықтан
+   қолжетімді биіктік мазмұннан үлкен болса, айырма жоғары-төмен
+   бөлініп, астында бос жолақ пайда болады. stretch оны рамканың
+   өзіне қосады — бет те, рамка да дәл терезеге сияды.
+
+   .booking-page ішінде бір ғана бала бар (.booking-wrapper),
+   сондықтан бұл басқа ештеңеге тимейді. */
+@media (min-width: 1051px) {
+    .booking-page {
+        align-items: stretch !important;
+    }
+}
+
+
+/* Рамканың биіктігі режимге қарай ӨЗГЕРМЕУІ керек.
+
+   Жеке турда бір жол артық, сондықтан мазмұны биігірек. Егер
+   рамканы мазмұнға қарай өсірсек, режим ауысқанда ол «секіреді».
+   Сондықтан рамканы бос орынның БӘРІН алатын қылдық: екі режимде
+   де бірдей, әрі видео барынша үлкен болады. */
+@media (min-width: 1051px) {
+
+    .booking-wrapper {
+        /* box-sizing-ке ТИІСПЕЙМІЗ: оны өзгертсек, max-width: 1320px
+           шегіністі де қамтып, панельдер 76px-ке тарылып кетеді.
+           Сондықтан шегіністі өзіміз шегереміз: 76 — беттің,
+           18 + 24 — wrapper-дің. */
+        min-height: calc(100vh - 76px - 42px) !important;
+
+        /* Жол қолжетімді биіктікті толық алсын.
+           min-content — мазмұн сыймай қалса қысылып кетпеуі үшін. */
+        grid-template-rows: minmax(min-content, 1fr);
+
+        /* Екі рамка да жолды толық алсын: сонда «Жеке» мен «Топпен»
+           режимінде биіктік бірдей болады. Топтық формада бір жол
+           кем (Маршрут жоқ), бірақ рамка бәрібір созылып тұрады. */
+        align-items: stretch !important;
+    }
+}
+
+
+/* Панельге max-height пен overflow ҚОЙМАЙМЫЗ.
+
+   Себебі .tour-picker-list пен .datepick-panel — абсолютті
+   орналасқан ашылмалы блоктар. Панельге overflow берсек, олар
+   қиылып қалады. Оның орнына мазмұнның ӨЗІН сыйғызамыз.
+
+   Панель мен видеоның биіктігі бәрібір тең болады:
+   .booking-wrapper — grid, align-items: stretch (booking.css:721). */
+
+
+/* Аласа экранда booking.css форманы ішінен айналдырады
+   (booking.css:961). Бірақ ондағы сан (100vh − 130) wrapper-дің
+   шегіністерін ескермейді де, бет бәрібір сәл асып кетеді.
+   box-sizing: content-box болғандықтан, шегініс (32) пен
+   жиекті (2) өзіміз шегереміз: 118 + 34 = 152. */
+@media (min-width: 1051px) and (max-height: 860px) {
+    .booking-panel {
+        max-height: calc(100vh - 152px);
+    }
+}
+
+
+/* Биіктігі шектеулі экранда шегіністерді қысамыз.
+   Барлығы ЕКІ режимде де бірдей — ауысқанда ештеңе жылжымайды. */
+@media (min-width: 1051px) and (max-height: 1000px) {
+
+    /* 24 → 16 (екі жағынан 16px) */
+    .booking-panel { padding: 16px 22px !important; }
+
+    /* 18 → 10 */
+    .panel-head { margin-bottom: 10px; }
+
+    /* 12 → 8, алты өрісте 24px */
+    .booking-field { margin-bottom: 8px; }
+
+    /* 5 → 3, жеті жапсырмада 14px */
+    .booking-field label,
+    .package-field legend { margin-bottom: 3px; }
+
+    /* 2px 0 14px → 0 0 8px */
+    .package-field { margin: 0 0 8px; }
+
+    /* 12 → 6 */
+    .panel-note { margin-top: 6px; }
+
+    /* 8 → 5 */
+    .route-pill-title { margin-top: 5px; }
+
+    .mode-note { margin-top: 4px; }
+
+    /* Түймелер мен таңдағыш 4px-тен аласа — бәрі бірдей қалады */
+    .tour-picker-button { min-height: 46px; }
+    .booking-submit { min-height: 46px !important; }
+}
+
+
+/* Тар дәліз: 861–888px биіктікте жеке форма (онда бір жол артық)
+   сыймай қалады да, рамканы созып жібереді — ал топтық форма сыяды.
+   Содан режим ауысқанда рамка «секіреді» әрі бет айналдырылады.
+
+   Шешімі: сол аралықта шегіністерді тағы бір саты қысамыз.
+   Өрістердің ӨЗ биіктігіне (46px) тимейміз — тек араларына.
+   Жинағаны ≈18px, ал жетпей тұрғаны 15px еді. */
+@media (min-width: 1051px) and (max-height: 900px) {
+
+    /* 8 → 6, алты өрісте 12px */
+    .booking-field { margin-bottom: 6px; }
+
+    /* 10 → 7 */
+    .panel-head { margin-bottom: 7px; }
+
+    /* 8 → 6 */
+    .package-field { margin: 0 0 6px; }
+
+    /* 5 → 3 */
+    .route-pill-title { margin-top: 3px; }
+
+    /* 6 → 4 */
+    .panel-note { margin-top: 4px; }
+}
+
+
+/* Дәліздің ең тар жері (861–880px) — тағы бірнеше пиксель керек */
+@media (min-width: 1051px) and (max-height: 880px) {
+    .booking-field { margin-bottom: 5px; }
+    .booking-field label,
+    .package-field legend { margin-bottom: 2px; }
+}
+
+
+/* Жасырылған блок шынымен жасырылуы керек.
+   JS hidden атрибутын қояды, ал кейбір CSS display-ді басып кетеді. */
+.booking-form [hidden] {
+    display: none !important;
+}
+
+
+/* ==========================================================================
+   РЕЖИМ АУЫСТЫРҒЫШ
+   ==========================================================================
+   Стилі .package-pills-тен келеді. Мұнда тек екі түзету.
+   ========================================================================== */
+
+/* Пакет түймелері ҮШке есептелген, ал режим ЕКЕУ. Қалған бәрі
+   (фон, жиек, индикатор, әріп) бұрынғыдай қалады. */
+.package-pills.mode-pills {
+    --package-count: 2;
+    --route-count: 2;
+
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Индикатор түймелердің ҮСТІНДЕ жүзеді, сондықтан басуды
+   тосып қалмауы керек. Тек режим ауыстырғышқа қатысты. */
+.mode-pills .package-pill-indicator {
+    pointer-events: none;
+}
+
+.mode-note {
+    margin: 9px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--grp-muted);
+}
+
+
+/* Топтық режимде тур күні жасырылады да, телефон жолдың
+   жартысында жалғыз тұрып қалады. Толық еніне жаямыз.
+   Тек сол жолға қатысты — аты мен email қатар тұра береді. */
+.booking-form[data-mode="group"] .booking-row:has(#dateField) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.booking-form[data-mode="group"] .booking-row:has(#dateField) > .booking-field {
+    flex: 1 1 100%;
+}
+
+
+/* ==========================================================================
+   ШЫҒУ КҮНІН ТАҢДАУ
+   ==========================================================================
+   Тур таңдағыштың өз стилі қолданылады. Бір ғана айырмасы:
+   турлар алтау, ал шығулар он сегізге дейін болады — сондықтан
+   ашылған тізімге биіктік шегін қоямыз.
+   ========================================================================== */
+
+.departure-picker .tour-picker-list {
+    max-height: 310px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* Жұқа айналдырғыш — тізімді басып тұрмауы үшін */
+.departure-picker .tour-picker-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.departure-picker .tour-picker-list::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: rgba(255, 255, 255, .18);
+}
+
+.departure-picker .tour-picker-list {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .18) transparent;
+}
+
+
+/* Орын азайғанда асықтыратын түс — тізімдегі ең маңызды белгі */
+.tour-picker-item.is-low .tour-picker-days {
+    color: var(--grp-accent);
+    font-weight: 700;
+}
+
+/* Орын қалмаған шығу */
+.tour-picker-item.is-off {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.tour-picker-item.is-off .tour-picker-name {
+    text-decoration: line-through;
+}
+
+
+/* ==========================================================================
+   ШЫҒУЛАР ТІЗІМІ
+   ==========================================================================
+   Тур таңдағыштың өз стилі қолданылады. Бір ғана айырмасы:
+   турлар алтау, ал шығулар он сегізге дейін болады — сондықтан
+   ашылған тізімге биіктік шегін қоямыз.
+   ========================================================================== */
+
+.departure-picker .tour-picker-list {
+    max-height: 290px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .18) transparent;
+
+    /* Соңғы жол шетіне жабысып, жартылай қиылып тұрмауы үшін */
+    scroll-padding-block: 6px;
+}
+
+.departure-picker .tour-picker-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.departure-picker .tour-picker-list::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: rgba(255, 255, 255, .18);
+}
+
+/* Орын қалмаған шығу */
+.tour-picker-item.is-off {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.tour-picker-item.is-off .tour-picker-name {
+    text-decoration: line-through;
+}
+
+
+/* ==========================================================================
+   ҚАЛҒАНЫ
+   ========================================================================== */
+
+.group-block {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+/* Таңдалған турда шығу болмағанда */
+.departure-empty {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 0;
+    padding: 14px 15px;
+    border: 1px dashed var(--grp-line);
+    border-radius: 12px;
+}
+
+.departure-empty strong {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--grp-text);
+}
+
+.departure-empty span {
+    font-size: 12px;
+    color: var(--grp-muted);
+}
+
+/* Топтық шығуы жоқ тур — таңдағышта күңгірт */
+.tour-picker-item.is-nogroup {
+    opacity: .45;
+}
+
+/* Барабанның шегіне жеткен түймесі */
+.stepper-btn.is-off {
+    opacity: .35;
+    pointer-events: none;
+}
+
+
+@media (max-width: 480px) {
+    .departure-picker .tour-picker-list {
+        max-height: 260px;
+    }
+}
+
+
+/* ==========================================================================
+   БАСТЫ БЕТТЕГІ ТУР КАРТОЧКАСЫ:  P / G
+   ==========================================================================
+   Карточканың өз дизайнына (сурет, белгі, атау, «Смотреть тур»)
+   МҮЛДЕ тиіспейміз. Суреттің оң жақ астына екі шағын белгі қойылады:
+
+       P — жеке тур        G — топтық шығу бар
+
+   Бағалар мұнда ЖОҚ, олар турдың өз бетінде ауысады.
+   Белгілер басылмайды (pointer-events: none) — карточканы басқанда
+   бұрынғыдай тур беті ашылады.
+
+   Түр .tour-badge-пен үндес: қою мөлдір фон, жұқа жиек.
+   ========================================================================== */
+
+.card-modes {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+
+    /* Суреттің үстіндегі қараңғылатқыштан (.tour-overlay) жоғары
+       тұруы керек — әйтпесе астында қалып көрінбей кетеді. */
+    z-index: 4;
+
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    pointer-events: none;
+}
+
+.card-mode {
+    min-width: 26px;
+    padding: 5px 0;
+
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 8px;
+    background: rgba(8, 10, 14, .62);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: .04em;
+    text-align: center;
+    color: #dfe4ea;
+}
+
+/* Топтық шығу — жаңа мүмкіндік, сондықтан суреттің үстінде де
+   бірден көзге түссін. */
+.card-mode.is-group {
+    border-color: transparent;
+    background: #FF5A00;
+    color: #fff;
+}
+
+
+/* Телефонда карточка кішірейеді — белгілер де сәл жақындайды */
+@media (max-width: 600px) {
+    .card-modes {
+        right: 12px;
+        bottom: 12px;
+        gap: 5px;
+    }
+}
+
+
+/* ==========================================================================
+   ТУРДЫҢ ӨЗ БЕТІ:  P / G
+   ==========================================================================
+   Оң жақтағы панельде (.packages-aside) пакет пен топтық шығу
+   алмасады. Бастапқы күй серверден келеді (data-tour-mode), сондықтан
+   бет ашылғанда ештеңе жыпылықтамайды.
+
+   Пакеттердің (.package-tabs, .package-card) өз стилін ӨЗГЕРТПЕЙМІЗ —
+   тек көрінуін басқарамыз.
+   ========================================================================== */
+
+/* --- не көрінеді, не көрінбейді --- */
+
+.packages-aside[data-tour-mode="private"] .mode-only-group,
+.packages-aside[data-tour-mode="group"] .mode-only-private {
+    display: none;
+}
+
+.packages-aside[data-tour-mode="group"] .package-tabs,
+.packages-aside[data-tour-mode="group"] .package-card:not(.group-panel) {
+    display: none !important;
+}
+
+.packages-aside[data-tour-mode="private"] .group-panel {
+    display: none;
+}
+
+
+/* --- P / G қосқышы --- */
+
+.tour-modes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+
+    margin: 0 0 16px;
+    padding: 4px;
+
+    border: 1px solid rgba(255, 255, 255, .10);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .03);
+}
+
+.tour-mode {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    min-height: 42px;
+    padding: 0 10px;
+
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    color: #8a929c;
+
+    cursor: pointer;
+    transition: background .2s ease, color .2s ease;
+}
+
+.tour-mode:hover {
+    color: #dfe4ea;
+}
+
+.tour-mode.is-active {
+    background: #FF5A00;
+    color: #fff;
+}
+
+.tour-mode-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 22px;
+    height: 22px;
+
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 7px;
+
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+}
+
+.tour-mode.is-active .tour-mode-key {
+    border-color: rgba(255, 255, 255, .55);
+}
+
+.tour-mode:focus-visible {
+    outline: 2px solid #FF5A00;
+    outline-offset: 2px;
+}
+
+
+/* --- топтық блок --- */
+/* Ішіндегісі түгел пакет карточкасының өз класстары
+   (.package-card, .package-price, .package-features, .package-button),
+   сондықтан бөлек стиль ЖАЗЫЛМАЙДЫ — түрі жеке турдікімен бірдей. */

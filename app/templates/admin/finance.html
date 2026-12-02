@@ -1,0 +1,389 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Финансы{% endblock %}
+{% block heading %}Финансы{% endblock %}
+
+{% block subheading %}
+    <p>{{ period_label }}</p>
+{% endblock %}
+
+{% block content %}
+
+<!-- ===================== БАЛАНС ===================== -->
+<section class="bank" data-rate="{{ rate }}">
+
+    <div class="bank-top">
+        <span class="bank-label">Доход за период</span>
+
+        <div class="bank-switch" id="bankSwitch" role="group" aria-label="Валюта">
+            <span class="bank-switch-pill" aria-hidden="true"></span>
+            <button type="button" class="bank-cur is-active" data-cur="kzt">₸</button>
+            <button type="button" class="bank-cur" data-cur="usd">$</button>
+        </div>
+    </div>
+
+    <strong class="bank-sum">
+        <span class="bank-sign" data-sign>₸</span>
+        <span data-kzt="{{ stats.total }}" data-usd="{{ stats.total_usd }}">{{ stats.total }}</span>
+    </strong>
+
+    <p class="bank-second">
+        ≈ <span data-kzt="{{ stats.total_usd }}" data-usd="{{ stats.total }}">{{ stats.total_usd }}</span>
+        <em data-sign-alt>$</em>
+        <small>· курс 1 $ = {{ rate_text }} ₸</small>
+    </p>
+
+    {% if previous %}
+    <p class="bank-trend">
+        {% if previous.change is not none %}
+        <span class="trend {{ 'is-up' if previous.is_up else 'is-down' }}">
+            {{ '▲' if previous.is_up else '▼' }} {{ previous.change | abs }}%
+        </span>
+        {% endif %}
+        <small>{{ previous.label }}: {{ previous.total }} ₸</small>
+    </p>
+    {% endif %}
+
+</section>
+
+
+<!-- ===================== АРАЛЫҚ ===================== -->
+<section class="filters">
+
+    <div class="filter-chips">
+        <a class="chip{% if period == 'month' %} is-active{% endif %}"
+           href="{{ url_for('admin.finance') }}">Этот месяц</a>
+
+        <a class="chip{% if period == 'prev' %} is-active{% endif %}"
+           href="{{ url_for('admin.finance', period='prev') }}">Прошлый месяц</a>
+
+        <a class="chip{% if period == 'year' %} is-active{% endif %}"
+           href="{{ url_for('admin.finance', period='year') }}">Этот год</a>
+
+        <a class="chip{% if period == 'all' %} is-active{% endif %}"
+           href="{{ url_for('admin.finance', period='all') }}">Всё время</a>
+    </div>
+
+    <form class="filter-form" method="GET" action="{{ url_for('admin.finance') }}">
+        <input type="date" name="from" value="{{ day_from.isoformat() if day_from and period == 'custom' else '' }}">
+        <span class="filter-dash">—</span>
+        <input type="date" name="to" value="{{ day_to.isoformat() if day_to and period == 'custom' else '' }}">
+        <button type="submit" class="admin-btn admin-btn-ghost">Показать</button>
+    </form>
+
+</section>
+
+
+<!-- ===================== ЗАЯВКИ + ЕСЕП ===================== -->
+<section class="bank-mini-grid">
+
+    <div class="bank-mini">
+        <span>Заявок</span>
+        <strong>{{ stats.count }}</strong>
+        <small>за выбранный период</small>
+    </div>
+
+    <div class="bank-mini">
+        <span>За 3 месяца</span>
+        <strong>
+            <em data-sign>₸</em>
+            <span data-kzt="{{ stats.quarter }}" data-usd="{{ stats.quarter_usd }}">{{ stats.quarter }}</span>
+        </strong>
+        <small>{{ stats.quarter_count }} заявок</small>
+    </div>
+
+    <div class="bank-mini">
+        <span>За год</span>
+        <strong>
+            <em data-sign>₸</em>
+            <span data-kzt="{{ stats.year }}" data-usd="{{ stats.year_usd }}">{{ stats.year }}</span>
+        </strong>
+        <small>{{ stats.year_count }} заявок</small>
+    </div>
+
+</section>
+
+
+<!-- ===================== СТАТУС СТАТИСТИКАСЫ ===================== -->
+<section class="bank-stats">
+
+    <div class="bank-stats-head">
+        <span>Статистика заявок</span>
+        <small>всего {{ stats.all_count }}</small>
+    </div>
+
+    <div class="bank-bar" aria-hidden="true">
+        {% for row in status_rows %}
+        {% if row.percent %}
+        <span
+            class="bank-bar-part is-{{ row.tone }}"
+            style="width: {{ row.percent }}%;"
+            title="{{ row.label }}: {{ row.count }}"
+        ></span>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    <div class="bank-stats-grid">
+        {% for row in status_rows %}
+        <div class="bank-stat">
+            <span class="bank-stat-dot is-{{ row.tone }}" aria-hidden="true"></span>
+
+            <span class="bank-stat-text">
+                <small>{{ row.label }}</small>
+                <strong>{{ row.count }} <em>· {{ row.percent }}%</em></strong>
+            </span>
+
+            <span class="bank-stat-sum">
+                <em data-sign>₸</em>
+                <span data-kzt="{{ row.amount }}" data-usd="{{ row.amount_usd }}">{{ row.amount }}</span>
+            </span>
+        </div>
+        {% endfor %}
+    </div>
+
+</section>
+
+
+<!-- ===================== ТІЗІМ ===================== -->
+<section class="bank-list">
+
+    {% for row in rows %}
+    <div class="bank-row">
+
+        <span class="bank-row-date">
+            <strong>{{ row.date.strftime('%d') if row.date else '—' }}</strong>
+            <small>{{ row.date.strftime('%m.%y') if row.date else '' }}</small>
+        </span>
+
+        <span class="bank-row-main">
+            <strong>{{ row.b.name }}</strong>
+            <small>{{ row.b.tour or '—' }}{% if row.b.package %} · {{ row.b.package | upper }}{% endif %}</small>
+        </span>
+
+        <span class="bank-row-code">{{ row.code }}</span>
+
+        <span class="bank-row-sum">
+            <em data-sign>₸</em>
+            <span data-kzt="{{ row.amount }}" data-usd="{{ row.amount_usd }}">{{ row.amount }}</span>
+        </span>
+
+    </div>
+    {% else %}
+    <p class="admin-empty">За этот период заявок нет.</p>
+    {% endfor %}
+
+</section>
+
+{% if stats.count > rows | length %}
+<p class="admin-hint">Показаны последние {{ rows | length }} из {{ stats.count }} заявок.</p>
+{% endif %}
+
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+/* ---------------------------------------------------------------
+   ₸ / $ ауыстырғыш.
+
+   Бет қайта жүктелмейді: сандар ескі мәннен жаңасына дейін
+   домалап барады, таңбасы жұмсақ ауысады.
+--------------------------------------------------------------- */
+(function () {
+
+    var root = document.querySelector(".bank");
+    if (!root) return;
+
+    var switcher = document.getElementById("bankSwitch");
+    var buttons = Array.prototype.slice.call(document.querySelectorAll(".bank-cur"));
+    var values = Array.prototype.slice.call(document.querySelectorAll("[data-kzt]"));
+    var signs = Array.prototype.slice.call(document.querySelectorAll("[data-sign]"));
+    var signsAlt = Array.prototype.slice.call(document.querySelectorAll("[data-sign-alt]"));
+
+    var KEY = "mt-admin-currency";
+    var DURATION = 620;
+
+    var calm = window.matchMedia
+        && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    var current = "kzt";
+    var frame = null;
+
+    function toNumber(text) {
+        var digits = String(text || "").replace(/[^\d]/g, "");
+        return digits ? parseInt(digits, 10) : 0;
+    }
+
+    function format(value) {
+        var whole = Math.round(value);
+        var text = String(whole);
+        var out = "";
+
+        // 1980000 → "1 980 000"
+        for (var i = 0; i < text.length; i++) {
+            if (i > 0 && (text.length - i) % 3 === 0) out += " ";
+            out += text.charAt(i);
+        }
+
+        return out;
+    }
+
+    /* Басында жұмсақ, соңында баяу — ақша домалап тоқтағандай */
+    function ease(t) {
+        return 1 - Math.pow(1 - t, 4);
+    }
+
+    function roll(currency) {
+        var attribute = currency === "usd" ? "data-usd" : "data-kzt";
+
+        var items = values.map(function (node) {
+            return {
+                node: node,
+                from: toNumber(node.textContent),
+                to: toNumber(node.getAttribute(attribute)),
+                text: node.getAttribute(attribute)
+            };
+        });
+
+        if (calm) {
+            items.forEach(function (item) { item.node.textContent = item.text; });
+            return;
+        }
+
+        if (frame) cancelAnimationFrame(frame);
+
+        var started = null;
+
+        function step(now) {
+            if (started === null) started = now;
+
+            var progress = Math.min((now - started) / DURATION, 1);
+            var eased = ease(progress);
+
+            items.forEach(function (item) {
+                if (progress >= 1) {
+                    item.node.textContent = item.text;
+                    return;
+                }
+                item.node.textContent = format(item.from + (item.to - item.from) * eased);
+            });
+
+            if (progress < 1) {
+                frame = requestAnimationFrame(step);
+            } else {
+                frame = null;
+            }
+        }
+
+        frame = requestAnimationFrame(step);
+    }
+
+    function flip(nodes, text) {
+        nodes.forEach(function (node) {
+            if (calm) {
+                node.textContent = text;
+                return;
+            }
+
+            node.classList.remove("is-flip");
+            void node.offsetWidth;          // анимацияны қайта қосу
+            node.classList.add("is-flip");
+
+            window.setTimeout(function () {
+                node.textContent = text;
+            }, 110);
+        });
+    }
+
+    function apply(currency, animated) {
+
+        if (currency === current && animated) return;
+
+        current = currency;
+
+        if (switcher) switcher.classList.toggle("is-usd", currency === "usd");
+
+        buttons.forEach(function (button) {
+            button.classList.toggle(
+                "is-active",
+                button.getAttribute("data-cur") === currency
+            );
+        });
+
+        if (animated) {
+            roll(currency);
+            flip(signs, currency === "usd" ? "$" : "₸");
+            flip(signsAlt, currency === "usd" ? "₸" : "$");
+
+            root.classList.remove("is-pulse");
+            void root.offsetWidth;
+            root.classList.add("is-pulse");
+        } else {
+            var attribute = currency === "usd" ? "data-usd" : "data-kzt";
+            values.forEach(function (node) {
+                node.textContent = node.getAttribute(attribute);
+            });
+            signs.forEach(function (node) {
+                node.textContent = currency === "usd" ? "$" : "₸";
+            });
+            signsAlt.forEach(function (node) {
+                node.textContent = currency === "usd" ? "₸" : "$";
+            });
+        }
+
+        try { localStorage.setItem(KEY, currency); } catch (error) {}
+    }
+
+    buttons.forEach(function (button) {
+        button.addEventListener("click", function () {
+            apply(button.getAttribute("data-cur"), true);
+        });
+    });
+
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (error) {}
+
+    if (saved === "usd") apply("usd", false);
+})();
+
+
+/* ---------------------------------------------------------------
+   Түймелер жұмсақ басылсын: басқан жерден толқын тарайды.
+--------------------------------------------------------------- */
+(function () {
+
+    if (window.matchMedia
+        && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    var SELECTOR = ".admin-btn, .chip, .bank-cur, .admin-btn-danger";
+
+    document.addEventListener("pointerdown", function (event) {
+
+        var target = event.target.closest(SELECTOR);
+        if (!target) return;
+
+        var box = target.getBoundingClientRect();
+
+        var ripple = document.createElement("span");
+        ripple.className = "press-wave";
+
+        var size = Math.max(box.width, box.height) * 1.6;
+
+        ripple.style.width = ripple.style.height = size + "px";
+        ripple.style.left = (event.clientX - box.left - size / 2) + "px";
+        ripple.style.top = (event.clientY - box.top - size / 2) + "px";
+
+        // position қажет — әйтпесе толқын бет бойынша орналасып кетеді
+        var position = window.getComputedStyle(target).position;
+        if (position === "static") target.style.position = "relative";
+
+        target.appendChild(ripple);
+
+        window.setTimeout(function () {
+            if (ripple.parentNode) ripple.parentNode.removeChild(ripple);
+        }, 620);
+    });
+})();
+</script>
+{% endblock %}

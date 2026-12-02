@@ -74,7 +74,7 @@
                 {% endif %}
 
                 <span class="route-flags">
-                    {% if r.note %}<em class="flag flag-note">{{ r.note[:40] }}</em>{% endif %}
+                    {% if r.note %}<em class="flag flag-note">{{ r.note[:60] }}{% if r.note | length > 60 %}…{% endif %}</em>{% endif %}
                     {% if r.price %}<em class="flag flag-price">{{ r.price }} ₸</em>{% endif %}
                     {% if r.km %}<em class="flag">{{ r.km }} км</em>{% endif %}
                     {% if not r.active %}<em class="flag flag-off">Скрыт</em>{% endif %}

@@ -47,6 +47,10 @@
             {% if item.endpoint == 'admin.bookings' and stats and stats.new %}
             <em class="admin-badge">{{ stats.new }}</em>
             {% endif %}
+
+            {% if item.endpoint == 'admin.chat' and chat_unread %}
+            <em class="admin-badge is-chat">{{ chat_unread }}</em>
+            {% endif %}
         </a>
         {% endfor %}
     </nav>
@@ -122,6 +126,13 @@
     });
 })();
 </script>
+
+{# Суретті жүктер алдында JPEG-ке айналдырып, кішірейтеді.
+   iPhone-ның HEIC форматы осы арқылы шешіледі. #}
+<script src="{{ asset('admin-upload.js') if asset is defined else url_for('static', filename='admin-upload.js') }}" defer></script>
+
+{# Түймелердің жұмсақ басылуы — барлық бетке ортақ #}
+<script src="{{ asset('admin-ui.js') if asset is defined else url_for('static', filename='admin-ui.js') }}" defer></script>
 
 {% block scripts %}{% endblock %}
 

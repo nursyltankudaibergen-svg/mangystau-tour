@@ -1,0 +1,465 @@
+{% extends "admin/base.html" %}
+
+{# ==============================================================
+   Бет админканың ортақ қаңқасында: сол жақ мәзір, шапка,
+   флэш-хабарлар — бәрі base.html-ден келеді.
+
+   Стильдер «.grp» ішіне қамалған, сондықтан admin.css-пен
+   бір аталған класстар (.btn, .stat, .top) соқтығыспайды.
+   ============================================================== #}
+
+{% block title %}{{ label }}{% endblock %}
+{% block heading %}{{ label }}{% endblock %}
+{% block subheading %}<p class="grp-sub">{{ departure.tour.title if departure.tour else departure.tour_code }} · {{ departure.days }} дн. · {{ '{:,}'.format(departure.price_per_person or 0).replace(',', ' ') }} ₸ с человека</p>{% endblock %}
+
+{% block actions %}
+<a class="grp-top-btn" href="{{ url_for('admin.departures_page') }}">← Все выезды</a>
+<a class="grp-top-btn" href="{{ url_for('admin.edit_departure', id=departure.id) }}">Править</a>
+<button class="grp-top-btn" type="button" onclick="window.print()">Распечатать</button>
+{% endblock %}
+
+{% block head %}
+<style>
+        .grp {
+            --bg: #0b0f14;
+            --panel: #10141a;
+            --field: #0c0f13;
+            --line: rgba(255, 255, 255, .10);
+            --text: #e8ebef;
+            --muted: #8b939e;
+            --accent: #ff5a00;
+            --ok: #3dd68c;
+            --warn: #ffaa3c;
+            --bad: #ff5a5a;}
+
+        .grp * { box-sizing: border-box;}
+
+        .grp {
+            color: var(--text);}
+
+        .grp .wrap { max-width: 1000px; margin: 0 auto; }
+
+        .grp a { color: var(--accent); }
+
+        .grp .top {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+
+        .grp .kicker {
+            font-size: 11px;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .grp .top h1 {
+            margin: 4px 0 2px;
+            font-size: 25px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+        }
+
+        .grp .sub { font-size: 13px; color: var(--muted); }
+
+        .grp .btn {
+            display: inline-block;
+            padding: 11px 17px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--panel);
+            color: var(--text);
+            font: 600 13px inherit;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .grp .btn:hover { border-color: rgba(255, 255, 255, .25); }
+
+        .grp .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        /* ---------- сандар ---------- */
+
+        .grp .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .grp .stat {
+            padding: 14px 16px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--panel);
+        }
+
+        .grp .stat small {
+            display: block;
+            font-size: 11px;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .grp .stat strong {
+            display: block;
+            margin-top: 5px;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .grp .stat.is-ok strong { color: var(--ok); }
+        .grp .stat.is-warn strong { color: var(--warn); }
+
+        .grp .bar {
+            margin-top: 9px;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, .08);
+            overflow: hidden;
+        }
+
+        .grp .bar i {
+            display: block;
+            height: 100%;
+            border-radius: 3px;
+            background: var(--accent);
+        }
+
+        .grp .bar.is-ok i { background: var(--ok); }
+
+        .grp .note {
+            padding: 13px 16px;
+            border-radius: 11px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .grp .note-ok { background: rgba(61, 214, 140, .10); color: #9ff0c7; }
+        .grp .note-warn { background: rgba(255, 170, 60, .10); color: #ffc88a; }
+
+        /* ---------- кесте ---------- */
+
+        .grp h2.section {
+            margin: 0 0 10px;
+            font-size: 12px;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .grp table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 7px;
+        }
+
+        .grp th {
+            padding: 0 14px 4px;
+            font-size: 11px;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            color: var(--muted);
+            font-weight: 600;
+            text-align: left;
+        }
+
+        .grp td {
+            padding: 13px 14px;
+            background: var(--panel);
+            border-top: 1px solid var(--line);
+            border-bottom: 1px solid var(--line);
+            vertical-align: middle;
+        }
+
+        .grp td:first-child {
+            border-left: 1px solid var(--line);
+            border-radius: 11px 0 0 11px;
+        }
+
+        .grp td:last-child {
+            border-right: 1px solid var(--line);
+            border-radius: 0 11px 11px 0;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .grp tr.is-cancelled td { opacity: .45; }
+
+        .grp tr.is-cancelled .who strong { text-decoration: line-through; }
+
+        .grp .who strong { font-size: 14.5px; }
+
+        .grp .who small {
+            display: block;
+            margin-top: 2px;
+            font-size: 11.5px;
+            color: var(--muted);
+        }
+
+        /* Телефон — басты нәрсе, оңай көшірілуі керек */
+        .grp .tel {
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .grp .tel a { text-decoration: none; }
+
+        .grp .tag {
+            display: inline-block;
+            padding: 4px 9px;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .grp .tag-new { background: rgba(255, 90, 0, .15);   color: var(--accent); }
+        .grp .tag-work { background: rgba(255, 170, 60, .15); color: var(--warn); }
+        .grp .tag-done { background: rgba(61, 214, 140, .15); color: var(--ok); }
+        .grp .tag-off { background: rgba(255, 255, 255, .07); color: var(--muted); }
+
+        .grp .paid-yes { color: var(--ok); font-weight: 700; }
+        .grp .paid-no { color: var(--muted); }
+
+        .grp .empty {
+            padding: 40px 20px;
+            border: 1px dashed var(--line);
+            border-radius: 14px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        .grp .flash {
+            padding: 13px 16px;
+            border-radius: 11px;
+            margin-bottom: 14px;
+            font-size: 13px;
+        }
+
+        .grp .flash-error { background: rgba(255,90,90,.12); color: #ffb3b3; }
+        .grp .flash-success { background: rgba(61,214,140,.12); color: #9ff0c7; }
+
+        /* Басып шығарғанда: тек тізім қалсын */
+        @media print {
+            .grp { color: #000;}
+            .grp .btn-row, .grp .note { display: none; }
+            .grp td { background: #fff; border-color: #ccc; }
+            .grp .stat { border-color: #ccc; }
+        }
+
+        @media (max-width: 720px) {
+            .grp th:nth-child(3), .grp td:nth-child(3) { display: none; }
+            .grp {}
+        }
+    
+
+/* ---------- шапкадағы батырмалар (admin-top ішінде) ---------- */
+
+.grp-top-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    padding: 9px 14px;
+
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .04);
+
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    color: #e8ebef;
+    text-decoration: none;
+
+    cursor: pointer;
+    transition: border-color .18s ease, background .18s ease, color .18s ease;
+}
+
+.grp-top-btn:hover {
+    border-color: #ff5a00;
+    color: #fff;
+}
+
+.grp-main {
+    border-color: #ff5a00;
+    background: #ff5a00;
+    color: #fff;
+}
+
+.grp-main:hover {
+    background: #ff6a18;
+    color: #fff;
+}
+
+.grp-sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: #8b939e;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="grp">
+    
+
+    
+
+    <div class="stats">
+        {% if departure.seats_total %}
+        <div class="stat {{ 'is-ok' if taken >= departure.seats_min else 'is-warn' }}">
+            <small>Занято мест</small>
+            <strong>{{ taken }} из {{ departure.seats_total }}</strong>
+
+            {% set pct = (taken * 100 // departure.seats_total) %}
+            <div class="bar {{ 'is-ok' if taken >= departure.seats_min }}">
+                <i style="width: {{ pct }}%"></i>
+            </div>
+        </div>
+
+        <div class="stat">
+            <small>Свободно</small>
+            <strong>{{ left }}</strong>
+        </div>
+        {% else %}
+        <div class="stat is-ok">
+            <small>Записалось</small>
+            <strong>{{ taken }}</strong>
+        </div>
+
+        <div class="stat">
+            <small>Машин нужно</small>
+            <strong>{{ ((taken + 2) // 3) if taken else 0 }}</strong>
+        </div>
+        {% endif %}
+
+        <div class="stat">
+            <small>Ожидается</small>
+            <strong>{{ '{:,}'.format(expected).replace(',', ' ') }} ₸</strong>
+        </div>
+
+        <div class="stat {{ 'is-ok' if paid_total >= expected and expected > 0 }}">
+            <small>Оплачено</small>
+            <strong>{{ '{:,}'.format(paid_total).replace(',', ' ') }} ₸</strong>
+        </div>
+    </div>
+
+    {# Минимум про группу имеет смысл только когда он больше одного.
+       При minimum = 1 выезд идёт в любом случае, и писать об этом
+       нечего — цифры выше говорят сами за себя. #}
+    {% if state == 'full' %}
+    <div class="note note-ok">
+        Мест нет — выезд полностью продан.
+    </div>
+    {% elif departure.seats_min > 1 and taken >= departure.seats_min %}
+    <div class="note note-ok">
+        Группа собрана: {{ taken }} чел. при минимуме {{ departure.seats_min }}.
+        Выезд состоится — можно подтверждать клиентам.
+    </div>
+    {% elif departure.seats_min > 1 %}
+    <div class="note note-warn">
+        Группа ещё не собрана: {{ taken }} из {{ departure.seats_min }}.
+        Нужно ещё {{ departure.seats_min - taken }} чел., иначе выезд не идёт.
+    </div>
+    {% elif taken == 0 %}
+    <div class="note note-warn">
+        На этот выезд пока никто не записался.
+    </div>
+    {% elif not departure.seats_total %}
+    <div class="note note-ok">
+        Записалось {{ taken }} чел. — нужно
+        {{ (taken + 2) // 3 }} {{ 'машина' if (taken + 2) // 3 == 1 else 'машины' }}
+        (по 3 человека). Мест не ограничено, запись открыта.
+    </div>
+    {% endif %}
+
+    <h2 class="section">Пассажиры</h2>
+
+    {% if not people %}
+    <div class="empty">На этот выезд пока никто не записался.</div>
+    {% else %}
+
+    <table>
+        <thead>
+            <tr>
+                <th>Гость</th>
+                <th>Телефон</th>
+                <th>Email</th>
+                <th>Мест</th>
+                <th>Сумма</th>
+                <th>Оплата</th>
+                <th>Статус</th>
+                <th></th>
+            </tr>
+        </thead>
+
+        <tbody>
+        {% for p in people %}
+            <tr class="{{ 'is-cancelled' if p.cancelled }}">
+
+                <td class="who">
+                    <strong>{{ p.row.name }}</strong>
+                    <small>
+                        {{ p.code }}
+                        {% if p.row.created_at %}
+                        · {{ p.row.created_at.strftime('%d.%m.%Y') }}
+                        {% endif %}
+                    </small>
+                </td>
+
+                <td class="tel">
+                    <a href="tel:{{ p.row.phone|replace(' ', '') }}">{{ p.row.phone }}</a>
+                </td>
+
+                <td>
+                    <a href="mailto:{{ p.row.email }}">{{ p.row.email }}</a>
+                </td>
+
+                <td><strong>{{ p.seats }}</strong></td>
+
+                <td>{{ '{:,}'.format(p.total).replace(',', ' ') }} ₸</td>
+
+                <td class="{{ 'paid-yes' if p.paid >= p.total and p.total > 0 else 'paid-no' }}">
+                    {% if p.paid >= p.total and p.total > 0 %}
+                        полностью
+                    {% elif p.paid %}
+                        {{ '{:,}'.format(p.paid).replace(',', ' ') }} ₸
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% set st = p.row.status or 'Новая' %}
+                    <span class="tag
+                        {%- if st == 'Отменена' %} tag-off
+                        {%- elif st == 'Подтверждена' %} tag-done
+                        {%- elif st == 'В работе' %} tag-work
+                        {%- else %} tag-new{% endif %}">{{ st }}</span>
+                </td>
+
+                <td>
+                    <a class="btn" style="padding: 7px 11px; font-size: 12px"
+                       href="{{ url_for('admin.bookings') }}#b{{ p.row.id }}">Открыть</a>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    {% endif %}
+
+
+</div>
+{% endblock %}

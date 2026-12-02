@@ -3,9 +3,30 @@ from .models import SiteSetting, Tour
 
 
 def seed_database():
-    # ============================================================
-    # SITE SETTINGS
-    # ============================================================
+    """
+    Базаны БІРІНШІ РЕТ толтырады.
+
+    МАҢЫЗДЫ ЕРЕЖЕ: бұл файл базада БАР деректі ешқашан өзгертпейді
+    және ешқашан өшірмейді.
+
+    Бұрын олай емес еді:
+      · бар турдың атын, суретін, бағасын үстінен жазатын —
+        сондықтан админкада ауыстырған суретің сайт қайта
+        қосылған сайын ескісіне қайтып отыратын;
+      · коды day1…day6 емес турды өшіріп тастайтын —
+        админкадан қосқан жаңа тур жоғалатын.
+
+    Енді тек ЖОҚ нәрсе ғана қосылады.
+    """
+
+    _seed_settings()
+    _seed_tours()
+
+    db.session.commit()
+
+
+def _seed_settings():
+    """Баптаулар: жоқ кілт қана қосылады, бары сол күйі қалады."""
 
     settings = {
         "brand_name": "MANGYSTAU",
@@ -40,9 +61,23 @@ def seed_database():
                 )
             )
 
-    # ============================================================
-    # SIX MAIN TOURS
-    # ============================================================
+    for key, value in settings.items():
+        existing = SiteSetting.query.filter_by(key=key).first()
+
+        if not existing:
+            db.session.add(SiteSetting(key=key, value=value))
+
+
+def _seed_tours():
+    """
+    Турлар: коды бойынша тексереді.
+
+      · базада жоқ болса — қосады
+      · бар болса — ТИІСПЕЙДІ (аты, суреті, бағасы — бәрі сақталады)
+
+    Ескі турларды өшіру де алынып тасталды: админкадан қосқан
+    турларың орнында қалады.
+    """
 
     tours = [
         {
@@ -177,66 +212,26 @@ def seed_database():
         },
     ]
 
-    # ============================================================
-    # ADD / UPDATE TOURS
-    # ============================================================
-
     for item in tours:
-        tour = Tour.query.filter_by(code=item["code"]).first()
+        exists = Tour.query.filter_by(code=item["code"]).first()
 
-        if tour:
-            tour.title = item["title"]
-            tour.duration = item["duration"]
-            tour.price = item["price"]
-            tour.description = item["description"]
-            tour.image = item["image"]
-            tour.badge = item["badge"]
-            tour.sort_order = item["sort_order"]
-            tour.active = item["active"]
+        if exists:
+            # Бар тур — қолмен енгізілгеннің бәрі қастерлі
+            continue
 
-            tour.price_basic = item["price_basic"]
-            tour.price_plus = item["price_plus"]
-            tour.price_deluxe = item["price_deluxe"]
-
-        else:
-            db.session.add(
-                Tour(
-                    title=item["title"],
-                    duration=item["duration"],
-                    price=item["price"],
-                    description=item["description"],
-                    image=item["image"],
-                    badge=item["badge"],
-                    sort_order=item["sort_order"],
-                    active=item["active"],
-                    code=item["code"],
-                    price_basic=item["price_basic"],
-                    price_plus=item["price_plus"],
-                    price_deluxe=item["price_deluxe"],
-                )
+        db.session.add(
+            Tour(
+                title=item["title"],
+                duration=item["duration"],
+                price=item["price"],
+                description=item["description"],
+                image=item["image"],
+                badge=item["badge"],
+                sort_order=item["sort_order"],
+                active=item["active"],
+                code=item["code"],
+                price_basic=item["price_basic"],
+                price_plus=item["price_plus"],
+                price_deluxe=item["price_deluxe"],
             )
-
-    # ============================================================
-    # REMOVE OLD TOURS
-    # ============================================================
-
-    valid_codes = {
-        "day1",
-        "day2",
-        "day3",
-        "day4",
-        "day5",
-        "day6",
-    }
-
-    old_tours = Tour.query.all()
-
-    for tour in old_tours:
-        if tour.code not in valid_codes:
-            db.session.delete(tour)
-
-    # ============================================================
-    # SAVE
-    # ============================================================
-
-    db.session.commit()
+        )

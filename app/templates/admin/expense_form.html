@@ -1,0 +1,127 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Расход{% endblock %}
+{% block heading %}Изменить расход{% endblock %}
+
+{% block subheading %}
+    <p>{{ item.title or item.category }} · {{ item.date.strftime('%d.%m.%Y') if item.date else '' }}</p>
+{% endblock %}
+
+{% block actions %}
+    <a class="admin-btn admin-btn-ghost" href="{{ url_for('admin.finance') }}">← Назад</a>
+{% endblock %}
+
+{% block content %}
+
+<form method="POST" action="{{ url_for('admin.edit_expense', id=item.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-columns">
+
+        <section class="admin-card">
+
+            <div class="admin-card-head"><h2>Основное</h2></div>
+
+            <div class="form-row">
+                <label class="form-field">
+                    <span>Дата</span>
+                    <input
+                        type="date"
+                        name="date"
+                        value="{{ item.date.isoformat() if item.date else today.isoformat() }}"
+                    >
+                </label>
+
+                <label class="form-field">
+                    <span>Сумма, ₸ <em>*</em></span>
+                    <input
+                        type="text"
+                        name="amount"
+                        value="{{ item.amount or '' }}"
+                        inputmode="numeric"
+                        required
+                    >
+                </label>
+            </div>
+
+            <label class="form-field">
+                <span>Категория</span>
+                <select name="category">
+                    {% for c in categories %}
+                    <option value="{{ c }}" {% if item.category == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label class="form-field">
+                <span>Название</span>
+                <input
+                    type="text"
+                    name="title"
+                    value="{{ item.title or '' }}"
+                    placeholder="Заправка Актау — Жанаозен"
+                >
+            </label>
+
+            <label class="form-field">
+                <span>Примечание</span>
+                <textarea name="note" rows="4">{{ item.note or '' }}</textarea>
+            </label>
+
+        </section>
+
+        <section class="admin-card">
+
+            <div class="admin-card-head"><h2>Привязка</h2></div>
+
+            <label class="form-field">
+                <span>Тур</span>
+                <select name="tour_id">
+                    <option value="">Без тура</option>
+                    {% for t in tours %}
+                    <option value="{{ t.id }}" {% if item.tour_id == t.id %}selected{% endif %}>{{ t.title }}</option>
+                    {% endfor %}
+                </select>
+                <small>Если выбрать тур, расход попадёт в таблицу «По турам»</small>
+            </label>
+
+            <label class="form-field">
+                <span>Заявка</span>
+                <select name="booking_id">
+                    <option value="">Без заявки</option>
+                    {% for b in bookings %}
+                    <option value="{{ b.id }}" {% if item.booking_id == b.id %}selected{% endif %}>
+                        #{{ b.id }} · {{ b.name }}
+                        {% if b.tour_date %} · {{ b.tour_date.strftime('%d.%m.%Y') }}{% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+                <small>Необязательно — для точного учёта по одному выезду</small>
+            </label>
+
+            <div class="form-actions">
+                <button type="submit" class="admin-btn">Сохранить</button>
+                <a class="admin-btn admin-btn-ghost" href="{{ url_for('admin.finance') }}">Отмена</a>
+            </div>
+
+        </section>
+
+    </div>
+
+</form>
+
+
+<section class="admin-card">
+    <div class="admin-card-head"><h2>Удаление</h2></div>
+
+    <form
+        method="POST"
+        action="{{ url_for('admin.delete_expense', id=item.id) }}"
+        onsubmit="return confirm('Удалить этот расход?');"
+    >
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="admin-btn-danger">Удалить расход</button>
+    </form>
+</section>
+
+{% endblock %}

@@ -1,0 +1,346 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Чат{% endblock %}
+{% block heading %}Чат с клиентами{% endblock %}
+
+{% block subheading %}
+    <p>
+        {% if unread_total %}
+            {{ unread_total }} непрочитанных диалогов
+        {% else %}
+            Все сообщения прочитаны
+        {% endif %}
+    </p>
+{% endblock %}
+
+{% block actions %}
+    {% if show_closed %}
+    <a class="admin-btn admin-btn-ghost" href="{{ url_for('admin.chat') }}">Активные</a>
+    {% else %}
+    <a class="admin-btn admin-btn-ghost" href="{{ url_for('admin.chat', closed=1) }}">Архив</a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+
+{% if not ready %}
+<div class="notice-card">
+    <strong>Таблицы чата ещё нет.</strong>
+    <p>Запустите в папке проекта <code>python migrate.py</code> — после этого
+       чат заработает.</p>
+</div>
+
+{% elif not threads %}
+<p class="admin-empty">
+    {% if show_closed %}Архив пуст.{% else %}Сообщений пока нет. Когда клиент напишет
+    через чат на сайте, диалог появится здесь.{% endif %}
+</p>
+
+{% else %}
+
+<div class="chat-admin">
+
+    <!-- ===================== ДИАЛОГТАР ===================== -->
+    <aside class="chat-threads">
+        {% for card in threads %}
+        <a
+            class="chat-thread{% if current and current.id == card.t.id %} is-active{% endif %}{% if card.t.unread %} is-unread{% endif %}"
+            href="{{ url_for('admin.chat', id=card.t.id, closed=1 if show_closed else None) }}"
+        >
+            <span class="chat-thread-top">
+                <strong>{{ card.t.name or 'Без имени' }}</strong>
+                <small>{{ card.t.last_at.strftime('%d.%m %H:%M') if card.t.last_at else '' }}</small>
+            </span>
+
+            <span class="chat-thread-preview">
+                {% if card.from_admin %}<em>Вы:</em> {% endif %}{{ card.preview or '—' }}
+            </span>
+
+            <span class="chat-thread-meta">
+                {% if card.t.language %}<span class="tag">{{ card.t.language | upper }}</span>{% endif %}
+                {% if card.t.contact %}<small>{{ card.t.contact }}</small>{% endif %}
+            </span>
+
+            {% if card.t.unread %}
+            <em class="chat-thread-badge">{{ card.t.unread }}</em>
+            {% endif %}
+        </a>
+        {% endfor %}
+    </aside>
+
+
+    <!-- ===================== ӘҢГІМЕ ===================== -->
+    <section class="chat-panel" {% if current %}data-thread="{{ current.id }}"{% endif %}>
+
+        {% if current %}
+
+        <header class="chat-panel-head">
+            <span class="chat-panel-who">
+                <strong>{{ current.name or 'Без имени' }}</strong>
+                <small>
+                    {% if current.contact %}{{ current.contact }} · {% endif %}
+                    {{ current.created_at.strftime('%d.%m.%Y') if current.created_at else '' }}
+                    {% if current.page %} · {{ current.page }}{% endif %}
+                </small>
+            </span>
+
+            <span class="chat-panel-actions">
+                {% if current.contact %}
+                {% set digits = current.contact | replace('+','') | replace(' ','') | replace('-','') %}
+                {% if digits | length >= 10 %}
+                <a
+                    class="admin-btn admin-btn-ghost"
+                    href="https://wa.me/{{ digits }}"
+                    target="_blank" rel="noopener"
+                >WhatsApp</a>
+                {% endif %}
+                {% endif %}
+
+                <form method="POST" action="{{ url_for('admin.chat_close', id=current.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="admin-btn admin-btn-ghost">
+                        {{ 'Вернуть' if current.closed else 'В архив' }}
+                    </button>
+                </form>
+
+                <form
+                    method="POST"
+                    action="{{ url_for('admin.chat_delete', id=current.id) }}"
+                    onsubmit="return confirm('Удалить диалог целиком?');"
+                >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="admin-link admin-link-danger">Удалить</button>
+                </form>
+            </span>
+        </header>
+
+        {% if answers %}
+        <div class="chat-answers">
+            <span class="chat-answers-label">Ответы помощника</span>
+            {% for row in answers %}
+            <span class="chat-answer">
+                <small>{{ row.label }}</small>
+                <strong>{{ row.value }}</strong>
+            </span>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="chat-log" id="chatLog">
+            {% for m in messages %}
+            <div class="chat-line is-{{ m.sender }}" data-id="{{ m.id }}">
+                <p>{{ m.text }}</p>
+                <span data-utc="{{ m.created_at.strftime('%Y-%m-%dT%H:%M:%SZ') if m.created_at else '' }}">
+                    {{ m.created_at.strftime('%d.%m %H:%M') if m.created_at else '' }}
+                </span>
+            </div>
+            {% else %}
+            <p class="admin-empty">Сообщений нет.</p>
+            {% endfor %}
+        </div>
+
+        <form
+            class="chat-reply"
+            id="chatReply"
+            method="POST"
+            action="{{ url_for('admin.chat_reply', id=current.id) }}"
+        >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <textarea
+                name="text"
+                id="chatReplyText"
+                rows="2"
+                maxlength="2000"
+                placeholder="Напишите ответ… (Enter — отправить)"
+            ></textarea>
+
+            <button type="submit" class="admin-btn">Отправить</button>
+        </form>
+
+        {% else %}
+        <p class="admin-empty">Выберите диалог слева.</p>
+        {% endif %}
+
+    </section>
+
+</div>
+
+{% endif %}
+
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+/* Жаңа хабарды өзі тексеру — бет қайта жүктелмейді */
+(function () {
+
+    var panel = document.querySelector(".chat-panel[data-thread]");
+    var log = document.getElementById("chatLog");
+
+    if (!panel || !log) return;
+
+    var threadId = panel.getAttribute("data-thread");
+    var lastId = 0;
+
+    /* Сервер UTC-пен жазады — менеджер өз уақытын көруі керек */
+    function local(iso) {
+        if (!iso) return "";
+
+        var when = new Date(iso);
+        if (isNaN(when.getTime())) return "";
+
+        return ("0" + when.getDate()).slice(-2) + "."
+             + ("0" + (when.getMonth() + 1)).slice(-2) + " "
+             + ("0" + when.getHours()).slice(-2) + ":"
+             + ("0" + when.getMinutes()).slice(-2);
+    }
+
+    function localizeAll() {
+        log.querySelectorAll("[data-utc]").forEach(function (node) {
+            var text = local(node.getAttribute("data-utc"));
+            if (text) node.textContent = text;
+        });
+    }
+
+    localizeAll();
+
+    log.querySelectorAll("[data-id]").forEach(function (node) {
+        var id = parseInt(node.getAttribute("data-id"), 10);
+        if (id > lastId) lastId = id;
+    });
+
+    function bottom() {
+        log.scrollTop = log.scrollHeight;
+    }
+
+    bottom();
+
+    function draw(message) {
+
+        // Бір хабар екі жолмен келуі мүмкін: жіберудің жауабымен және
+        // 6 секундтық тексерумен. Сондықтан id бойынша тексереміз —
+        // әйтпесе экранда екі рет көрінеді.
+        if (message.id && log.querySelector('[data-id="' + message.id + '"]')) return;
+
+        var line = document.createElement("div");
+        line.className = "chat-line is-" + message.sender;
+        line.setAttribute("data-id", message.id);
+
+        var text = document.createElement("p");
+        text.textContent = message.text;
+
+        var time = document.createElement("span");
+        time.setAttribute("data-utc", message.iso || "");
+        time.textContent = local(message.iso)
+            || (message.date ? message.date.slice(0, 5) + " " + message.time : message.time);
+
+        line.appendChild(text);
+        line.appendChild(time);
+        log.appendChild(line);
+    }
+
+    function check() {
+        fetch("/admin/chat/" + threadId + "/messages?after=" + lastId)
+            .then(function (response) { return response.json(); })
+            .then(function (data) {
+                if (!data || !data.ok || !data.messages.length) return;
+
+                data.messages.forEach(function (message) {
+                    if (message.id > lastId) lastId = message.id;
+                    draw(message);
+                });
+
+                bottom();
+            })
+            .catch(function () {});
+    }
+
+    window.setInterval(check, 6000);
+
+    /* ---------------------------------------------------------------
+       Жауап жіберу.
+
+       Бұрын бет толық қайта жүктелетін — сол кезде чат қатып қалатын,
+       ал Enter-ді сәл ұстап қалсаң хабар екі рет кететін.
+       Енді хабар беттің өзінен жіберіледі де, бірден көрінеді.
+    --------------------------------------------------------------- */
+
+    var field = document.getElementById("chatReplyText");
+    var form = document.getElementById("chatReply");
+    var button = form ? form.querySelector("button[type='submit']") : null;
+
+    if (!field || !form) return;
+
+    var sending = false;
+
+    function send() {
+        if (sending) return;                       // екі рет кетпесін
+
+        var text = (field.value || "").trim();
+        if (!text) return;
+
+        sending = true;
+        if (button) button.disabled = true;
+
+        var data = new FormData(form);
+        data.set("text", text);
+
+        // Хабар бірден көрінеді — жауапты күтпейді
+        field.value = "";
+        grow();
+
+        fetch(form.getAttribute("action"), {
+            method: "POST",
+            body: data,
+            headers: { "X-Requested-With": "fetch" }
+        })
+            .then(function (response) { return response.json(); })
+            .then(function (result) {
+                if (!result || !result.ok || !result.message) return;
+
+                if (result.message.id > lastId) lastId = result.message.id;
+
+                draw(result.message);     // бұрын салынған болса, өзі өткізіп жібереді
+                bottom();
+            })
+            .catch(function () {
+                // Жіберілмесе — мәтін жоғалмасын
+                field.value = text;
+                grow();
+            })
+            .then(function () {
+                sending = false;
+                if (button) button.disabled = false;
+                field.focus();
+            });
+    }
+
+    function grow() {
+        field.style.height = "auto";
+        field.style.height = Math.min(field.scrollHeight, 140) + "px";
+    }
+
+    field.addEventListener("input", grow);
+
+    field.addEventListener("keydown", function (event) {
+        if (event.key !== "Enter" || event.shiftKey) return;
+
+        event.preventDefault();
+
+        // Пернені ұстап қалғанда қайталанбасын
+        if (event.repeat) return;
+
+        send();
+    });
+
+    form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        send();
+    });
+
+    field.focus();
+})();
+</script>
+{% endblock %}

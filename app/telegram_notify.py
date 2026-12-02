@@ -78,24 +78,50 @@ def _read_env_file():
 _env_cache = None
 
 
-def _config():
+def _value(name):
+    """Айнымалыны алдымен жүйеден, сосын .env файлынан іздейді."""
     global _env_cache
 
-    token = (os.environ.get("TELEGRAM_TOKEN") or "").strip()
-    chat_id = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
+    found = (os.environ.get(name) or "").strip()
 
-    if not token or not chat_id:
-        if _env_cache is None:
-            _env_cache = _read_env_file()
+    if found:
+        return found
 
-        token = token or _env_cache.get("TELEGRAM_TOKEN", "").strip()
-        chat_id = chat_id or _env_cache.get("TELEGRAM_CHAT_ID", "").strip()
+    if _env_cache is None:
+        _env_cache = _read_env_file()
 
-    return token, chat_id
+    return (_env_cache.get(name, "") or "").strip()
+
+
+def _config(topic="booking"):
+    """
+    Қай бөлімнің хабары қайда баратынын шешеді.
+
+    Екі жолы бар:
+
+    1. ЕКІ БӨЛЕК ЧАТ (екі топ немесе бот + топ)
+         TELEGRAM_CHAT_ID=940346478            ← әдепкі (өтінімдер)
+         TELEGRAM_CHAT_ID_CHAT=-1001234567     ← сайттағы чат
+
+    2. БІР ТОП, ЕКІ ТАҚЫРЫП (Telegram "Темы" қосулы топ)
+         TELEGRAM_CHAT_ID=-1001234567
+         TELEGRAM_TOPIC_BOOKING=2
+         TELEGRAM_TOPIC_CHAT=5
+
+    Бөлек мән жазылмаса — бәрі бұрынғыдай бір жерге барады.
+    """
+    token = _value("TELEGRAM_TOKEN")
+
+    key = (topic or "booking").strip().upper()
+
+    chat_id = _value("TELEGRAM_CHAT_ID_" + key) or _value("TELEGRAM_CHAT_ID")
+    thread = _value("TELEGRAM_TOPIC_" + key)
+
+    return token, chat_id, thread
 
 
 def is_enabled():
-    token, chat_id = _config()
+    token, chat_id, _ = _config()
     return bool(token and chat_id)
 
 
@@ -107,9 +133,9 @@ def _escape(text):
             .replace(">", "&gt;"))
 
 
-def _send(text, buttons=None):
+def _send(text, buttons=None, topic="booking"):
     """Нақты жіберу. Бөлек ағында шақырылады."""
-    token, chat_id = _config()
+    token, chat_id, thread = _config(topic)
 
     if not token or not chat_id:
         return
@@ -120,6 +146,10 @@ def _send(text, buttons=None):
         "parse_mode": "HTML",
         "disable_web_page_preview": True,
     }
+
+    # Топта "Темы" қосулы болса — керек тақырыпқа түседі
+    if thread:
+        payload["message_thread_id"] = thread
 
     if buttons:
         payload["reply_markup"] = json.dumps({"inline_keyboard": buttons})
@@ -148,13 +178,15 @@ def _send(text, buttons=None):
 _warned = False
 
 
-def notify(text, buttons=None):
+def notify(text, buttons=None, topic="booking"):
     """
     Хабарламаны ФОНДА жібереді.
 
     Неге фонда: Telegram жауап бермей қалса, клиент "жіберу" түймесін
     басып, 8 секунд күтіп отырар еді. Ал фонда жіберсек, клиентке
     растау бірден шығады.
+
+    topic — қай бөлімнің хабары: "booking" (өтінім) немесе "chat".
     """
     global _warned
 
@@ -167,7 +199,11 @@ def notify(text, buttons=None):
             )
         return
 
-    thread = threading.Thread(target=_send, args=(text, buttons), daemon=True)
+    thread = threading.Thread(
+        target=_send,
+        args=(text, buttons, topic),
+        daemon=True,
+    )
     thread.start()
 
 
@@ -179,8 +215,13 @@ def booking_message(booking, tour_title, package_name, total, details=None,
     booking — Booking объектісі
     details — қосымша жолдар тізімі (бағыт, топ саны, қызметтер)
     """
-    lines = [
-        "🔔 <b>ЖАҢА ӨТІНІМ</b>",
+    lines = ["🔔 <b>ЖАҢА ӨТІНІМ</b>"]
+
+    code = (getattr(booking, "code", "") or "").strip()
+    if code:
+        lines.append("🧾 <code>{}</code>".format(_escape(code)))
+
+    lines += [
         "",
         "👤 <b>{}</b>".format(_escape(getattr(booking, "name", ""))),
     ]
@@ -225,6 +266,106 @@ def booking_message(booking, tour_title, package_name, total, details=None,
     digits = "".join(ch for ch in str(phone) if ch.isdigit())
 
     if digits:
+        buttons.append([{
+            "text": "💬 WhatsApp-қа жазу",
+            "url": "https://wa.me/{}".format(digits),
+        }])
+
+    return "\n".join(lines), (buttons or None)
+
+
+def cancel_message(booking, reason="", admin_url=None):
+    """
+    Клиенттің өзі брондаудан бас тартқанда жіберілетін хабар.
+    """
+    lines = ["❌ <b>КЛИЕНТ БАС ТАРТТЫ</b>"]
+
+    code = (getattr(booking, "code", "") or "").strip()
+    if code:
+        lines.append("🧾 <code>{}</code>".format(_escape(code)))
+
+    lines.append("")
+    lines.append("👤 <b>{}</b>".format(_escape(getattr(booking, "name", ""))))
+
+    phone = getattr(booking, "phone", "")
+    if phone:
+        lines.append("📞 {}".format(_escape(phone)))
+
+    tour = getattr(booking, "tour", "")
+    if tour:
+        lines.append("")
+        lines.append("🏜 {}".format(_escape(tour)))
+
+    date = getattr(booking, "tour_date", None)
+    if date:
+        lines.append("📅 {}".format(date.strftime("%d.%m.%Y")))
+
+    total = getattr(booking, "total_price", 0) or 0
+    if total:
+        lines.append("💰 {} ₸".format(
+            "{:,.0f}".format(float(total)).replace(",", " ")
+        ))
+
+    clean_reason = str(reason or "").strip()
+    if clean_reason:
+        lines.append("")
+        lines.append("💬 <b>Себебі:</b> {}".format(_escape(clean_reason[:300])))
+
+    buttons = []
+
+    digits = "".join(ch for ch in str(phone) if ch.isdigit())
+
+    if digits:
+        buttons.append([{
+            "text": "💬 WhatsApp-қа жазу",
+            "url": "https://wa.me/{}".format(digits),
+        }])
+
+    if admin_url:
+        buttons.append([{
+            "text": "🔧 Админкада ашу",
+            "url": admin_url,
+        }])
+
+    return "\n".join(lines), (buttons or None)
+
+
+def chat_message(thread, text, admin_url=None):
+    """
+    Сайттағы чатқа жаңа хабар келгенде.
+    """
+    lines = ["💬 <b>САЙТТАҒЫ ЧАТ</b>"]
+
+    name = (getattr(thread, "name", "") or "").strip()
+    lines.append("")
+    lines.append("👤 <b>{}</b>".format(_escape(name or "Аты жазылмаған")))
+
+    contact = (getattr(thread, "contact", "") or "").strip()
+    if contact:
+        lines.append("📞 {}".format(_escape(contact)))
+
+    language = (getattr(thread, "language", "") or "").strip()
+    if language:
+        lines.append("🌐 {}".format(_escape(language.upper())))
+
+    page = (getattr(thread, "page", "") or "").strip()
+    if page:
+        lines.append("📄 {}".format(_escape(page)))
+
+    lines.append("")
+    lines.append("💭 {}".format(_escape(str(text or "")[:900])))
+
+    buttons = []
+
+    if admin_url:
+        buttons.append([{
+            "text": "✍️ Жауап беру",
+            "url": admin_url,
+        }])
+
+    digits = "".join(ch for ch in contact if ch.isdigit())
+
+    if len(digits) >= 10:
         buttons.append([{
             "text": "💬 WhatsApp-қа жазу",
             "url": "https://wa.me/{}".format(digits),

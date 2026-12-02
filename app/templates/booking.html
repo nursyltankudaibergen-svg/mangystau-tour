@@ -19,9 +19,17 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('site.css') }}">
+    {# Брондау бетінің БАРЛЫҚ стилі осы бір файлда:
+       тур таңдағыш, қонақ барабаны, пакет түймелері, анимация. #}
     <link rel="stylesheet" href="{{ asset('booking.css') }}">
+
     <link rel="stylesheet" href="{{ asset('depth.css') }}">
     <link rel="stylesheet" href="{{ asset('mobile.css') }}">
+
+    {# Топтық тур: шығу тізімі, режим ауыстырғыш, макетті реттеу.
+       ЕҢ СОҢЫНДА тұрады — мұндағы ережелер басқа файлдардан
+       басым болуы керек. #}
+    <link rel="stylesheet" href="{{ asset('group.css') }}">
 </head>
 
 <body class="booking-body">
@@ -61,6 +69,40 @@
                 <label for="website">Website</label>
                 <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
             </div>
+
+            {# ТУР ТҮРІ: жеке ме, топпен бе.
+               Топтық шығу жоспарланбаса, бұл блок мүлде шықпайды —
+               сайт бұрынғыдай жеке тур қалпында жұмыс істейді. #}
+            {% if group_available %}
+            {# Пакет түймелерінің ДӘЛ СОЛ класстары қолданылады —
+               сондықтан BASIC / PLUS / DELUXE-пен бірдей көрінеді.
+               Жаңа стиль ойлап таппаймыз, бары жеткілікті. #}
+            <fieldset class="package-field mode-field" id="modeField">
+
+                <legend>{{ tr.tour_type }}</legend>
+
+                <div class="package-pills mode-pills" id="modePills">
+
+                    <span class="package-pill-indicator" aria-hidden="true"></span>
+
+                    <label class="package-pill">
+                        <input type="radio" name="mode" value="private"
+                               {% if selected_mode != 'group' %}checked{% endif %}>
+                        <span>{{ tr.private_tour_short }}</span>
+                    </label>
+
+                    <label class="package-pill">
+                        <input type="radio" name="mode" value="group"
+                               {% if selected_mode == 'group' %}checked{% endif %}>
+                        <span>{{ tr.group_tour }}</span>
+                    </label>
+                </div>
+
+                <p class="mode-note" id="modeNote">
+                    {{ tr.group_note if selected_mode == 'group' else tr.private_note }}
+                </p>
+            </fieldset>
+            {% endif %}
 
             <div class="booking-row">
 
@@ -136,10 +178,66 @@
                     </div>
                 </div>
 
-                <div class="booking-field">
-                    <label for="tourDate">{{ tr.tour_date }} <span class="required">*</span></label>
-                    <input type="date" id="tourDate" name="tour_date"
-                           value="{{ form_data.tour_date if form_data else '' }}" required>
+                <div class="booking-field private-only" id="dateField">
+                    <label for="datePickButton">{{ tr.tour_date }} <span class="required">*</span></label>
+
+                    {# Браузердің өз күнтізбесін CSS-пен бояу мүмкін емес,
+                       сондықтан өзіміздікін саламыз. Нағыз мән жасырын
+                       өрісте, бұрынғыдай YYYY-MM-DD түрінде жүреді. #}
+                    <div
+                        class="datepick"
+                        id="datePick"
+                        data-lang="{{ language }}"
+                        data-choose="{{ tr.dp_choose }}"
+                    >
+                        <input
+                            type="hidden"
+                            id="tourDate"
+                            name="tour_date"
+                            value="{{ form_data.tour_date if form_data else '' }}"
+                        >
+
+                        <button
+                            type="button"
+                            class="datepick-button"
+                            id="datePickButton"
+                            aria-haspopup="dialog"
+                            aria-expanded="false"
+                        >
+                            <span class="datepick-value" id="datePickValue"></span>
+
+                            <span class="datepick-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none">
+                                    <rect x="3" y="5" width="18" height="16" rx="3"
+                                          stroke="currentColor" stroke-width="1.7"/>
+                                    <path d="M3 10h18M8 3v4M16 3v4"
+                                          stroke="currentColor" stroke-width="1.7"
+                                          stroke-linecap="round"/>
+                                </svg>
+                            </span>
+                        </button>
+
+                        <div class="datepick-panel" id="datePickPanel" role="dialog" hidden>
+
+                            <div class="datepick-head">
+                                <button type="button" class="datepick-nav" data-move="-1"
+                                        aria-label="−1">
+                                    <span></span>
+                                </button>
+
+                                <strong class="datepick-title" id="datePickTitle"></strong>
+
+                                <button type="button" class="datepick-nav is-next" data-move="1"
+                                        aria-label="+1">
+                                    <span></span>
+                                </button>
+                            </div>
+
+                            <div class="datepick-week" id="datePickWeek"></div>
+                            <div class="datepick-grid" id="datePickGrid"></div>
+
+                        </div>
+                    </div>
                 </div>
 
             </div>
@@ -158,6 +256,10 @@
                         data-price="{{ price_number(t.price) }}"
                         data-days="{{ duration_days(t.duration) or 1 }}"
                         data-duration="{{ translate_duration(t.duration, language) }}"
+                        {# Қай режимде көрінеді: топтық шығуы бар ма,
+                           жеке турда сатыла ма #}
+                        data-group="{{ 1 if t.id|string in (group_tour_ids or []) else 0 }}"
+                        data-private="{{ 0 if t.id|string in (group_only_ids or []) else 1 }}"
                         {% if preselected and preselected.id == t.id %}selected{% endif %}
                     >{{ t.title }}</option>
                     {% endfor %}
@@ -190,7 +292,72 @@
                 </div>
             </div>
 
-            <div class="booking-row">
+            {# ТОПТЫҚ ШЫҒУЛАР: күндер тізімі мен орын саны.
+               Тізімді JS толтырады — әр турдың шығулары әртүрлі. #}
+            {% if group_available %}
+            <div class="group-block group-only" id="groupBlock" hidden>
+
+                <div class="booking-row">
+
+                <div class="booking-field">
+                    <label for="departureSelect">
+                        {{ tr.departure_date }} <span class="required">*</span>
+                    </label>
+
+                    {# Тур таңдағыштың ДӘЛ СОЛ құрылымы: жасырын select +
+                       жиналып тұратын карточка. Ішін JS толтырады —
+                       әр турдың шығулары әртүрлі. #}
+                    <select name="departure" id="departureSelect"
+                            class="visually-hidden"></select>
+
+                    <div class="tour-picker departure-picker" id="departurePicker"
+                         data-picker-for="departureSelect">
+
+                        <button type="button" class="tour-picker-button"
+                                aria-expanded="false">
+                            <span class="tour-picker-current">
+                                <strong data-picker-title>{{ tr.departure_date }}</strong>
+                                <small data-picker-meta></small>
+                            </span>
+                            <span class="tour-picker-arrow" aria-hidden="true">▾</span>
+                        </button>
+
+                        <div class="tour-picker-list" role="listbox"></div>
+                    </div>
+
+                    <p class="departure-empty" id="departureEmpty" hidden>
+                        <strong>{{ tr.departures_none }}</strong>
+                        <span>{{ tr.departures_none_hint }}</span>
+                    </p>
+                </div>
+
+                <div class="booking-field" id="seatsField">
+                    <label for="seatsOutput">
+                        {{ tr.seats_label }} <span class="required">*</span>
+                    </label>
+
+                    <div class="stepper" id="seatsStepper">
+
+                        <button type="button" class="stepper-btn" data-seat-step="-1"
+                                aria-label="−">−</button>
+
+                        <span class="stepper-value">
+                            <output id="seatsOutput">1</output>
+                        </span>
+
+                        <button type="button" class="stepper-btn" data-seat-step="1"
+                                aria-label="+">+</button>
+                    </div>
+
+                    <input type="hidden" name="seats" id="seatsValue" value="1">
+                </div>
+
+                </div>
+
+            </div>
+            {% endif %}
+
+            <div class="booking-row private-only" id="groupsRow">
 
                 <div class="booking-field">
                     <label for="groups">{{ tr.groups_label }} <span class="required">*</span></label>
@@ -200,8 +367,7 @@
                         {% for n in range(1, MAX_GROUPS + 1) %}
                         <option
                             value="{{ n }}"
-                            data-meta="{{ tr.up_to_guests.replace('{n}', (n * MAX_PER_GROUP)|string) }}"
-                            {% if (form_data.groups if form_data else 1)|int == n %}selected{% endif %}
+                            {% if (form_data.get('groups', 1) if form_data else 1)|int == n %}selected{% endif %}
                         >{{ n }} {{ tr.group_word if n == 1 else tr.groups_word }}</option>
                         {% endfor %}
                     </select>
@@ -225,7 +391,6 @@
                                 role="option"
                             >
                                 <span class="tour-picker-name">{{ n }} {{ tr.group_word if n == 1 else tr.groups_word }}</span>
-                                <span class="tour-picker-days">{{ tr.up_to_guests.replace('{n}', (n * MAX_PER_GROUP)|string) }}</span>
                             </button>
                             {% endfor %}
                         </div>
@@ -241,8 +406,7 @@
                         <button type="button" class="stepper-btn" data-step="-1" aria-label="−">−</button>
 
                         <span class="stepper-value">
-                            <output id="guestsValue">{{ (form_data.guests if form_data else 1)|int }}</output>
-                            <small>{{ tr.guests_hint or tr.guests_note }}</small>
+                            <output id="guestsValue">{{ (form_data.get('guests', 1) if form_data else 1)|int }}</output>
                         </span>
 
                         <button type="button" class="stepper-btn" data-step="1" aria-label="+">+</button>
@@ -251,7 +415,7 @@
                             type="hidden"
                             name="guests"
                             id="guests"
-                            value="{{ (form_data.guests if form_data else 1)|int }}"
+                            value="{{ (form_data.get('guests', 1) if form_data else 1)|int }}"
                         >
                     </div>
                 </div>
@@ -259,7 +423,7 @@
             </div>
 
             {# Бағыт: тек бір күндік турда көрінеді #}
-            <div class="booking-field" id="routeField" hidden>
+            <div class="booking-field private-only" id="routeField" hidden>
                 <label>{{ tr.route_label }} <span class="required">*</span></label>
 
                 {# Түймелер JS арқылы толтырылады — әр турдың бағыты әртүрлі #}
@@ -272,7 +436,7 @@
             </div>
 
             {# Пакет: сегмент түймелер #}
-            <fieldset class="package-field" id="packageField">
+            <fieldset class="package-field private-only" id="packageField">
                 <legend>{{ tr.package }} <span class="required">*</span></legend>
 
                 <div class="package-pills" id="packagePills">
@@ -294,7 +458,7 @@
 
                 <div class="booking-price-info">
                     <span id="groupsNote">1 {{ tr.group_word }}</span>
-                    <small>{{ tr.per_tour }}</small>
+                    <small id="priceUnit">{{ tr.per_tour }}</small>
                 </div>
 
                 <div class="price-and-currency">
@@ -360,7 +524,32 @@
         "selectedRoute": selected_route|default(0),
         "groupWord":     tr.group_word,
         "selectRoute":   tr.select_route,
-        "perGroup":      MAX_PER_GROUP
+        "perGroup":      MAX_PER_GROUP,
+
+        "departures":    departures_data|default({}),
+        "groupTourIds":  group_tour_ids|default([]),
+        "groupMinDays":  group_min_days|default(3),
+        "groupSeatsMin": group_seats_min|default(3),
+        "groupMaxSeats": group_max_seats|default(12),
+        "mode":          selected_mode|default('private'),
+        "departureId":   selected_departure|default(0),
+
+        "text": {
+            "perPerson":      tr.per_person,
+            "perTour":        tr.per_tour,
+            "privateNote":    tr.private_note,
+            "groupNote":      tr.group_note,
+            "seatsLeft":      tr.seats_left_one,
+            "seatsAvailable": tr.seats_available,
+            "seatsWord":      tr.seats_word,
+            "soldOut":        tr.sold_out,
+            "filling":        tr.group_filling,
+            "seatsTaken":     tr.seats_taken_note,
+            "fromDays":       tr.group_from_days,
+            "bookSeats":      tr.book_seats,
+            "totalLine":      tr.group_total_line,
+            "send":           tr.send
+        }
     }|tojson
 }}
 </script>
@@ -648,6 +837,12 @@
     function updatePrice() {
         if (!tourSelect || !priceBox) return;
 
+        /* Топтық режимде баға адам басына есептеледі — ол бөлек */
+        if (isGroupMode()) {
+            groupPrice();
+            return;
+        }
+
         var option = tourSelect.options[tourSelect.selectedIndex];
         var base   = option ? parseFloat(option.dataset.price) : 0;
         var days   = option ? parseInt(option.dataset.days, 10) || 1 : 1;
@@ -690,6 +885,542 @@
                 : "1 " + GROUP_WORD;
         }
     }
+
+
+    /* =====================================================
+       ТОПТЫҚ ТУР
+       =====================================================
+       Жеке турдан мүлде бөлек логика:
+         • баға АДАМ БАСЫНА (жеке турда — бір көлікке)
+         • күн бекітілген, клиент таңдамайды
+         • орын саны шектеулі
+
+       Сервер дәл осылай есептейді. Мұндағысы тек көрсету үшін —
+       нағыз тексеру booking_group_post() ішінде жүреді. */
+
+    var DEPARTURES   = DATA.departures || {};
+    var GROUP_TEXT   = DATA.text || {};
+    var GROUP_MAX    = DATA.groupMaxSeats || 12;
+    var GROUP_IDS    = DATA.groupTourIds || [];
+    var GROUP_DAYS   = DATA.groupMinDays || 3;
+
+    var groupForm     = document.querySelector(".booking-form");
+    var modePills     = document.getElementById("modePills");
+    var modeNote      = document.getElementById("modeNote");
+    var modeIndicator = modePills
+        ? modePills.querySelector(".package-pill-indicator")
+        : null;
+    var departureSelect = document.getElementById("departureSelect");
+    var departurePicker = document.getElementById("departurePicker");
+    var departureList = departurePicker
+        ? departurePicker.querySelector(".tour-picker-list")
+        : null;
+    var departureEmpty = document.getElementById("departureEmpty");
+    var seatsOutput   = document.getElementById("seatsOutput");
+    var seatsValue    = document.getElementById("seatsValue");
+    var seatsField    = document.getElementById("seatsField");
+    var seatsStepper  = document.getElementById("seatsStepper");
+    var priceUnit     = document.getElementById("priceUnit");
+    var submitLabel   = document.querySelector(".submit-label");
+
+    var SEND_LABEL = submitLabel ? submitLabel.textContent.trim() : "";
+
+    /* Таңдағыш жиналып тұратындықтан, шығулардың саны бетті
+       ұзартпайды — бәрін бірден тізе береміз. */
+
+
+    /* {n} сияқты орынбасарларды ауыстырады */
+    function fill(text, map) {
+        var out = text || "";
+
+        for (var key in map) {
+            if (Object.prototype.hasOwnProperty.call(map, key)) {
+                out = out.split("{" + key + "}").join(map[key]);
+            }
+        }
+
+        return out;
+    }
+
+
+    function money(value) {
+        return (value || 0).toLocaleString("ru-RU") + " ₸";
+    }
+
+
+    function modeInput() {
+        return groupForm
+            ? groupForm.querySelector('input[name="mode"]:checked')
+            : null;
+    }
+
+
+    function isGroupMode() {
+        var picked = modeInput();
+        return !!(picked && picked.value === "group");
+    }
+
+
+    /* Индикаторды пакет түймелеріндегідей жылжытамыз —
+       сол логиканың дәл көшірмесі, тек name="mode" үшін. */
+    function moveModeIndicator() {
+        if (!modeIndicator || !modePills) return;
+
+        var picked = modePills.querySelector('input[name="mode"]:checked');
+        if (!picked) return;
+
+        var pill = picked.closest(".package-pill");
+        if (!pill) return;
+
+        modeIndicator.style.width = pill.offsetWidth + "px";
+        modeIndicator.style.transform = "translateX(" + pill.offsetLeft + "px)";
+        modeIndicator.classList.add("is-ready");
+    }
+
+
+    function tourDepartures() {
+        if (!tourSelect) return [];
+        return DEPARTURES[tourSelect.value] || [];
+    }
+
+
+    function currentDeparture() {
+        var id = parseInt(departureSelect ? departureSelect.value : 0, 10) || 0;
+        var rows = tourDepartures();
+
+        for (var i = 0; i < rows.length; i++) {
+            if (rows[i].id === id) return rows[i];
+        }
+
+        return null;
+    }
+
+
+    /* Бір өтінімде алуға болатын ең көп орын:
+       шығуда қалғаннан да, жалпы шектен де аспайды. */
+    function maxSeats() {
+        var dep = currentDeparture();
+
+        if (!dep) return 1;
+
+        return Math.max(1, Math.min(dep.left || 0, GROUP_MAX));
+    }
+
+
+    function currentSeats() {
+        var n = parseInt(seatsValue ? seatsValue.value : 1, 10) || 1;
+        return Math.max(1, Math.min(n, maxSeats()));
+    }
+
+
+    function setSeats(n) {
+        var top = maxSeats();
+
+        n = Math.max(1, Math.min(parseInt(n, 10) || 1, top));
+
+        if (seatsValue)  seatsValue.value = n;
+        if (seatsOutput) seatsOutput.textContent = n;
+
+        /* Барабанның шегіне жеткенде түймелерді өшіреміз */
+        if (seatsStepper) {
+            var minus = seatsStepper.querySelector('[data-seat-step="-1"]');
+            var plus  = seatsStepper.querySelector('[data-seat-step="1"]');
+
+            if (minus) minus.classList.toggle("is-off", n <= 1);
+            if (plus)  plus.classList.toggle("is-off", n >= top);
+        }
+
+        if (submitLabel && isGroupMode()) {
+            submitLabel.textContent = fill(GROUP_TEXT.bookSeats, { n: n });
+        }
+
+        groupPrice();
+    }
+
+
+    /* Шығудың қалған орны туралы жол.
+
+       «Топ жиналуда» дегенді ӘР карточкада жазбаймыз: кесте жаңа
+       болғанда бәрінде солай тұрады да, күн мен баға көрінбей
+       қалады. Ол ереже тізімнің астында бір рет айтылады. */
+    /* Тізім ашылғанда ТАҢДАЛҒАН күн көрініп тұруы керек.
+
+       Шығу он сегізге жетеді де, тізім айналдырылады. Таңдалғаны
+       төменде қалса, клиент ашқанда оны көрмейді — бір күн
+       жартылай қиылып тұрады. Сондықтан ортасына келтіреміз. */
+    function scrollToActive() {
+        if (!departureList) return;
+
+        var active = departureList.querySelector(".tour-picker-item.is-active");
+
+        if (!active) return;
+
+        /* offsetTop ең жақын ОРНАЛАСҚАН атаға қатысты есептеледі,
+           ал ол тізімнің өзі болмауы мүмкін. Сондықтан нақты
+           координаттармен жұмыс істейміз — қай жерде тұрса да дұрыс. */
+        var a = active.getBoundingClientRect();
+        var b = departureList.getBoundingClientRect();
+
+        var zhyl = (a.top - b.top) - (b.height - a.height) / 2;
+
+        departureList.scrollTop = Math.max(0, departureList.scrollTop + zhyl);
+    }
+
+
+    /* Таңдағыштың ішін толтырамыз: жасырын <select> пен көрінетін
+       тізім. Ашу-жабуды бұрыннан бар initPicker() істейді. */
+    function renderDepartures() {
+        if (!departureSelect || !departureList) return;
+
+        var rows = tourDepartures();
+
+        if (departureEmpty)   departureEmpty.hidden = rows.length > 0;
+        if (departurePicker)  departurePicker.hidden = rows.length === 0;
+        if (seatsField)       seatsField.hidden = rows.length === 0;
+
+        /* Таңдалғанын тізімді ТАЗАЛАМАС БҰРЫН оқимыз: innerHTML = ""
+           барлық опцияны өшіреді де, select.value бос болып қалады.
+           Әйтпесе ?departure=18 сілтемесі жоғалып кетеді. */
+        var bar = parseInt(departureSelect.value, 10) || 0;
+
+        departureSelect.innerHTML = "";
+        departureList.innerHTML = "";
+
+        if (!rows.length) {
+            groupPrice();
+            return;
+        }
+
+        /* Таңдалғаны сақталсын; болмаса — жазылуға келетін біріншісі */
+        var chosen = null;
+
+        for (var k = 0; k < rows.length; k++) {
+            if (rows[k].id === bar && rows[k].bookable) chosen = rows[k];
+        }
+
+        if (!chosen) {
+            for (var m = 0; m < rows.length; m++) {
+                if (rows[m].bookable) { chosen = rows[m]; break; }
+            }
+        }
+
+        for (var i = 0; i < rows.length; i++) {
+
+            var dep = rows[i];
+
+            /* Тізімде тек КҮН жазылады.
+
+               Баға бәрінде бірдей, әрі ол төмендегі қорапта тұр.
+               Орын саны да артық: шексіз болғандықтан әрқашан бар.
+               Жалғыз ерекшелік — орын қалмаған шығу: оны айту керек. */
+            var meta = dep.bookable ? "" : (GROUP_TEXT.soldOut || "");
+
+            var option = document.createElement("option");
+            option.value = dep.id;
+            option.textContent = dep.label || dep.short || "";
+            option.setAttribute("data-meta", meta);
+
+            if (!dep.bookable) option.disabled = true;
+            if (chosen && chosen.id === dep.id) option.selected = true;
+
+            departureSelect.appendChild(option);
+
+            /* Ашылғанда көрінетін жол */
+            var item = document.createElement("button");
+            item.type = "button";
+            item.className = "tour-picker-item";
+            item.setAttribute("role", "option");
+
+            if (chosen && chosen.id === dep.id) item.classList.add("is-active");
+
+            /* Орны жоқ шығуды таңдауға болмайды, бірақ КӨРІНЕДІ —
+               клиент турдың сұранысы барын көреді. */
+            if (dep.bookable) {
+                item.setAttribute("data-picker-value", dep.id);
+            } else {
+                item.classList.add("is-off");
+                item.disabled = true;
+            }
+
+            var aty = document.createElement("span");
+            aty.className = "tour-picker-name";
+            aty.textContent = dep.label || dep.short || "";
+
+            var belgi = document.createElement("span");
+            belgi.className = "tour-picker-days";
+            belgi.textContent = meta;
+
+            item.appendChild(aty);
+            item.appendChild(belgi);
+
+            departureList.appendChild(item);
+        }
+
+        setSeats(currentSeats());
+
+        /* Жиналған жолды жаңартамыз — paint() осы оқиғаға жазылған */
+        departureSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+
+    /* Топтық режимдегі баға. updatePrice() осыны шақырады. */
+    function groupPrice() {
+        if (!priceBox) return;
+
+        var dep = currentDeparture();
+
+        if (!dep) {
+            priceBox.textContent = "—";
+
+            if (groupsNote) groupsNote.textContent = "—";
+            if (priceUnit)  priceUnit.textContent = GROUP_TEXT.perPerson || "";
+
+            return;
+        }
+
+        var seats = currentSeats();
+        var total = (dep.price || 0) * seats;
+
+        if (window.Currency) {
+            window.Currency.setValue(priceBox, total);
+        } else {
+            animatePrice(total);
+        }
+
+        if (groupsNote) {
+            groupsNote.textContent = fill(GROUP_TEXT.totalLine, {
+                price: (dep.price || 0).toLocaleString("ru-RU"),
+                n: seats
+            });
+        }
+
+        if (priceUnit) priceUnit.textContent = GROUP_TEXT.perPerson || "";
+    }
+
+
+    /* Блокты жасырып, ішіндегі өрістерді өшіреді.
+
+       Өшіру МІНДЕТТІ: жасырылған required өрісті браузер тексеруге
+       тырысады да, форманы ешқандай хабарсыз бұғаттап қояды.
+       Өшірілген өріс тексерілмейді де, жіберілмейді де. */
+    /* Бұл блоктардың hidden-і басқа кодтың меншігінде */
+    var OZI_BASQARADY = ["routeField"];
+
+
+    function toggleBlocks(selector, off) {
+        if (!groupForm) return;
+
+        var blocks = groupForm.querySelectorAll(selector);
+
+        for (var i = 0; i < blocks.length; i++) {
+
+            /* Жасыруды style.display арқылы істейміз: ол жолма-жол
+               жазылатындықтан кез келген CSS-тен басым, сондықтан
+               group.css жүктелмей қалса да жұмыс істейді. */
+            blocks[i].style.display = off ? "none" : "";
+
+            /* hidden атрибутын да қоямыз — БІРАҚ өз hidden-ін өзі
+               басқаратын блоктарды қоспағанда. Мысалы «Маршрут»
+               жолын syncRoutes() тур бір күндік болмаса жасырады;
+               оны біз ашып жіберсек, бос жол шығып қалады. */
+            if (OZI_BASQARADY.indexOf(blocks[i].id) === -1) {
+                blocks[i].hidden = off;
+            }
+
+            var fields = blocks[i].querySelectorAll("input, select, textarea, button");
+
+            for (var j = 0; j < fields.length; j++) {
+                fields[j].disabled = off;
+            }
+        }
+    }
+
+
+    /* Режимге қарай тур тізімін сүземіз.
+
+         топтық режим — тек шығуы бар турлар
+         жеке режим    — тек жеке сатылатындар (7 күндік мұнда жоқ)
+
+       Карточканы жасырумен қатар опцияны disabled етеміз:
+       сонда клавиатурамен де таңдалмайды, әрі жіберілмейді. */
+    function filterTours(group) {
+        if (!tourSelect) return;
+
+        var opts = tourSelect.options;
+
+        for (var i = 0; i < opts.length; i++) {
+
+            var o = opts[i];
+
+            if (!o.value) continue;          /* «Турды таңдаңыз» жолы */
+
+            var ok = group
+                ? o.getAttribute("data-group") === "1"
+                : o.getAttribute("data-private") === "1";
+
+            o.disabled = !ok;
+            o.hidden = !ok;
+        }
+
+        /* ТЕК тур таңдағышы: шығу күндері де сол класстарды
+           қолданады, оларға тиюге болмайды. */
+        var items = document.querySelectorAll(
+            "#tourPicker .tour-picker-item[data-picker-value]"
+        );
+
+        for (var m = 0; m < items.length; m++) {
+
+            var value = items[m].getAttribute("data-picker-value");
+            var opt = tourSelect.querySelector('option[value="' + value + '"]');
+            var korinsin = !!(opt && !opt.disabled);
+
+            items[m].hidden = !korinsin;
+            items[m].disabled = !korinsin;
+        }
+
+        /* Таңдаулы тур бұл режимде жоқ болса — жарамдысына көшеміз */
+        var qazir = tourSelect.querySelector(
+            'option[value="' + tourSelect.value + '"]'
+        );
+
+        if (!qazir || qazir.disabled) {
+
+            for (var k = 0; k < opts.length; k++) {
+
+                if (opts[k].value && !opts[k].disabled) {
+                    tourSelect.value = opts[k].value;
+                    if (departureSelect) departureSelect.value = "";
+                    tourSelect.dispatchEvent(new Event("change", { bubbles: true }));
+                    break;
+                }
+            }
+        }
+    }
+
+
+    function setMode(mode, keepTour) {
+        var group = (mode === "group");
+
+        if (groupForm) {
+            var pick = groupForm.querySelector(
+                'input[name="mode"][value="' + (group ? "group" : "private") + '"]'
+            );
+            if (pick) pick.checked = true;
+        }
+
+        moveModeIndicator();
+
+        if (groupForm) {
+            groupForm.setAttribute("data-mode", group ? "group" : "private");
+        }
+
+        toggleBlocks(".private-only", group);
+        toggleBlocks(".group-only", !group);
+
+        if (modeNote) {
+            modeNote.textContent = group
+                ? (GROUP_TEXT.groupNote || "")
+                : (GROUP_TEXT.privateNote || "");
+        }
+
+        filterTours(group);
+
+        if (submitLabel) {
+            submitLabel.textContent = group
+                ? fill(GROUP_TEXT.bookSeats, { n: currentSeats() })
+                : SEND_LABEL;
+        }
+
+        if (group) {
+            renderDepartures();
+        } else {
+            if (priceUnit) priceUnit.textContent = GROUP_TEXT.perTour || "";
+        }
+
+        updatePrice();
+    }
+
+
+    /* ---------- ОҚИҒАЛАР ---------- */
+
+    if (modePills) {
+        modePills.addEventListener("change", function (event) {
+            var picked = event.target.closest('input[name="mode"]');
+            if (!picked) return;
+
+            setMode(picked.value);
+        });
+
+        /* Терезе өлшемі өзгергенде индикатор орнында қалуы керек */
+        window.addEventListener("resize", moveModeIndicator);
+        window.addEventListener("load", moveModeIndicator);
+    }
+
+    /* Күн ауысқанда: орын саны мен баға жаңарады.
+       Тізімді ҚАЙТА ҚҰРМАЙМЫЗ — әйтпесе шексіз цикл болады. */
+    if (departureSelect) {
+        departureSelect.addEventListener("change", function () {
+            setSeats(currentSeats());
+        });
+    }
+
+    if (seatsStepper) {
+        seatsStepper.addEventListener("click", function (event) {
+            var button = event.target.closest("[data-seat-step]");
+            if (!button) return;
+
+            var step = parseInt(button.getAttribute("data-seat-step"), 10) || 0;
+
+            setSeats(currentSeats() + step);
+        });
+    }
+
+    /* Таңдағыш ашылғанда таңдалғанын көрсетеміз.
+       initPicker() ашу-жабуды өзі істейді, біз тек үстінен
+       айналдырып қоямыз. */
+    if (departurePicker) {
+
+        /* УСТАУ фазасында тыңдаймыз: initPicker() батырманың
+           оқиғасын stopPropagation() арқылы тоқтатады, сондықтан
+           әдеттегі (көтерілу) тыңдаушыға ол жетпейді. */
+        departurePicker.addEventListener("click", function (event) {
+
+            if (!event.target.closest(".tour-picker-button")) return;
+
+            /* Класс қойылып, тізім көрінгенше сәл күтеміз */
+            window.setTimeout(scrollToActive, 40);
+
+        }, true);
+    }
+
+
+    /* Тур ауысқанда шығулар тізімі де ауысады */
+    if (tourSelect) {
+        tourSelect.addEventListener("change", function () {
+            if (!isGroupMode()) return;
+
+            /* Басқа турдың күні қалып қалмауы керек */
+            if (departureSelect) departureSelect.value = "";
+
+            renderDepartures();
+        });
+    }
+
+    /* ---------- БАСТАПҚЫ КҮЙ ---------- */
+    /* Қате болғанда сервер режимді қайтарады — пайдаланушының
+       таңдауы жоғалмауы керек. */
+
+    if (modePills) {
+
+        /* Сілтемеде ?departure=12 болса, соны алдын ала қоямыз */
+        if (departureSelect && DATA.departureId) {
+            departureSelect.innerHTML =
+                '<option value="' + DATA.departureId + '" selected></option>';
+        }
+
+        setMode(DATA.mode === "group" ? "group" : "private", true);
+    }
+
 
     if (tourSelect)   tourSelect.addEventListener("change", function () { syncRoutes(); updatePrice(); });
     /* ---------- ТАҢДАҒЫШТАР (тур және топ саны) ----------
@@ -905,7 +1636,281 @@
 })();
 </script>
 
-<script src="{{ asset('reveal.js') }}" defer></script>
+<script src="{{ asset('reveal.js') }}" defer>
+</script>
+
+<script>
+/* ===========================================================================
+   ТУР КҮНІ: ӨЗ КҮНТІЗБЕМІЗ
+
+   Браузердің өз күнтізбесін CSS-пен бояу мүмкін емес — ол жүйенің
+   терезесі. Сондықтан өзіміздікін саламыз.
+
+   Ай мен апта күндерінің атауын Intl өзі береді, сондықтан сегіз
+   тілдің бәрінде дұрыс жазылады — қолмен аударудың қажеті жоқ.
+
+   Нағыз мән жасырын өрісте YYYY-MM-DD түрінде қалады, сервер жағында
+   ештеңе өзгертудің керегі жоқ.
+=========================================================================== */
+(function () {
+    "use strict";
+
+    var root = document.getElementById("datePick");
+    if (!root) return;
+
+    var field = document.getElementById("tourDate");
+    var button = document.getElementById("datePickButton");
+    var label = document.getElementById("datePickValue");
+    var panel = document.getElementById("datePickPanel");
+    var title = document.getElementById("datePickTitle");
+    var week = document.getElementById("datePickWeek");
+    var grid = document.getElementById("datePickGrid");
+
+    var MAX_DAYS = 550;          // сервердегі шектеумен бірдей
+
+    /* Сайттың тілін Intl түсінетін түрге келтіреміз */
+    var MAP = { kz: "kk", zh: "zh-CN" };
+    var raw = (root.getAttribute("data-lang") || "en").toLowerCase();
+    var lang = MAP[raw] || raw;
+
+    var choose = root.getAttribute("data-choose") || "";
+
+    function iso(d) {
+        return d.getFullYear() + "-"
+             + ("0" + (d.getMonth() + 1)).slice(-2) + "-"
+             + ("0" + d.getDate()).slice(-2);
+    }
+
+    function midnight(d) {
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    var today = midnight(new Date());
+
+    var last = new Date(today);
+    last.setDate(last.getDate() + MAX_DAYS);
+
+    /* Таңдалған күн: қайта жүктелгенде қалпына келеді */
+    var picked = null;
+
+    if (field.value) {
+        var parts = field.value.split("-");
+        if (parts.length === 3) {
+            var tryDate = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+            if (!isNaN(tryDate.getTime())) picked = midnight(tryDate);
+        }
+    }
+
+    var view = new Date(picked || today);
+    view.setDate(1);
+
+    /* ---------------- жазулар ---------------- */
+
+    /* Кейбір браузерде қазақ тілі Intl-де жоқ — сонда ағылшынша
+       шығып кетеді. Өз тіліміздің аттарын қолмен жазып қоямыз. */
+    var KZ_MONTHS = [
+        "қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым",
+        "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"
+    ];
+    var KZ_WEEK = ["дс", "сс", "ср", "бс", "жм", "сб", "жс"];
+
+    /* Intl шынымен бұл тілді біле ме? */
+    var native = true;
+
+    try {
+        var got = new Intl.DateTimeFormat(lang).resolvedOptions().locale || "";
+        native = got.toLowerCase().indexOf(lang.split("-")[0]) === 0;
+    } catch (error) {
+        native = false;
+    }
+
+    var ownKz = (raw === "kz" && !native);
+
+    function text(date, options) {
+        try {
+            return new Intl.DateTimeFormat(lang, options).format(date);
+        } catch (error) {
+            return new Intl.DateTimeFormat("en", options).format(date);
+        }
+    }
+
+    function monthName(date) {
+        if (ownKz) return KZ_MONTHS[date.getMonth()];
+        return text(date, { month: "long" });
+    }
+
+    function showValue() {
+        if (!picked) {
+            label.textContent = choose;
+            label.classList.add("is-empty");
+            return;
+        }
+
+        if (ownKz) {
+            label.textContent = picked.getDate() + " "
+                + KZ_MONTHS[picked.getMonth()] + " "
+                + picked.getFullYear() + " ж.";
+        } else {
+            label.textContent = text(picked, {
+                day: "numeric", month: "long", year: "numeric"
+            });
+        }
+
+        label.classList.remove("is-empty");
+    }
+
+    /* Дүйсенбіден басталатын апта атаулары */
+    function weekdays() {
+        if (ownKz) return KZ_WEEK.slice();
+
+        var names = [];
+        // 2024-01-01 — дүйсенбі
+        for (var i = 0; i < 7; i++) {
+            names.push(text(new Date(2024, 0, 1 + i), { weekday: "short" }));
+        }
+        return names;
+    }
+
+    /* ---------------- салу ---------------- */
+
+    /* "Октябрь 2026 г." емес, "Октябрь 2026" болсын —
+       айдың атын жеке аламыз, жылды өзіміз жазамыз */
+    function monthTitle(date) {
+        var name = monthName(date);
+
+        if (name.length) {
+            name = name.charAt(0).toLocaleUpperCase(lang) + name.slice(1);
+        }
+
+        return name + " " + date.getFullYear();
+    }
+
+    function draw() {
+        title.textContent = monthTitle(view);
+
+        if (!week.childNodes.length) {
+            weekdays().forEach(function (name) {
+                var cell = document.createElement("span");
+                cell.textContent = name;
+                week.appendChild(cell);
+            });
+        }
+
+        grid.innerHTML = "";
+
+        var year = view.getFullYear();
+        var month = view.getMonth();
+
+        var first = new Date(year, month, 1);
+
+        // getDay(): жексенбі = 0. Бізде апта дүйсенбіден басталады.
+        var lead = (first.getDay() + 6) % 7;
+
+        var total = new Date(year, month + 1, 0).getDate();
+
+        for (var i = 0; i < lead; i++) {
+            grid.appendChild(document.createElement("span"));
+        }
+
+        for (var day = 1; day <= total; day++) {
+            var date = new Date(year, month, day);
+
+            var cell = document.createElement("button");
+            cell.type = "button";
+            cell.className = "datepick-day";
+            cell.textContent = day;
+
+            if (date < today || date > last) {
+                cell.disabled = true;
+                cell.classList.add("is-off");
+            }
+
+            if (picked && date.getTime() === picked.getTime()) {
+                cell.classList.add("is-picked");
+            }
+
+            cell.setAttribute("data-date", iso(date));
+
+            grid.appendChild(cell);
+        }
+
+        // Шегінен шыққан айларда көрсеткіш сөнеді
+        var prevEnd = new Date(year, month, 0);
+        var nextStart = new Date(year, month + 1, 1);
+
+        panel.querySelector('[data-move="-1"]').disabled = prevEnd < today;
+        panel.querySelector('[data-move="1"]').disabled = nextStart > last;
+    }
+
+    /* ---------------- ашу-жабу ---------------- */
+
+    var open = false;
+
+    function toggle(next) {
+        open = next;
+
+        button.setAttribute("aria-expanded", open ? "true" : "false");
+
+        // Телефонда чат түймесі күнтізбенің үстіне түсіп қалады —
+        // күнтізбе ашық тұрғанда оны уақытша жасырамыз
+        document.body.classList.toggle("datepick-open", open);
+
+        if (open) {
+            panel.hidden = false;
+            draw();
+            window.requestAnimationFrame(function () {
+                root.classList.add("is-open");
+            });
+        } else {
+            root.classList.remove("is-open");
+            window.setTimeout(function () { panel.hidden = true; }, 180);
+        }
+    }
+
+    button.addEventListener("click", function () { toggle(!open); });
+
+    document.addEventListener("click", function (event) {
+        if (!open) return;
+        if (root.contains(event.target)) return;
+        toggle(false);
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && open) toggle(false);
+    });
+
+    panel.addEventListener("click", function (event) {
+
+        var move = event.target.closest("[data-move]");
+
+        if (move) {
+            view.setMonth(view.getMonth() + parseInt(move.getAttribute("data-move"), 10));
+            draw();
+            return;
+        }
+
+        var day = event.target.closest(".datepick-day");
+
+        if (day && !day.disabled) {
+
+            var value = day.getAttribute("data-date");
+
+            var parts = value.split("-");
+            picked = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+
+            field.value = value;
+
+            showValue();
+            draw();
+            toggle(false);
+        }
+    });
+
+    showValue();
+})();
+</script>
+
+{% include 'partials/chat.html' %}
 
 </body>
 </html>

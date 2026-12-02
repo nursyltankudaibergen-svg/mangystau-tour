@@ -95,6 +95,11 @@ class Tour(db.Model):
         default=0
     )
 
+    # --- ТЕК ТОПТЫҚ ТУР ---
+    # True болса, тур жеке брондауда көрінбейді — тек «Топпен»
+    # режимінде. Ұзақ турларға ыңғайлы: жалғыз адамға тым қымбат.
+    group_only = db.Column(db.Boolean, default=False)
+
 
 class TourRoute(db.Model):
     id = db.Column(
@@ -278,6 +283,58 @@ class Booking(db.Model):
         default=""
     )
 
+    # Клиент қанша төледі (теңге). Қалдық = total_price - paid
+    paid = db.Column(
+        db.Integer,
+        default=0
+    )
+
+    # Өтінімнің нөмірі: MTX7M53H6HM.
+    # Клиент осы нөмірмен брондауын тауып, керек болса бас тарта алады.
+    code = db.Column(
+        db.String(20),
+        index=True,
+        default=""
+    )
+
+    # Бас тарту туралы
+    cancelled_at = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    # "client" — клиенттің өзі, "admin" — менеджер
+    cancelled_by = db.Column(
+        db.String(20),
+        default=""
+    )
+
+    cancel_reason = db.Column(
+        db.String(300),
+        default=""
+    )
+
+    # Өтінімнің нөмірі: MT4K7QX9. Клиентке де, админге де осы көрінеді.
+    code = db.Column(
+        db.String(20),
+        default="",
+        index=True
+    )
+
+    # --- ТОПТЫҚ ТУР ---
+
+    # "private" — жеке тур (әдепкі, бұрынғыдай)
+    # "group"   — топтық шығу
+    mode = db.Column(db.String(20), default="private", index=True)
+
+    # Топтық болса — қай шығуға жазылды
+    departure_id = db.Column(
+        db.Integer, db.ForeignKey("departure.id"), nullable=True, index=True
+    )
+
+    # Неше орын алды (топтық турда). Жеке турда қолданылмайды.
+    seats = db.Column(db.Integer, default=0)
+
 
 class Review(db.Model):
     id = db.Column(
@@ -376,3 +433,277 @@ class GalleryImage(db.Model):
         db.DateTime,
         default=datetime.utcnow
     )
+
+
+class Expense(db.Model):
+    """
+    Шығын жазбасы.
+
+    Түсім Booking кестесінен шығады (total_price), ал шығынды
+    қолмен енгізу керек: жанармай, жүргізуші, тамақ, жарнама т.б.
+    Таза пайда = расталған түсім − шығын.
+    """
+
+    id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
+
+    # Шығын болған күн
+    date = db.Column(
+        db.Date,
+        default=datetime.utcnow,
+        index=True
+    )
+
+    # "Топливо", "Водитель", "Питание" ...
+    category = db.Column(
+        db.String(60),
+        default="Прочее",
+        index=True
+    )
+
+    # Қысқа атауы: "Заправка Актау — Жанаозен"
+    title = db.Column(
+        db.String(200),
+        default=""
+    )
+
+    # Сомасы, теңгемен
+    amount = db.Column(
+        db.Integer,
+        default=0
+    )
+
+    # Қай турға жататыны (міндетті емес)
+    tour_id = db.Column(
+        db.Integer,
+        db.ForeignKey("tour.id"),
+        nullable=True
+    )
+
+    tour = db.relationship(
+        "Tour",
+        backref="expenses"
+    )
+
+    # Қай өтінімге жататыны (міндетті емес)
+    booking_id = db.Column(
+        db.Integer,
+        db.ForeignKey("booking.id"),
+        nullable=True
+    )
+
+    booking = db.relationship(
+        "Booking",
+        backref="expenses"
+    )
+
+    note = db.Column(
+        db.Text,
+        default=""
+    )
+
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow
+    )
+
+
+class ChatThread(db.Model):
+    """
+    Сайттағы чаттың бір әңгімесі.
+
+    WhatsApp-ы жоқ клиент те жаза алуы керек. Әр келуші браузерінде
+    сақталатын құпия код (token) арқылы танылады — тіркелудің қажеті жоқ.
+    """
+
+    id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
+
+    # Келушінің браузерінде сақталатын код
+    token = db.Column(
+        db.String(40),
+        unique=True,
+        index=True,
+        nullable=False
+    )
+
+    name = db.Column(
+        db.String(120),
+        default=""
+    )
+
+    # Телефон немесе email — клиент өзі қаласа жазады
+    contact = db.Column(
+        db.String(160),
+        default=""
+    )
+
+    # Қай тілде жазып отыр
+    language = db.Column(
+        db.String(5),
+        default="en"
+    )
+
+    # Қай беттен жазды
+    page = db.Column(
+        db.String(300),
+        default=""
+    )
+
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow
+    )
+
+    last_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        index=True
+    )
+
+    # Менеджер әлі оқымаған хабарлар саны
+    unread = db.Column(
+        db.Integer,
+        default=0
+    )
+
+    # Клиент әлі көрмеген жауаптар саны
+    unread_client = db.Column(
+        db.Integer,
+        default=0
+    )
+
+    closed = db.Column(
+        db.Boolean,
+        default=False
+    )
+
+    # ---- автоматты сұрақтар ----
+    # Чат ашылғанда бот бірнеше сұрақ қояды: қандай тур, қашан,
+    # неше адам, байланысы. Жауаптар осында жиналады.
+
+    # Қай сұраққа жеттік
+    step = db.Column(
+        db.Integer,
+        default=0
+    )
+
+    # Жауаптар JSON түрінде: {"tour": "...", "date": "...", ...}
+    answers = db.Column(
+        db.Text,
+        default=""
+    )
+
+    # Сұрақтар бітті ме (немесе менеджер араласты ма)
+    bot_done = db.Column(
+        db.Boolean,
+        default=False
+    )
+
+    messages = db.relationship(
+        "ChatMessage",
+        backref="thread",
+        cascade="all, delete-orphan",
+        order_by="ChatMessage.id"
+    )
+
+
+class ChatMessage(db.Model):
+    """Чаттағы бір хабар."""
+
+    id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
+
+    thread_id = db.Column(
+        db.Integer,
+        db.ForeignKey("chat_thread.id"),
+        index=True,
+        nullable=False
+    )
+
+    # "client" немесе "admin"
+    sender = db.Column(
+        db.String(10),
+        default="client"
+    )
+
+    text = db.Column(
+        db.Text,
+        default=""
+    )
+
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        index=True
+    )
+
+
+class Departure(db.Model):
+    """
+    Топтық шығу — белгілі бір күні шығатын, орны шектеулі тур.
+
+    Жеке турдан айырмасы:
+      • баға АДАМ БАСЫНА (жеке турда — бір көлікке)
+      • күні бекітілген, клиент таңдамайды
+      • орын саны шектеулі, толғанда жабылады
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    # Қай турға тиесілі. Тур өшірілсе де байланыс үзілмеуі үшін
+    # tour_code те сақталады.
+    tour_id = db.Column(
+        db.Integer, db.ForeignKey("tour.id"), nullable=True, index=True
+    )
+    tour_code = db.Column(db.String(40), default="", index=True)
+
+    start_date = db.Column(db.Date, nullable=False, index=True)
+    end_date = db.Column(db.Date, nullable=True)
+
+    # Ұзақтығы күнмен
+    days = db.Column(db.Integer, default=0)
+
+    # ₸, БІР АДАМҒА
+    price_per_person = db.Column(db.Integer, default=0)
+
+    # Барлық орын (12 = 4 көлік × 3 адам)
+    seats_total = db.Column(db.Integer, default=12)
+
+    # Шығу үшін ең аз адам саны (3 = бір көлік)
+    seats_min = db.Column(db.Integer, default=3)
+
+    # Админка қолмен жауып қоя алады (ауа райы, көлік сынды)
+    closed = db.Column(db.Boolean, default=False)
+    active = db.Column(db.Boolean, default=True)
+
+    # Админкаға арналған белгі. Клиентке көрсетілмейді.
+    note = db.Column(db.String(300), default="")
+
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    tour = db.relationship(
+        "Tour", backref=db.backref("departures", lazy="dynamic")
+    )
+
+    @property
+    def nights(self):
+        if not (self.start_date and self.end_date):
+            return max(0, (self.days or 1) - 1)
+        return (self.end_date - self.start_date).days
+
+    def is_past(self, today=None):
+        from datetime import date as _date
+        today = today or _date.today()
+        return bool(self.start_date and self.start_date < today)
+
+    def __repr__(self):
+        return "<Departure {} {} {}к>".format(
+            self.tour_code, self.start_date, self.days
+        )

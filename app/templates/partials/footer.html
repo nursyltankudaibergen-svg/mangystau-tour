@@ -58,6 +58,7 @@
             <a href="{{ url_for('site.index') }}#gallery">{{ tr.gallery }}</a>
             <a href="{{ url_for('site.index') }}#reviews">{{ tr.reviews }}</a>
             <a href="{{ url_for('site.booking') }}">{{ tr.booking }}</a>
+            <a href="{{ url_for('site.booking_lookup') }}">{{ tr.bs_check_link }}</a>
         </nav>
 
     </div>
@@ -68,3 +69,5 @@
     </div>
 
 </footer>
+
+{% include 'partials/chat.html' %}

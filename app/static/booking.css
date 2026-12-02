@@ -1,4 +1,19 @@
 /* ===========================================================================
+   BOOKING PAGE — ТОЛЫҚ СТИЛЬ (бір файл)
+   ---------------------------------------------------------------------------
+   Бұрын брондау бетінің стильдері төрт жерге бөлініп кеткен еді:
+   booking.css, booking-extra.css, booking-uniform.css, booking-compact.css.
+   Екеуі site.css ішіне қолмен жабыстырылатын — сондықтан файл
+   ауысқан сайын тур таңдағыш пен қонақ барабаны жоғалып қалатын.
+
+   Енді бәрі осы бір файлда. booking.html тек site.css, booking.css,
+   depth.css және mobile.css шақырады — басқа ештеңе керек емес.
+
+   Реті маңызды: негізгі стиль → таңдағыш → өрістер → ықшамдау.
+   mobile.css ең соңында тиеледі, сондықтан телефон нұсқасы бұзылмайды.
+=========================================================================== */
+
+/* ===========================================================================
    BOOKING PAGE
    Бұрын бұл стильдер booking.html ішінде <style> болып тұрған (~800 жол):
    кэштелмейтін, әр жүктегенде қайта тиелетін. Енді бөлек файл.
@@ -1153,6 +1168,13 @@
         transition: none;
     }
 }
+
+
+/* ===========================================================================
+   ТУР ТАҢДАҒЫШ, ҚОНАҚ САНЫ, ЖІБЕРУ АНИМАЦИЯСЫ
+   =========================================================================== */
+
+
 /* ===========================================================================
    БРОНДАУ: ТУР ТАҢДАҒЫШ, ҚОНАҚ САНЫ, ЖІБЕРУ АНИМАЦИЯСЫ
    Осы блокты site.css-тің ЕҢ СОҢЫНА қой.
@@ -1399,6 +1421,13 @@
         stroke-dashoffset: 0;
     }
 }
+
+
+/* ===========================================================================
+   БАРЛЫҚ ӨРІС БІР СТИЛЬДЕ
+   =========================================================================== */
+
+
 /* ===========================================================================
    БРОНДАУ: БАРЛЫҚ ӨРІС БІР СТИЛЬДЕ + ҚОНАҚ БАРАБАНЫ
    Осы блокты site.css-тің ЕҢ СОҢЫНА қой.
@@ -1580,132 +1609,13 @@
 @media (prefers-reduced-motion: reduce) {
     .stepper-value output.is-bumped { animation: none; }
 }
+
+
 /* ===========================================================================
-   БРОНДАУ ФОРМАСЫН ЫҚШАМДАУ
-   Осы блокты booking.css-тің соңына қой (site.css-ке ЕМЕС).
-   Мақсат: форма бір экранға сыюы керек.
-=========================================================================== */
+   ФОРМАНЫ ЫҚШАМДАУ — бір экранға сыюы үшін
+   =========================================================================== */
 
-/* ---------- жалпы шегіністер ---------- */
 
-.booking-panel,
-.booking-card {
-    padding: 24px 22px !important;
-}
-
-.booking-heading { margin-bottom: 18px; }
-
-.booking-heading h1,
-.booking-heading h2 {
-    font-size: clamp(26px, 2.4vw, 34px) !important;
-}
-
-.booking-kicker { margin-bottom: 6px; font-size: 10px; }
-
-/* ---------- өрістер ---------- */
-
-.booking-field { margin-bottom: 12px; }
-
-.booking-row { gap: 12px; }
-
-.booking-field label {
-    margin-bottom: 5px;
-    font-size: 10px;
-    letter-spacing: .1em;
-}
-
-.booking-field input,
-.booking-field select,
-.country-button {
-    min-height: 46px !important;
-    padding: 8px 13px !important;
-    font-size: 13px !important;
-}
-
-/* ---------- тур таңдағыш ---------- */
-
-.tour-picker-button {
-    min-height: 50px;
-    padding: 8px 13px;
-}
-
-.tour-picker-current strong { font-size: 13px; }
-.tour-picker-current small { font-size: 10px; }
-
-.tour-picker-item { padding: 10px 12px; }
-.tour-picker-name { font-size: 12px; }
-.tour-picker-days { font-size: 10px; }
-
-/* ---------- барабан ---------- */
-
-.stepper {
-    min-height: 46px;
-    padding: 4px;
-}
-
-.stepper-btn {
-    width: 36px;
-    height: 36px;
-    font-size: 17px;
-}
-
-.stepper-value output { font-size: 17px; }
-.stepper-value small { font-size: 8px; }
-
-/* ---------- пакет пен бағыт ---------- */
-
-.package-pills,
-.route-pills {
-    padding: 4px;
-    border-radius: 12px;
-}
-
-.package-pill span { min-height: 38px; font-size: 12px; }
-.route-pill { padding: 11px 4px; font-size: 11px; }
-
-.package-pill-indicator,
-.route-pill-indicator {
-    top: 4px;
-    bottom: 4px;
-}
-
-.route-pill-title { margin-top: 6px; font-size: 11px; }
-
-/* ---------- баға мен түйме ---------- */
-
-.booking-price-box {
-    min-height: 46px;
-    padding: 8px 13px;
-    margin-bottom: 4px;
-}
-
-.booking-price-box strong { font-size: 18px; }
-.booking-price-info span { font-size: 12px; }
-.booking-price-info small { font-size: 9px; }
-
-.currency-switch { padding: 2px; }
-.currency-switch button { padding: 4px 0; font-size: 12px; }
-
-.booking-submit {
-    min-height: 50px !important;
-    margin-top: 4px;
-    font-size: 13px;
-}
-
-.required-note { display: none; }
-
-/* ---------- беттің өзі ---------- */
-
-.booking-wrapper {
-    padding: 18px 4% 24px !important;
-    gap: 20px !important;
-}
-
-@media (max-height: 900px) {
-    .booking-field { margin-bottom: 10px; }
-    .booking-panel,
-    .booking-card { padding: 20px 18px !important; }
-}
 /* ===========================================================================
    БРОНДАУ ФОРМАСЫН ЫҚШАМДАУ
    Осы блокты booking.css-тің соңына қой (site.css-ке ЕМЕС).
@@ -1845,4 +1755,309 @@
 /* Күн өрісінің күнтізбе белгішесі қалады */
 .booking-field input[type="date"] {
     padding-right: 13px !important;
+}
+
+/* ===========================================================================
+   ТЕЛЕФОНДА БЕТ ӨЗІНЕН-ӨЗІ ҮЛКЕЙМЕСІН
+   ---------------------------------------------------------------------------
+   iOS Safari 16px-тен кіші өріске басқанда бетті жақындатып жібереді.
+   Жоғарыдағы блоктарда !important бар, сондықтан мұнда да керек.
+   Бұл блок файлдың ЕҢ СОҢЫНДА тұруы тиіс.
+=========================================================================== */
+
+@media (max-width: 860px) {
+
+    .booking-field input,
+    .booking-field select,
+    .booking-field textarea,
+    .country-button,
+    .country-search input,
+    .guests-value {
+        font-size: 16px !important;
+    }
+}
+
+/* ===========================================================================
+   ТУР КҮНІ: ӨЗ КҮНТІЗБЕМІЗ
+   ---------------------------------------------------------------------------
+   Браузердің өз күнтізбесі — жүйенің терезесі, оны CSS-пен бояу
+   мүмкін емес. Сондықтан өзіміздікін саламыз.
+=========================================================================== */
+
+.datepick { position: relative; }
+
+/* ---------- жабық күйі: қарапайым өріс ---------- */
+
+.datepick-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    /* Өлшемі қасындағы өрістермен бірдей болуы керек */
+    width: 100%;
+    height: 46px;
+    padding: 8px 13px;
+
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 12px;
+    background: #0c0f13;
+
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+
+    transition:
+        border-color .25s cubic-bezier(.32, .72, 0, 1),
+        background .25s ease,
+        box-shadow .25s ease;
+}
+
+.datepick-button:hover { border-color: rgba(255, 90, 0, .45); }
+
+.datepick.is-open .datepick-button {
+    border-color: #FF5A00;
+    background: #0e1116;
+    box-shadow: 0 0 0 3px rgba(255, 90, 0, .12);
+}
+
+.datepick-value {
+    flex: 1 1 auto;
+    min-width: 0;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.datepick-value.is-empty { color: rgba(255, 255, 255, .35); }
+
+.datepick-icon {
+    display: flex;
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+
+    color: rgba(255, 255, 255, .45);
+}
+
+.datepick-icon svg { width: 100%; height: 100%; }
+
+.datepick.is-open .datepick-icon { color: #FF5A00; }
+
+/* ---------- ашылған күнтізбе ---------- */
+
+.datepick-panel {
+    position: absolute;
+    z-index: 60;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+
+    padding: 14px;
+
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 16px;
+    background: #0d1218;
+
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+
+    opacity: 0;
+    transform: translateY(-8px) scale(.98);
+    transform-origin: top center;
+
+    transition:
+        opacity .18s ease,
+        transform .22s cubic-bezier(.34, 1.3, .5, 1);
+}
+
+.datepick-panel[hidden] { display: none; }
+
+.datepick.is-open .datepick-panel {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+/* ---------- ай және көрсеткіштер ---------- */
+
+.datepick-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    margin-bottom: 12px;
+}
+
+.datepick-title {
+    flex: 1 1 auto;
+
+    color: #fff;
+    font-size: 14px;
+    font-weight: 900;
+    text-align: center;
+    text-transform: capitalize;
+}
+
+.datepick-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .03);
+
+    cursor: pointer;
+
+    transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+
+.datepick-nav span {
+    display: block;
+    width: 7px;
+    height: 7px;
+
+    border-left: 2px solid rgba(255, 255, 255, .7);
+    border-bottom: 2px solid rgba(255, 255, 255, .7);
+
+    transform: rotate(45deg) translate(1px, -1px);
+}
+
+.datepick-nav.is-next span { transform: rotate(-135deg) translate(1px, -1px); }
+
+.datepick-nav:hover {
+    background: rgba(255, 90, 0, .12);
+    border-color: rgba(255, 90, 0, .4);
+}
+
+.datepick-nav:active { transform: scale(.92); }
+
+.datepick-nav:disabled {
+    opacity: .25;
+    cursor: default;
+    transform: none;
+}
+
+.datepick-nav:disabled:hover {
+    background: rgba(255, 255, 255, .03);
+    border-color: rgba(255, 255, 255, .1);
+}
+
+/* ---------- апта күндері ---------- */
+
+.datepick-week,
+.datepick-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+}
+
+.datepick-week {
+    margin-bottom: 6px;
+    padding-bottom: 7px;
+
+    border-bottom: 1px solid rgba(255, 255, 255, .07);
+}
+
+.datepick-week span {
+    color: rgba(255, 255, 255, .35);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+/* ---------- күндер ---------- */
+
+.datepick-day {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    height: 36px;
+
+    border: 0;
+    border-radius: 9px;
+    background: none;
+
+    color: rgba(255, 255, 255, .85);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+
+    transition:
+        background .18s ease,
+        color .18s ease,
+        transform .18s cubic-bezier(.34, 1.4, .5, 1);
+}
+
+.datepick-day:hover { background: rgba(255, 255, 255, .07); }
+
+.datepick-day:active { transform: scale(.9); }
+
+/* Өтіп кеткен немесе тым алыс күндер */
+.datepick-day.is-off {
+    color: rgba(255, 255, 255, .16);
+    cursor: default;
+}
+
+.datepick-day.is-off:hover { background: none; }
+.datepick-day.is-off:active { transform: none; }
+
+/* Бүгін */
+.datepick-day.is-today {
+    box-shadow: inset 0 0 0 1px rgba(255, 90, 0, .5);
+    color: #FF5A00;
+}
+
+/* Таңдалған күн */
+.datepick-day.is-picked {
+    background: #FF5A00;
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(255, 90, 0, .35);
+
+    animation: datepick-pick .32s cubic-bezier(.34, 1.4, .5, 1);
+}
+
+@keyframes datepick-pick {
+    from { transform: scale(.7); }
+    to   { transform: scale(1); }
+}
+
+/* ---------- телефон ---------- */
+
+@media (max-width: 560px) {
+
+    .datepick-panel { padding: 12px; }
+
+    .datepick-day { height: 40px; font-size: 14px; }
+
+    .datepick-button { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .datepick-panel,
+    .datepick-day,
+    .datepick-nav { transition: none; }
+
+    .datepick-day.is-picked { animation: none; }
+}
+
+/* Күнтізбе ашық тұрғанда — чат түймесі кедергі жасамасын (телефон) */
+@media (max-width: 860px) {
+    body.datepick-open .chat-fab {
+        opacity: 0;
+        transform: scale(.8);
+        pointer-events: none;
+    }
 }

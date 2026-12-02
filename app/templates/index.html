@@ -34,6 +34,10 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="{{ asset('depth.css') }}">
     <link rel="stylesheet" href="{{ asset('mobile.css') }}">
+
+    {# Тур карточкасындағы P / G ауыстырғышы осы файлдан стиль алады #}
+    <link rel="stylesheet" href="{{ asset('group.css') }}">
+
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 </head>
 
@@ -103,6 +107,10 @@
 
         {% for t in tours %}
 
+        {# ---- Топтық шығу мәліметі (жоқ болса — None) ----
+           g.only  — тур ТЕК топпен сатылады, сонда P белгісі шықпайды #}
+        {% set g = (group_data or {}).get(t.id|string) %}
+
         {# Бұрын карточка тінтуірмен ғана ашылатын, клавиатурадан мүмкін емес еді.
            Енді бүкіл карточка — нағыз сілтеме. #}
         <article class="tour-card">
@@ -124,12 +132,36 @@
                     {%- else -%}{{ translate_duration(t.duration, language) }}
                     {%- endif -%}
                 </span>
+
+                {# ---- P / G белгілері ----
+                   Суреттің оң жақ астында тұрады. Басты бетте БАҒА ЖОҚ —
+                   бұл жерде тек турдың қай түрде сатылатыны көрінеді:
+
+                     P — жеке тур
+                     G — топтық шығу бар
+
+                   Топтық шығуы жоқ турда тек P, ал тек топпен сатылатын
+                   турда тек G қалады. Бағалар турдың өз бетінде ауысады. #}
+                <div class="card-modes" aria-label="{{ tr.tour_type }}">
+
+                    {% if not (g and g.only) %}
+                    <span class="card-mode is-private" title="{{ tr.private_tour_short }}">
+                        P<span class="visually-hidden"> — {{ tr.private_tour_short }}</span>
+                    </span>
+                    {% endif %}
+
+                    {% if g %}
+                    <span class="card-mode is-group" title="{{ tr.group_tour }}">
+                        G<span class="visually-hidden"> — {{ tr.group_tour }}</span>
+                    </span>
+                    {% endif %}
+
+                </div>
             </div>
 
             <div class="tour-content">
 
                 <h3>{{ t.title }}</h3>
-
 
                 <span class="tour-link" aria-hidden="true">
                     {{ tr.view_tour }}<span></span>

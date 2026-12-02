@@ -160,8 +160,137 @@ def create_app():
     with app.app_context():
         db.create_all()
 
+        # Жаңа КЕСТЕЛЕРДІ create_all() өзі жасайды, ал ескі кестеге
+        # қосылған жаңа БАҒАНАНЫ жасамайды. Сондықтан қолмен тексереміз —
+        # Render-ге жібергенде migrate.py-ды іске қосудың қажеті болмайды.
+        _ensure_columns()
+
         from .seed import seed_database
 
-        seed_database()
+        _seed_once(seed_database)
 
     return app
+
+
+# ==============================
+# ТҰҚЫМДАУ — ТЕК БІР РЕТ
+# ==============================
+
+def _seed_once(seed_database):
+    """
+    seed_database() дайын турларды, бағаларды және суреттерді базаға
+    жазады. Бірақ ол САЙТ ӘР ІСКЕ ҚОСЫЛҒАНДА шақырылатын — сондықтан
+    админкада ауыстырған суретің, бағаң, мәтінің келесі қосылғанда
+    ескісіне қайтып отыратын.
+
+    Енді тұқымдау тек база БОС болғанда ғана жүреді. Базада тур тұрса,
+    оған мүлдем тиіспейміз — қолмен енгізген бәрі орнында қалады.
+
+    Қайта тұқымдау керек болса (мысалы бәрін нөлден бастағың келсе),
+    .env ішіне SEED_FORCE=1 деп жазып, бір рет қосасың да, өшіресің.
+    """
+
+    force = (os.environ.get("SEED_FORCE") or "").strip().lower()
+
+    if force in ("1", "true", "yes", "on"):
+        print("SEED_FORCE: тұқымдау мәжбүрлі түрде жүргізілді")
+        seed_database()
+        return
+
+    try:
+        from .models import Tour
+
+        if Tour.query.count() > 0:
+            # База толы — тиіспейміз
+            return
+
+    except Exception:
+        # Кесте әлі жасалмаған болуы мүмкін — тұқымдау керек.
+        # Postgres-те сәтсіз сұрау транзакцияны бұзады, тазалаймыз.
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+
+    seed_database()
+
+
+# ==============================
+# ЖОҚ БАҒАНАЛАРДЫ ҚОСУ
+# ==============================
+
+def _ensure_columns():
+    """
+    Модельде бар, бірақ базада жоқ бағаналарды ALTER TABLE арқылы қосады.
+    SQLite-та да, Postgres-те де жұмыс істейді. Деректер өшпейді.
+    """
+
+    try:
+        from sqlalchemy import inspect as sa_inspect, text
+    except Exception:
+        return
+
+    try:
+        inspector = sa_inspect(db.engine)
+        tables = set(inspector.get_table_names())
+    except Exception as error:
+        print("Бағаналарды тексеру мүмкін болмады:", error)
+        return
+
+    for table in db.metadata.tables.values():
+
+        if table.name not in tables:
+            continue
+
+        try:
+            have = {c["name"] for c in inspector.get_columns(table.name)}
+        except Exception:
+            continue
+
+        for column in table.columns:
+
+            if column.name in have:
+                continue
+
+            try:
+                type_sql = column.type.compile(db.engine.dialect)
+            except Exception:
+                type_sql = "TEXT"
+
+            sql = 'ALTER TABLE "{}" ADD COLUMN "{}" {}'.format(
+                table.name,
+                column.name,
+                type_sql,
+            )
+
+            default = getattr(column, "default", None)
+
+            if default is not None and getattr(default, "is_scalar", False):
+                value = default.arg
+
+                if isinstance(value, bool):
+                    # Postgres логикалық бағанаға 0/1 қабылдамайды —
+                    # TRUE/FALSE деп жазу керек. SQLite екеуін де түсінеді.
+                    sql += " DEFAULT {}".format("TRUE" if value else "FALSE")
+                elif isinstance(value, (int, float)):
+                    sql += " DEFAULT {}".format(value)
+                elif isinstance(value, str):
+                    sql += " DEFAULT '{}'".format(value.replace("'", "''"))
+
+            try:
+                with db.engine.begin() as connection:
+                    connection.execute(text(sql))
+
+                print("Бағана қосылды: {}.{}".format(table.name, column.name))
+
+            except Exception as error:
+                # Postgres-те сәтсіз сұрау транзакцияны бұзады —
+                # тазаламасақ, одан кейінгінің бәрі құлайды
+                try:
+                    db.session.rollback()
+                except Exception:
+                    pass
+
+                print("Бағана қосылмады {}.{}: {}".format(
+                    table.name, column.name, error
+                ))

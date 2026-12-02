@@ -6,3 +6,8 @@ instance/
 .vscode/
 .idea/
 .DS_Store
+
+zapas/
+eski/
+backup_*.json
+ornatu.py

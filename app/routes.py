@@ -17,6 +17,7 @@ from flask import (
     session,
     flash,
     current_app,
+    jsonify,
 )
 
 from markupsafe import Markup, escape
@@ -28,6 +29,22 @@ try:
     from .models import GalleryImage
 except ImportError:          # ескі models.py — галерея бумалардан оқылады
     GalleryImage = None
+
+try:
+    from .models import Expense
+except ImportError:          # ескі models.py — қаржы бөлімі өшіріледі
+    Expense = None
+
+try:
+    from .models import ChatThread, ChatMessage
+except ImportError:          # ескі models.py — чат өшіріледі
+    ChatThread = None
+    ChatMessage = None
+
+try:
+    from .models import Departure
+except ImportError:          # ескі models.py — топтық турлар көрінбейді
+    Departure = None
 
 # Telegram хабарламасы. Файл жоқ болса да сайт жұмыс істей береді.
 try:
@@ -1383,6 +1400,25 @@ MAP_POINTS = [
                  "en": "Mount Bokty.", "zh": "博克特山。"},
     },
     {
+        "key": "karynzharyk", "name": "KARYNZHARYK",
+        "lat": 42.466228, "lng": 53.778622,
+        "aliases": ["karynzharyk", "karynjaryk", "karyn-zharyk", "karynzharyq",
+                    "қарынжарық", "карынжарык", "карынжарык ойысы", "卡伦扎雷克"],
+        "text": {"kz": "Қарынжарық ойысы — тұзды жазықтан көтерілген жалғыз таулар.",
+                 "ru": "Впадина Карынжарык — одинокие горы посреди солончака.",
+                 "en": "The Karynzharyk depression — lone mountains rising from a salt flat.",
+                 "zh": "卡伦扎雷克洼地——盐滩上孤立的山峰。"},
+    },
+    {
+        "key": "onere", "name": "ONERE",
+        "lat": 42.608353, "lng": 54.153102,
+        "aliases": ["onere", "önere", "өнере", "онере", "奥内雷"],
+        "text": {"kz": "Өнере — Үстірт жотасының оңтүстігіндегі шолу нүктесі.",
+                 "ru": "Онере — смотровая точка на юге плато Устюрт.",
+                 "en": "Onere — a viewpoint in the south of the Ustyurt plateau.",
+                 "zh": "奥内雷——乌斯秋尔特高原南部的观景点。"},
+    },
+    {
         "key": "karaman-ata", "name": "KARAMAN-ATA", "lat": 43.899917, "lng": 51.872307,
         "aliases": ["karaman", "қараман", "караман"],
         "text": {"kz": "Қараман-Ата жерасты мешіті мен некрополі.",
@@ -1397,7 +1433,7 @@ MAP_POINTS = [
                  "ru": "Кызылкуп — мангистауский тирамису.",
                  "en": "Kyzylkup — the Mangystau Tiramisu.", "zh": "克孜勒库普——曼吉斯套提拉米苏。"},
     },
-{
+    {
         "key": "tuzbair", "name": "TUZBAIR", "lat": 44.047306, "lng": 53.225649,
         "aliases": ["tuzbair", "tuzbayr", "тұзбайыр", "тузбаир", "тузбайыр", "图兹拜尔"],
         "text": {"kz": "Тұзбайыр соры — ақ тұзды жазық пен әктас жартастар.",
@@ -1420,6 +1456,15 @@ MAP_POINTS = [
                  "ru": "Акеспе — село у подножия белых меловых скал.",
                  "en": "Akespe — a village at the foot of white chalk cliffs.",
                  "zh": "阿克斯佩——白垩峭壁脚下的村庄。"},
+    },
+    {
+        "key": "zhygylgan", "name": "ZHYGYLGAN", "lat": 44.6175, "lng": 50.825,
+        "aliases": ["zhygylgan", "zhygylghan", "jygylgan", "жығылған",
+                    "жыгылган", "жигалган", "жыгалган"],
+        "text": {"kz": "Жығылған — теңізге құлаған жер, «Құлаған әлем».",
+                 "ru": "Жыгылган — «Упавшая земля», обрыв у самого Каспия.",
+                 "en": "Zhygylgan — the Fallen World, a collapsed cliff by the Caspian.",
+                 "zh": "日格尔甘——“坠落之地”，里海边的塌陷崖壁。"},
     },
     {
         "key": "tuyesu", "name": "TUYESU DUNES", "lat": 43.372265, "lng": 53.391020,
@@ -1580,6 +1625,7 @@ def db_slot_images(slot):
             .all()
         )
     except Exception:
+        _db_rollback()
         return []
 
     return [
@@ -1595,6 +1641,7 @@ def gallery_uses_db():
     try:
         return GalleryImage.query.count() > 0
     except Exception:
+        _db_rollback()
         return False
 
 
@@ -1909,6 +1956,532 @@ def booking_total(tour, package_code, groups, service_codes=None, days=None,
         "services": services,
         "total": base + services,
     }
+
+
+# =========================================================
+# ТОПТЫҚ ШЫҒУЛАР
+# =========================================================
+# Жеке тур: баға бір КӨЛІККЕ (3 адамға дейін), күнді клиент таңдайды.
+# Топтық тур: баға бір АДАМҒА, күні бекітілген, орын саны шектеулі.
+#
+# Топтық шығу 3 күндіктен басталады — қысқа турда топ жинау тиімсіз.
+
+GROUP_MIN_DAYS = 3
+
+# Шығудағы орын саны ШЕКТЕУЛІ ЕМЕС: 0 = шексіз.
+# Адам көбейсе көлік қосыла береді, экипаж жетеді. Қажет болса
+# админкадан нақты шығуға шек қоюға болады (мысалы сол аптада
+# бір ғана экипаж бос болса).
+GROUP_SEATS_TOTAL = 0
+
+# Шығу үшін ең аз адам саны.
+# 1 болғандықтан «топ жиналуда» деген күй мүлде болмайды —
+# жазылған адам саны қанша болса да, тур шығады.
+GROUP_SEATS_MIN = 1
+
+# БІР ӨТІНІМГЕ ең көп орын = бір көлік = 3 адам.
+# Көбірек адам келсе, бөлек өтінім қалдырады.
+GROUP_MAX_SEATS_PER_BOOKING = 3
+
+# Шексіз шығуда «қалған орын» шексіз болады. Есептеуде ыңғайлы
+# болу үшін үлкен сан қайтарамыз.
+GROUP_UNLIMITED = 10 ** 6
+
+# Бас тартылған өтінім орынды бос санайды
+CANCELLED_STATUS = "Отменена"
+
+
+# Ай атаулары — тізімде «5 желтоқсан» деп шығару үшін.
+# Тіл табылмаса ағылшынға түседі (Tr класы сияқты).
+
+MONTH_NAMES = {
+
+    "kz": ["қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым",
+           "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"],
+
+    "ru": ["января", "февраля", "марта", "апреля", "мая", "июня",
+           "июля", "августа", "сентября", "октября", "ноября", "декабря"],
+
+    "en": ["January", "February", "March", "April", "May", "June",
+           "July", "August", "September", "October", "November", "December"],
+
+    "it": ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno",
+           "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"],
+
+    "fr": ["janvier", "février", "mars", "avril", "mai", "juin",
+           "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+
+    "pl": ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca",
+           "lipca", "sierpnia", "września", "października", "listopada", "grudnia"],
+
+    "zh": ["1月", "2月", "3月", "4月", "5月", "6月",
+           "7月", "8月", "9月", "10月", "11月", "12月"],
+
+    "ja": ["1月", "2月", "3月", "4月", "5月", "6月",
+           "7月", "8月", "9月", "10月", "11月", "12月"],
+}
+
+
+# Орысшада күнмен бірге «14 декабря», ал жеке тақырыпта «Декабрь»
+# деп жазылады. Басқа тілдерде екеуі бірдей, сондықтан тек орысша
+# бөлек кесте керек.
+
+MONTH_TITLES = {
+    "ru": ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
+           "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"],
+}
+
+
+def ru_plural(count, one, few, many):
+    """1 выезд · 2 выезда · 5 выездов."""
+
+    count = abs(int(count or 0))
+
+    if count % 10 == 1 and count % 100 != 11:
+        return one
+
+    if 2 <= count % 10 <= 4 and not (12 <= count % 100 <= 14):
+        return few
+
+    return many
+
+
+def month_title(index, language):
+    """Тақырыпқа арналған ай атауы: «Декабрь», «желтоқсан», «December»."""
+
+    table = MONTH_TITLES.get(language)
+
+    if table:
+        try:
+            return table[int(index) - 1]
+        except (TypeError, ValueError, IndexError):
+            return ""
+
+    return month_name(index, language)
+
+
+def month_lang(language):
+    """
+    Ай атаулары бар тіл. Табылмаса — ағылшын.
+
+    Бұл бөлек керек: тіл белгісіз болса, атауы ағылшынша шығады,
+    сондықтан сөздің реті де ағылшынша болуы керек. Әйтпесе
+    «14 March» деген араласқан нәрсе шығады.
+    """
+
+    return language if language in MONTH_NAMES else "en"
+
+
+def month_name(index, language):
+    """index — 1..12"""
+
+    table = MONTH_NAMES[month_lang(language)]
+
+    try:
+        return table[int(index) - 1]
+    except (TypeError, ValueError, IndexError):
+        return ""
+
+
+def date_label(value, language):
+    """
+    2027-03-14 → «14 наурыз» (kz), «14 марта» (ru), «March 14» (en),
+    «3月14日» (zh/ja).
+    """
+
+    if not value:
+        return ""
+
+    lang = month_lang(language)
+    name = month_name(value.month, lang)
+
+    if lang in ("zh", "ja"):
+        return "{}{}日".format(name, value.day)
+
+    if lang == "en":
+        return "{} {}".format(name, value.day)
+
+    return "{} {}".format(value.day, name)
+
+
+def date_range_label(start, end, language):
+    """«14-16 наурыз» — бір айда болса айды қайталамаймыз."""
+
+    if not start:
+        return ""
+
+    if not end or end == start:
+        return date_label(start, language)
+
+    lang = month_lang(language)
+
+    if start.month == end.month and start.year == end.year:
+
+        if lang in ("zh", "ja"):
+            return "{}{}–{}日".format(
+                month_name(start.month, lang), start.day, end.day
+            )
+
+        if lang == "en":
+            return "{} {}–{}".format(
+                month_name(start.month, lang), start.day, end.day
+            )
+
+        return "{}–{} {}".format(
+            start.day, end.day, month_name(start.month, lang)
+        )
+
+    return "{} – {}".format(
+        date_label(start, language), date_label(end, language)
+    )
+
+
+def tour_group_only(tour):
+    """
+    Тур ТЕК топтық шығуларда ғана сатыла ма?
+
+    Мысалы 7 күндік тур: жеке турда ол тым қымбат болып кетеді,
+    сондықтан брондау бетінде тек «Топпен» режимінде көрінеді.
+
+    Ескі базада бағана жоқ болуы мүмкін — сонда әдепкі «жоқ».
+    """
+
+    return bool(getattr(tour, "group_only", False))
+
+
+def tour_supports_group(tour):
+    """Топтық шығу 3 күндіктен басталады."""
+
+    if tour is None:
+        return False
+
+    days = duration_days(getattr(tour, "duration", "")) or 0
+
+    return days >= GROUP_MIN_DAYS
+
+
+def group_tours(tours):
+    """Тізімнен топтық шығуға келетін турларды сүзіп береді."""
+
+    return [t for t in tours if tour_supports_group(t)]
+
+
+def departure_taken(departure):
+    """
+    Осы шығуға алынған орын саны.
+    Бас тартылған өтінімдер есептелмейді — олардың орны бос.
+    """
+
+    if departure is None or Departure is None:
+        return 0
+
+    if not hasattr(Booking, "departure_id"):
+        return 0
+
+    rows = (
+        Booking.query
+        .filter(Booking.departure_id == departure.id)
+        .all()
+    )
+
+    total = 0
+
+    for row in rows:
+
+        if (getattr(row, "status", "") or "") == CANCELLED_STATUS:
+            continue
+
+        # seats бағанасы жоқ болса, өтінім кемінде бір орын алады
+        seats = getattr(row, "seats", 0) or 0
+        total += max(1, int(seats))
+
+    return total
+
+
+def departure_bookings(departure):
+    """
+    Шығудың өтінімдері — ең ескісі бірінші.
+
+    Бас тартылғандар да қайтарылады: админкада олар көрінуі керек
+    (кім бас тартқанын білу керек), бірақ орын санына кірмейді.
+    """
+
+    if departure is None or Departure is None:
+        return []
+
+    if not hasattr(Booking, "departure_id"):
+        return []
+
+    rows = Booking.query.filter(Booking.departure_id == departure.id).all()
+
+    rows.sort(key=lambda r: (getattr(r, "created_at", None) or datetime.min))
+
+    return rows
+
+
+def departure_unlimited(departure):
+    """Орын саны шектелмеген бе? (seats_total = 0)"""
+
+    if departure is None:
+        return False
+
+    return int(getattr(departure, "seats_total", 0) or 0) <= 0
+
+
+def departure_left(departure):
+    """
+    Қалған бос орын.
+
+    Шексіз шығуда үлкен сан қайтарылады — сонда
+    min(қалған, бір өтінімге шек) әрқашан дұрыс жұмыс істейді.
+    """
+
+    if departure is None:
+        return 0
+
+    if departure_unlimited(departure):
+        return GROUP_UNLIMITED
+
+    total = int(getattr(departure, "seats_total", 0) or 0)
+
+    return max(0, total - departure_taken(departure))
+
+
+def departure_state(departure, today=None):
+    """
+    Шығудың күйі:
+      "past"    — күні өтіп кеткен
+      "closed"  — админка қолмен жапқан
+      "full"    — орын қалмаған
+      "filling" — ең аз саны жиналмаған (бірақ жазылуға болады)
+      "open"    — орын бар, топ жиналған
+    """
+
+    if departure is None:
+        return "closed"
+
+    today = today or date.today()
+
+    if getattr(departure, "start_date", None) and departure.start_date < today:
+        return "past"
+
+    if getattr(departure, "closed", False) or not getattr(departure, "active", True):
+        return "closed"
+
+    if departure_left(departure) <= 0:
+        return "full"
+
+    minimum = int(getattr(departure, "seats_min", 0) or 0)
+
+    # Ең аз сан 1 болса, шынайы шектеу жоқ — тур бәрібір шығады.
+    # Сондықтан «топ жиналуда» деген күйге түсірудің мәні жоқ:
+    # әйтпесе бос шығудың бәрі сол күйде тұрып алады.
+    if minimum > 1 and departure_taken(departure) < minimum:
+        return "filling"
+
+    return "open"
+
+
+def departure_bookable(departure, today=None):
+    """Клиент жазыла ала ма?"""
+
+    return departure_state(departure, today) in ("open", "filling")
+
+
+def departures_for(tour=None, only_bookable=True, limit=0):
+    """
+    Алдағы шығулар. Тур берілсе — сол турдың шығулары.
+    Өтіп кеткен күндер әрқашан шығарылмайды.
+    """
+
+    if Departure is None:
+        return []
+
+    query = Departure.query.filter(Departure.start_date >= date.today())
+
+    if tour is not None:
+        tour_code = (getattr(tour, "code", "") or "").strip()
+
+        if tour_code:
+            query = query.filter(
+                db.or_(
+                    Departure.tour_id == tour.id,
+                    Departure.tour_code == tour_code,
+                )
+            )
+        else:
+            query = query.filter(Departure.tour_id == tour.id)
+
+    rows = query.order_by(Departure.start_date).all()
+
+    if only_bookable:
+        rows = [r for r in rows if departure_bookable(r)]
+
+    if limit:
+        rows = rows[:limit]
+
+    return rows
+
+
+def group_total(departure, seats):
+    """
+    Топтық турдың сомасы = адам басына баға × орын саны.
+    Пакет те, көлік саны да есептелмейді — бәрі бағаның ішінде.
+    """
+
+    seats = max(1, int(seats or 1))
+
+    price = int(getattr(departure, "price_per_person", 0) or 0)
+
+    return {
+        "seats": seats,
+        "price_per_person": price,
+        "total": price * seats,
+    }
+
+
+def departure_data(departure, language):
+    """Шаблон мен JS үшін бір шығудың деректері."""
+
+    if departure is None:
+        return {}
+
+    left = departure_left(departure)
+    state = departure_state(departure)
+
+    return {
+        "id": departure.id,
+        "tour_id": getattr(departure, "tour_id", None),
+        "tour_code": getattr(departure, "tour_code", "") or "",
+        "start": departure.start_date.isoformat() if departure.start_date else "",
+        "end": departure.end_date.isoformat() if getattr(departure, "end_date", None) else "",
+        "label": date_range_label(
+            departure.start_date, getattr(departure, "end_date", None), language
+        ),
+        "short": date_label(departure.start_date, language),
+        "days": int(getattr(departure, "days", 0) or 0),
+        "price": int(getattr(departure, "price_per_person", 0) or 0),
+        "price_text": money(getattr(departure, "price_per_person", 0) or 0),
+        "seats_total": int(getattr(departure, "seats_total", 0) or 0),
+        "unlimited": departure_unlimited(departure),
+        "left": left,
+        "state": state,
+        "bookable": state in ("open", "filling"),
+    }
+
+
+def tour_group_info(tour, language):
+    """
+    Тур карточкасына керек топтық мәлімет.
+
+    Баға ЕҢ ЖАҚЫН шығудан алынады — әр шығудың өз бағасы болуы
+    мүмкін (маусым, мереке). Карточкада «178 000 ₸ адамға» деп
+    сол көрінеді.
+
+    Шығуы жоқ тур үшін None қайтарады — сонда карточкада «Топпен»
+    батырмасы мүлде шықпайды.
+    """
+
+    if Departure is None or not tour_supports_group(tour):
+        return None
+
+    rows = departures_for(tour, limit=1)
+
+    if not rows:
+        return None
+
+    dep = rows[0]
+
+    return {
+        "price": int(getattr(dep, "price_per_person", 0) or 0),
+        "price_text": money(getattr(dep, "price_per_person", 0) or 0),
+
+        # Турдың ұзақтығы — карточкадағы «3 · 5 · 7 күн» жолы үшін
+        "days": duration_days(getattr(tour, "duration", "")) or 0,
+
+        "next_id": dep.id,
+        "next_label": date_range_label(
+            dep.start_date, getattr(dep, "end_date", None), language
+        ),
+        "next_short": date_label(dep.start_date, language),
+
+        # Тек топпен сатыла ма? Олай болса жеке бағасы көрсетілмейді.
+        "only": tour_group_only(tour),
+    }
+
+
+def tours_group_data(tours, language):
+    """{тур id: {...}} — тек топтық шығуы бар турлар."""
+
+    data = {}
+
+    for tour in tours:
+
+        info = tour_group_info(tour, language)
+
+        if info:
+            data[str(tour.id)] = info
+
+    return data
+
+
+def group_days_data(tours, group_data):
+    """
+    «3 · 5 · 7 күн» — топтық шығуы бар турлардың қысқа тізімі.
+
+    Карточкада «Топпен» режимі қосылғанда шығады: адам 3 күндіктің
+    карточкасында тұрып, 5 және 7 күндік те бар екенін көреді де,
+    бір басуда соған өтеді. Тізім турлардың ӨЗІНЕН құралады —
+    жаңа ұзақтық қосылса, өзі пайда болады.
+    """
+
+    rows = []
+
+    for tour in tours:
+
+        info = group_data.get(str(tour.id))
+
+        if not info:
+            continue
+
+        rows.append({
+            "id": tour.id,
+            "days": info.get("days") or 0,
+            "price_text": info.get("price_text", ""),
+        })
+
+    rows.sort(key=lambda item: item["days"])
+
+    return rows
+
+
+def booking_departures_data(tours, language):
+    """
+    {тур id: [шығулар]} — брондау бетінде тур таңдалғанда
+    JS тиісті күндерді көрсетеді.
+    """
+
+    data = {}
+
+    if Departure is None:
+        return data
+
+    for tour in group_tours(tours):
+
+        # Толған шығуды да көрсетеміз — «орын қалмады» деп күңгірт
+        # тұрады. Бұл турдың сұранысы бар екенін білдіреді, және
+        # клиент келесі күнге қарайды. Ал жабық шығуды көрсетпейміз:
+        # ол әдетте ауа райы немесе көлік мәселесі.
+
+        rows = [
+            r for r in departures_for(tour, only_bookable=False)
+            if departure_state(r) != "closed"
+        ]
+
+        if rows:
+            data[str(tour.id)] = [departure_data(r, language) for r in rows]
+
+    return data
 
 
 # =========================================================
@@ -3600,6 +4173,785 @@ TRANSLATIONS["ja"].update({
     "map_filter": "ルートを表示",
 })
 
+
+# ===========================================================================
+# БРОНДАУДЫҢ НӨМІРІ ЖӘНЕ ОДАН БАС ТАРТУ
+# ---------------------------------------------------------------------------
+# Клиент өтінім қалдырғанда нөмір алады (MTX7M53H6HM). Сол нөмірмен
+# брондауын тауып, керек болса өзі бас тарта алады.
+# ===========================================================================
+
+TRANSLATIONS["en"].update({
+    "bs_number": "Booking number",
+    "bs_thanks_title": "Request received",
+    "bs_thanks_text": "Save this number — you can use it to check or cancel your booking at any time.",
+    "bs_find_title": "Find your booking",
+    "bs_find_text": "Enter the booking number you received when you made the request.",
+    "bs_find_button": "Find booking",
+    "bs_find_placeholder": "MT…",
+    "bs_not_found": "No booking was found with that number. Please check the number and try again.",
+    "bs_details": "Booking details",
+    "bs_status": "Status",
+    "bs_cancel_title": "Need to cancel?",
+    "bs_cancel_text": "You can cancel this booking yourself. We will be notified right away.",
+    "bs_cancel_reason": "Reason (optional)",
+    "bs_cancel_button": "Cancel booking",
+    "bs_cancel_confirm": "Cancel this booking?",
+    "bs_cancelled_title": "Booking cancelled",
+    "bs_cancelled_text": "Your booking has been cancelled. If this was a mistake, contact us and we will restore it.",
+    "bs_check_link": "Check a booking",
+    "bs_new": "New",
+    "bs_in_work": "In progress",
+    "bs_confirmed": "Confirmed",
+    "bs_cancelled": "Cancelled",
+    "bs_total": "Total",
+    "bs_created": "Request date",
+    "bs_tour": "Tour",
+    "bs_route": "Route",
+    "bs_package": "Package",
+    "bs_guests": "Guests",
+})
+
+TRANSLATIONS["kz"].update({
+    "bs_number": "Брондау нөмірі",
+    "bs_thanks_title": "Өтінішіңіз қабылданды",
+    "bs_thanks_text": "Осы нөмірді сақтап қойыңыз — кез келген уақытта брондауыңызды тексеріп, қажет болса бас тарта аласыз.",
+    "bs_find_title": "Брондауыңызды табу",
+    "bs_find_text": "Өтінім қалдырған кезде алған нөміріңізді енгізіңіз.",
+    "bs_find_button": "Табу",
+    "bs_find_placeholder": "MT…",
+    "bs_not_found": "Мұндай нөмірмен брондау табылмады. Нөмірді тексеріп, қайта көріңіз.",
+    "bs_details": "Брондау туралы",
+    "bs_status": "Күйі",
+    "bs_cancel_title": "Бас тарту керек пе?",
+    "bs_cancel_text": "Брондаудан өзіңіз бас тарта аласыз. Бізге бірден хабар жетеді.",
+    "bs_cancel_reason": "Себебі (міндетті емес)",
+    "bs_cancel_button": "Брондаудан бас тарту",
+    "bs_cancel_confirm": "Брондаудан бас тартасыз ба?",
+    "bs_cancelled_title": "Брондау тоқтатылды",
+    "bs_cancelled_text": "Брондауыңыз тоқтатылды. Егер бұл қателік болса, бізге хабарласыңыз — қайта қалпына келтіреміз.",
+    "bs_check_link": "Брондауды тексеру",
+    "bs_new": "Жаңа",
+    "bs_in_work": "Қаралуда",
+    "bs_confirmed": "Расталды",
+    "bs_cancelled": "Тоқтатылды",
+    "bs_total": "Жалпы сома",
+    "bs_created": "Өтінім күні",
+    "bs_tour": "Тур",
+    "bs_route": "Бағыт",
+    "bs_package": "Пакет",
+    "bs_guests": "Қонақ саны",
+})
+
+TRANSLATIONS["ru"].update({
+    "bs_number": "Номер заявки",
+    "bs_thanks_title": "Заявка принята",
+    "bs_thanks_text": "Сохраните этот номер — по нему вы в любой момент можете проверить или отменить бронирование.",
+    "bs_find_title": "Найти бронирование",
+    "bs_find_text": "Введите номер, который вы получили при оформлении заявки.",
+    "bs_find_button": "Найти",
+    "bs_find_placeholder": "MT…",
+    "bs_not_found": "Бронирование с таким номером не найдено. Проверьте номер и попробуйте снова.",
+    "bs_details": "О бронировании",
+    "bs_status": "Статус",
+    "bs_cancel_title": "Нужно отменить?",
+    "bs_cancel_text": "Вы можете отменить бронирование сами — мы сразу получим уведомление.",
+    "bs_cancel_reason": "Причина (необязательно)",
+    "bs_cancel_button": "Отменить бронирование",
+    "bs_cancel_confirm": "Отменить это бронирование?",
+    "bs_cancelled_title": "Бронирование отменено",
+    "bs_cancelled_text": "Ваше бронирование отменено. Если это произошло по ошибке — напишите нам, мы восстановим заявку.",
+    "bs_check_link": "Проверить бронирование",
+    "bs_new": "Новая",
+    "bs_in_work": "В работе",
+    "bs_confirmed": "Подтверждена",
+    "bs_cancelled": "Отменена",
+    "bs_total": "Сумма",
+    "bs_created": "Дата заявки",
+    "bs_tour": "Тур",
+    "bs_route": "Маршрут",
+    "bs_package": "Пакет",
+    "bs_guests": "Гостей",
+})
+
+TRANSLATIONS["zh"].update({
+    "bs_number": "预订编号",
+    "bs_thanks_title": "已收到您的申请",
+    "bs_thanks_text": "请保存此编号，您随时可以用它查询或取消预订。",
+    "bs_find_title": "查询预订",
+    "bs_find_text": "请输入您提交申请时收到的编号。",
+    "bs_find_button": "查询",
+    "bs_find_placeholder": "MT…",
+    "bs_not_found": "未找到该编号的预订，请核对后重试。",
+    "bs_details": "预订信息",
+    "bs_status": "状态",
+    "bs_cancel_title": "需要取消吗？",
+    "bs_cancel_text": "您可以自行取消预订，我们会立即收到通知。",
+    "bs_cancel_reason": "原因（可选）",
+    "bs_cancel_button": "取消预订",
+    "bs_cancel_confirm": "确定要取消此预订吗？",
+    "bs_cancelled_title": "预订已取消",
+    "bs_cancelled_text": "您的预订已取消。如果操作有误，请联系我们，我们会为您恢复。",
+    "bs_check_link": "查询预订",
+    "bs_new": "新申请",
+    "bs_in_work": "处理中",
+    "bs_confirmed": "已确认",
+    "bs_cancelled": "已取消",
+    "bs_total": "总价",
+    "bs_created": "申请日期",
+    "bs_tour": "行程",
+    "bs_route": "路线",
+    "bs_package": "套餐",
+    "bs_guests": "人数",
+})
+
+TRANSLATIONS["it"].update({
+    "bs_number": "Numero di prenotazione",
+    "bs_thanks_title": "Richiesta ricevuta",
+    "bs_thanks_text": "Conserva questo numero: ti servirà per controllare o annullare la prenotazione in qualsiasi momento.",
+    "bs_find_title": "Trova la tua prenotazione",
+    "bs_find_text": "Inserisci il numero ricevuto al momento della richiesta.",
+    "bs_find_button": "Cerca",
+    "bs_find_placeholder": "MT…",
+    "bs_not_found": "Nessuna prenotazione trovata con questo numero. Controlla e riprova.",
+    "bs_details": "Dettagli della prenotazione",
+    "bs_status": "Stato",
+    "bs_cancel_title": "Devi annullare?",
+    "bs_cancel_text": "Puoi annullare la prenotazione da solo: riceveremo subito una notifica.",
+    "bs_cancel_reason": "Motivo (facoltativo)",
+    "bs_cancel_button": "Annulla prenotazione",
+    "bs_cancel_confirm": "Annullare questa prenotazione?",
+    "bs_cancelled_title": "Prenotazione annullata",
+    "bs_cancelled_text": "La tua prenotazione è stata annullata. Se è stato un errore, scrivici e la ripristineremo.",
+    "bs_check_link": "Controlla prenotazione",
+    "bs_new": "Nuova",
+    "bs_in_work": "In lavorazione",
+    "bs_confirmed": "Confermata",
+    "bs_cancelled": "Annullata",
+    "bs_total": "Totale",
+    "bs_created": "Data della richiesta",
+    "bs_tour": "Tour",
+    "bs_route": "Percorso",
+    "bs_package": "Pacchetto",
+    "bs_guests": "Ospiti",
+})
+
+TRANSLATIONS["fr"].update({
+    "bs_number": "Numéro de réservation",
+    "bs_thanks_title": "Demande reçue",
+    "bs_thanks_text": "Conservez ce numéro : il vous permet de vérifier ou d'annuler votre réservation à tout moment.",
+    "bs_find_title": "Retrouver votre réservation",
+    "bs_find_text": "Saisissez le numéro reçu lors de votre demande.",
+    "bs_find_button": "Rechercher",
+    "bs_find_placeholder": "MT…",
+    "bs_not_found": "Aucune réservation trouvée avec ce numéro. Vérifiez et réessayez.",
+    "bs_details": "Détails de la réservation",
+    "bs_status": "Statut",
+    "bs_cancel_title": "Besoin d'annuler ?",
+    "bs_cancel_text": "Vous pouvez annuler vous-même : nous serons prévenus immédiatement.",
+    "bs_cancel_reason": "Motif (facultatif)",
+    "bs_cancel_button": "Annuler la réservation",
+    "bs_cancel_confirm": "Annuler cette réservation ?",
+    "bs_cancelled_title": "Réservation annulée",
+    "bs_cancelled_text": "Votre réservation a été annulée. S'il s'agit d'une erreur, écrivez-nous et nous la rétablirons.",
+    "bs_check_link": "Vérifier une réservation",
+    "bs_new": "Nouvelle",
+    "bs_in_work": "En cours",
+    "bs_confirmed": "Confirmée",
+    "bs_cancelled": "Annulée",
+    "bs_total": "Total",
+    "bs_created": "Date de la demande",
+    "bs_tour": "Circuit",
+    "bs_route": "Itinéraire",
+    "bs_package": "Formule",
+    "bs_guests": "Voyageurs",
+})
+
+TRANSLATIONS["pl"].update({
+    "bs_number": "Numer rezerwacji",
+    "bs_thanks_title": "Zgłoszenie przyjęte",
+    "bs_thanks_text": "Zachowaj ten numer — w każdej chwili sprawdzisz nim lub anulujesz rezerwację.",
+    "bs_find_title": "Znajdź swoją rezerwację",
+    "bs_find_text": "Wpisz numer otrzymany przy składaniu zgłoszenia.",
+    "bs_find_button": "Szukaj",
+    "bs_find_placeholder": "MT…",
+    "bs_not_found": "Nie znaleziono rezerwacji o takim numerze. Sprawdź numer i spróbuj ponownie.",
+    "bs_details": "Szczegóły rezerwacji",
+    "bs_status": "Status",
+    "bs_cancel_title": "Chcesz anulować?",
+    "bs_cancel_text": "Możesz anulować rezerwację samodzielnie — od razu otrzymamy powiadomienie.",
+    "bs_cancel_reason": "Powód (opcjonalnie)",
+    "bs_cancel_button": "Anuluj rezerwację",
+    "bs_cancel_confirm": "Anulować tę rezerwację?",
+    "bs_cancelled_title": "Rezerwacja anulowana",
+    "bs_cancelled_text": "Twoja rezerwacja została anulowana. Jeśli to pomyłka, napisz do nas — przywrócimy zgłoszenie.",
+    "bs_check_link": "Sprawdź rezerwację",
+    "bs_new": "Nowa",
+    "bs_in_work": "W trakcie",
+    "bs_confirmed": "Potwierdzona",
+    "bs_cancelled": "Anulowana",
+    "bs_total": "Razem",
+    "bs_created": "Data zgłoszenia",
+    "bs_tour": "Wycieczka",
+    "bs_route": "Trasa",
+    "bs_package": "Pakiet",
+    "bs_guests": "Goście",
+})
+
+TRANSLATIONS["ja"].update({
+    "bs_number": "予約番号",
+    "bs_thanks_title": "リクエストを受け付けました",
+    "bs_thanks_text": "この番号を保存してください。いつでも予約の確認やキャンセルができます。",
+    "bs_find_title": "予約を確認する",
+    "bs_find_text": "リクエスト時に受け取った番号を入力してください。",
+    "bs_find_button": "検索",
+    "bs_find_placeholder": "MT…",
+    "bs_not_found": "その番号の予約は見つかりませんでした。番号をご確認のうえ、もう一度お試しください。",
+    "bs_details": "予約内容",
+    "bs_status": "ステータス",
+    "bs_cancel_title": "キャンセルしますか？",
+    "bs_cancel_text": "ご自身でキャンセルできます。こちらにはすぐに通知が届きます。",
+    "bs_cancel_reason": "理由（任意）",
+    "bs_cancel_button": "予約をキャンセル",
+    "bs_cancel_confirm": "この予約をキャンセルしますか？",
+    "bs_cancelled_title": "予約をキャンセルしました",
+    "bs_cancelled_text": "予約はキャンセルされました。お間違いの場合はご連絡ください。元に戻します。",
+    "bs_check_link": "予約の確認",
+    "bs_new": "新規",
+    "bs_in_work": "対応中",
+    "bs_confirmed": "確定",
+    "bs_cancelled": "キャンセル済み",
+    "bs_total": "合計",
+    "bs_created": "リクエスト日",
+    "bs_tour": "ツアー",
+    "bs_route": "ルート",
+    "bs_package": "プラン",
+    "bs_guests": "参加人数",
+})
+
+
+
+# ===========================================================================
+# САЙТТАҒЫ ЧАТ
+# ===========================================================================
+
+TRANSLATIONS["en"].update({
+    "chat_open": "Chat with us",
+    "chat_title": "Chat with us",
+    "chat_sub": "We usually reply within a few minutes",
+    "chat_hello": "Hi! Ask us anything about the tours, dates or prices — we'll answer right here.",
+    "chat_name": "Your name",
+    "chat_placeholder": "Write a message…",
+    "chat_send": "Send",
+    "chat_close": "Close",
+    "chat_you": "You",
+    "chat_error": "Message not sent. Please try again.",
+    "chat_slow": "Just a moment before sending again.",
+    "chat_sending": "Sending…",
+})
+
+TRANSLATIONS["kz"].update({
+    "chat_open": "Бізбен сөйлесу",
+    "chat_title": "Бізбен сөйлесу",
+    "chat_sub": "Әдетте бірнеше минутта жауап береміз",
+    "chat_hello": "Сәлем! Турлар, күндер мен бағалар туралы не сұрасаңыз да — осы жерде жауап береміз.",
+    "chat_name": "Атыңыз",
+    "chat_placeholder": "Хабар жазыңыз…",
+    "chat_send": "Жіберу",
+    "chat_close": "Жабу",
+    "chat_you": "Сіз",
+    "chat_error": "Хабар жіберілмеді. Қайта көріңіз.",
+    "chat_slow": "Сәл күте тұрыңыз.",
+    "chat_sending": "Жіберілуде…",
+})
+
+TRANSLATIONS["ru"].update({
+    "chat_open": "Написать нам",
+    "chat_title": "Напишите нам",
+    "chat_sub": "Обычно отвечаем в течение нескольких минут",
+    "chat_hello": "Здравствуйте! Спрашивайте о турах, датах и ценах — ответим прямо здесь.",
+    "chat_name": "Ваше имя",
+    "chat_placeholder": "Напишите сообщение…",
+    "chat_send": "Отправить",
+    "chat_close": "Закрыть",
+    "chat_you": "Вы",
+    "chat_error": "Сообщение не отправлено. Попробуйте ещё раз.",
+    "chat_slow": "Подождите немного перед следующим сообщением.",
+    "chat_sending": "Отправляем…",
+})
+
+TRANSLATIONS["zh"].update({
+    "chat_open": "在线咨询",
+    "chat_title": "在线咨询",
+    "chat_sub": "我们通常几分钟内回复",
+    "chat_hello": "您好！关于行程、日期或价格有任何问题，都可以在这里问我们。",
+    "chat_name": "您的姓名",
+    "chat_placeholder": "输入消息…",
+    "chat_send": "发送",
+    "chat_close": "关闭",
+    "chat_you": "您",
+    "chat_error": "消息未能发送，请重试。",
+    "chat_slow": "请稍等片刻再发送。",
+    "chat_sending": "发送中…",
+})
+
+TRANSLATIONS["it"].update({
+    "chat_open": "Scrivici",
+    "chat_title": "Scrivici",
+    "chat_sub": "Di solito rispondiamo in pochi minuti",
+    "chat_hello": "Ciao! Chiedici tutto su tour, date e prezzi — ti rispondiamo qui.",
+    "chat_name": "Il tuo nome",
+    "chat_placeholder": "Scrivi un messaggio…",
+    "chat_send": "Invia",
+    "chat_close": "Chiudi",
+    "chat_you": "Tu",
+    "chat_error": "Messaggio non inviato. Riprova.",
+    "chat_slow": "Attendi un momento prima di inviare di nuovo.",
+    "chat_sending": "Invio…",
+})
+
+TRANSLATIONS["fr"].update({
+    "chat_open": "Écrivez-nous",
+    "chat_title": "Écrivez-nous",
+    "chat_sub": "Nous répondons généralement en quelques minutes",
+    "chat_hello": "Bonjour ! Posez-nous vos questions sur les circuits, les dates ou les prix — nous répondons ici.",
+    "chat_name": "Votre nom",
+    "chat_placeholder": "Écrivez un message…",
+    "chat_send": "Envoyer",
+    "chat_close": "Fermer",
+    "chat_you": "Vous",
+    "chat_error": "Message non envoyé. Réessayez.",
+    "chat_slow": "Patientez un instant avant d'envoyer à nouveau.",
+    "chat_sending": "Envoi…",
+})
+
+TRANSLATIONS["pl"].update({
+    "chat_open": "Napisz do nas",
+    "chat_title": "Napisz do nas",
+    "chat_sub": "Zwykle odpowiadamy w kilka minut",
+    "chat_hello": "Cześć! Pytaj o wycieczki, terminy i ceny — odpowiemy tutaj.",
+    "chat_name": "Twoje imię",
+    "chat_placeholder": "Napisz wiadomość…",
+    "chat_send": "Wyślij",
+    "chat_close": "Zamknij",
+    "chat_you": "Ty",
+    "chat_error": "Wiadomość nie została wysłana. Spróbuj ponownie.",
+    "chat_slow": "Poczekaj chwilę przed kolejną wiadomością.",
+    "chat_sending": "Wysyłanie…",
+})
+
+TRANSLATIONS["ja"].update({
+    "chat_open": "チャットで相談",
+    "chat_title": "チャットで相談",
+    "chat_sub": "通常数分以内に返信します",
+    "chat_hello": "こんにちは！ツアー・日程・料金など、何でもこちらでお尋ねください。",
+    "chat_name": "お名前",
+    "chat_placeholder": "メッセージを入力…",
+    "chat_send": "送信",
+    "chat_close": "閉じる",
+    "chat_you": "あなた",
+    "chat_error": "送信できませんでした。もう一度お試しください。",
+    "chat_slow": "少し待ってから送信してください。",
+    "chat_sending": "送信中…",
+})
+
+
+
+# ===========================================================================
+# ЧАТТЫҢ АВТОМАТТЫ СҰРАҚТАРЫ
+# ===========================================================================
+
+TRANSLATIONS["en"].update({
+    "dp_choose": "Choose a date",
+    "cq_name": "Hi! I'm the Mangystau Tour assistant. A few quick questions and our manager will have everything ready.\n\nWhat's your name?",
+    "cq_nice": "Nice to meet you",
+    "cq_tour": "Which tour are you interested in?",
+    "cq_tour_1": "1 day",
+    "cq_tour_2": "2–3 days",
+    "cq_tour_3": "4–6 days",
+    "cq_unsure": "Not sure yet",
+    "cq_date": "When would you like to go?",
+    "cq_date_1": "This month",
+    "cq_date_2": "Next month",
+    "cq_date_3": "Later",
+    "cq_guests": "How many people?",
+    "cq_guests_1": "1–2",
+    "cq_guests_2": "3–4",
+    "cq_guests_3": "5–6",
+    "cq_guests_4": "7 or more",
+    "cq_contact": "Leave a phone number or WhatsApp so we can reach you.",
+    "cq_later": "I'll say later",
+    "cq_done": "Thank you! Our manager will reply here shortly. You can keep writing — we read everything.",
+})
+
+TRANSLATIONS["kz"].update({
+    "dp_choose": "Күнді таңдаңыз",
+    "cq_name": "Сәлем! Мен Mangystau Tour көмекшісімін. Бірер сұрақ қойсам, менеджерге бәрі дайын күйінде барады.\n\nАтыңыз кім?",
+    "cq_nice": "Танысқаныма қуаныштымын",
+    "cq_tour": "Қандай турға қызығасыз?",
+    "cq_tour_1": "1 күндік",
+    "cq_tour_2": "2–3 күндік",
+    "cq_tour_3": "4–6 күндік",
+    "cq_unsure": "Әлі білмеймін",
+    "cq_date": "Қашан барғыңыз келеді?",
+    "cq_date_1": "Осы айда",
+    "cq_date_2": "Келесі айда",
+    "cq_date_3": "Кейінірек",
+    "cq_guests": "Неше адам боласыздар?",
+    "cq_guests_1": "1–2",
+    "cq_guests_2": "3–4",
+    "cq_guests_3": "5–6",
+    "cq_guests_4": "7-ден көп",
+    "cq_contact": "Нөміріңізді немесе WhatsApp-ыңызды жазыңыз — хабарласамыз.",
+    "cq_later": "Кейін айтамын",
+    "cq_done": "Рақмет! Менеджер жақын арада осы жерде жауап береді. Жаза беріңіз — бәрін оқимыз.",
+})
+
+TRANSLATIONS["ru"].update({
+    "dp_choose": "Выберите дату",
+    "cq_name": "Здравствуйте! Я помощник Mangystau Tour. Задам пару вопросов — и менеджер получит всё сразу.\n\nКак вас зовут?",
+    "cq_nice": "Очень приятно",
+    "cq_tour": "Какой тур вас интересует?",
+    "cq_tour_1": "1 день",
+    "cq_tour_2": "2–3 дня",
+    "cq_tour_3": "4–6 дней",
+    "cq_unsure": "Пока не знаю",
+    "cq_date": "Когда хотите поехать?",
+    "cq_date_1": "В этом месяце",
+    "cq_date_2": "В следующем месяце",
+    "cq_date_3": "Позже",
+    "cq_guests": "Сколько человек?",
+    "cq_guests_1": "1–2",
+    "cq_guests_2": "3–4",
+    "cq_guests_3": "5–6",
+    "cq_guests_4": "7 и больше",
+    "cq_contact": "Оставьте номер или WhatsApp — мы свяжемся с вами.",
+    "cq_later": "Скажу позже",
+    "cq_done": "Спасибо! Менеджер ответит здесь в ближайшее время. Пишите — мы всё читаем.",
+})
+
+TRANSLATIONS["zh"].update({
+    "dp_choose": "选择日期",
+    "cq_name": "您好！我是 Mangystau Tour 的助手。几个简单问题，经理就能掌握全部信息。\n\n请问您怎么称呼？",
+    "cq_nice": "很高兴认识您",
+    "cq_tour": "您对哪种行程感兴趣？",
+    "cq_tour_1": "1 天",
+    "cq_tour_2": "2–3 天",
+    "cq_tour_3": "4–6 天",
+    "cq_unsure": "还没决定",
+    "cq_date": "您想什么时候出发？",
+    "cq_date_1": "本月",
+    "cq_date_2": "下个月",
+    "cq_date_3": "以后",
+    "cq_guests": "一共几位？",
+    "cq_guests_1": "1–2",
+    "cq_guests_2": "3–4",
+    "cq_guests_3": "5–6",
+    "cq_guests_4": "7 位以上",
+    "cq_contact": "请留下电话或 WhatsApp，我们会联系您。",
+    "cq_later": "稍后再说",
+    "cq_done": "谢谢！客服稍后会在这里回复您。您可以继续留言，我们都会看到。",
+})
+
+TRANSLATIONS["it"].update({
+    "dp_choose": "Scegli una data",
+    "cq_name": "Ciao! Sono l'assistente di Mangystau Tour. Poche domande e il nostro referente avrà tutto pronto.\n\nCome ti chiami?",
+    "cq_nice": "Piacere di conoscerti",
+    "cq_tour": "Quale tour ti interessa?",
+    "cq_tour_1": "1 giorno",
+    "cq_tour_2": "2–3 giorni",
+    "cq_tour_3": "4–6 giorni",
+    "cq_unsure": "Non lo so ancora",
+    "cq_date": "Quando vorresti partire?",
+    "cq_date_1": "Questo mese",
+    "cq_date_2": "Il mese prossimo",
+    "cq_date_3": "Più avanti",
+    "cq_guests": "Quante persone?",
+    "cq_guests_1": "1–2",
+    "cq_guests_2": "3–4",
+    "cq_guests_3": "5–6",
+    "cq_guests_4": "7 o più",
+    "cq_contact": "Lascia un numero o WhatsApp, ti ricontattiamo.",
+    "cq_later": "Lo dico dopo",
+    "cq_done": "Grazie! Il nostro referente ti risponderà qui a breve. Scrivi pure, leggiamo tutto.",
+})
+
+TRANSLATIONS["fr"].update({
+    "dp_choose": "Choisissez une date",
+    "cq_name": "Bonjour ! Je suis l'assistant de Mangystau Tour. Quelques questions et notre conseiller aura tout sous la main.\n\nComment vous appelez-vous ?",
+    "cq_nice": "Enchanté",
+    "cq_tour": "Quel circuit vous intéresse ?",
+    "cq_tour_1": "1 jour",
+    "cq_tour_2": "2–3 jours",
+    "cq_tour_3": "4–6 jours",
+    "cq_unsure": "Je ne sais pas encore",
+    "cq_date": "Quand souhaitez-vous partir ?",
+    "cq_date_1": "Ce mois-ci",
+    "cq_date_2": "Le mois prochain",
+    "cq_date_3": "Plus tard",
+    "cq_guests": "Combien de personnes ?",
+    "cq_guests_1": "1–2",
+    "cq_guests_2": "3–4",
+    "cq_guests_3": "5–6",
+    "cq_guests_4": "7 ou plus",
+    "cq_contact": "Laissez un numéro ou WhatsApp, nous vous recontactons.",
+    "cq_later": "Je le dirai plus tard",
+    "cq_done": "Merci ! Notre équipe vous répondra ici très vite. Écrivez-nous, nous lisons tout.",
+})
+
+TRANSLATIONS["pl"].update({
+    "dp_choose": "Wybierz datę",
+    "cq_name": "Cześć! Jestem asystentem Mangystau Tour. Kilka pytań i nasz menedżer będzie miał wszystko gotowe.\n\nJak masz na imię?",
+    "cq_nice": "Miło mi",
+    "cq_tour": "Która wycieczka Cię interesuje?",
+    "cq_tour_1": "1 dzień",
+    "cq_tour_2": "2–3 dni",
+    "cq_tour_3": "4–6 dni",
+    "cq_unsure": "Jeszcze nie wiem",
+    "cq_date": "Kiedy chcesz pojechać?",
+    "cq_date_1": "W tym miesiącu",
+    "cq_date_2": "W przyszłym miesiącu",
+    "cq_date_3": "Później",
+    "cq_guests": "Ile osób?",
+    "cq_guests_1": "1–2",
+    "cq_guests_2": "3–4",
+    "cq_guests_3": "5–6",
+    "cq_guests_4": "7 lub więcej",
+    "cq_contact": "Zostaw numer lub WhatsApp — odezwiemy się.",
+    "cq_later": "Powiem później",
+    "cq_done": "Dziękujemy! Nasz opiekun odpowie tutaj wkrótce. Pisz śmiało — czytamy wszystko.",
+})
+
+TRANSLATIONS["ja"].update({
+    "dp_choose": "日付を選択",
+    "cq_name": "こんにちは！Mangystau Tour のアシスタントです。いくつか質問させていただくと、担当者がすぐに対応できます。\n\nお名前を教えてください。",
+    "cq_nice": "よろしくお願いします",
+    "cq_tour": "どのツアーにご興味がありますか？",
+    "cq_tour_1": "1日",
+    "cq_tour_2": "2〜3日",
+    "cq_tour_3": "4〜6日",
+    "cq_unsure": "まだ決めていません",
+    "cq_date": "いつ頃のご出発をお考えですか？",
+    "cq_date_1": "今月",
+    "cq_date_2": "来月",
+    "cq_date_3": "もっと先",
+    "cq_guests": "何名様ですか？",
+    "cq_guests_1": "1〜2名",
+    "cq_guests_2": "3〜4名",
+    "cq_guests_3": "5〜6名",
+    "cq_guests_4": "7名以上",
+    "cq_contact": "お電話番号か WhatsApp をお知らせください。こちらからご連絡します。",
+    "cq_later": "後で伝えます",
+    "cq_done": "ありがとうございます！担当者がまもなくこちらで返信します。お気軽にお書きください。",
+})
+
+
+
+# ===========================================================================
+# ТУРҒА ДАЙЫНДЫҚ ЖӘНЕ КЕРІ САНАҚ
+# ===========================================================================
+
+TRANSLATIONS["en"].update({
+    "cd_word_1": "day",
+    "cd_word_2": "days",
+    "cd_word_5": "days",
+    "cd_until": "to go",
+    "cd_today": "Your tour is today",
+    "cd_tomorrow": "Your tour is tomorrow",
+    "cd_past": "This tour has already taken place",
+    "prep_title": "Before you go",
+    "prep_text": "The desert is far from towns. A short list so nothing catches you out.",
+    "prep_items": "Closed, comfortable shoes — there is loose stone and sand everywhere\n"
+                  "A warm jacket or fleece: out in the desert it can be 10–15 °C colder than in Aktau\n"
+                  "Sunscreen, a hat and sunglasses\n"
+                  "Cash in tenge — there are no shops or ATMs along the route\n"
+                  "A power bank: no electricity and almost no signal\n"
+                  "Your own medication, if you take any\n"
+                  "A camera or a charged phone — there is a lot to photograph",
+    "prep_items_long": "Warm clothes for the night — it gets cold after sunset\n"
+                       "A change of clothes and a towel\n"
+                       "Wet wipes — there is no shower on the route\n"
+                       "A head torch",
+    "weather_title": "Weather on your tour day",
+    "weather_note": "Forecast for the Mangystau region",
+})
+
+TRANSLATIONS["kz"].update({
+    "cd_word_1": "күн",
+    "cd_word_2": "күн",
+    "cd_word_5": "күн",
+    "cd_until": "қалды",
+    "cd_today": "Тур бүгін",
+    "cd_tomorrow": "Тур ертең",
+    "cd_past": "Бұл тур өтіп кетті",
+    "prep_title": "Турға дайындық",
+    "prep_text": "Шөл дала қаладан алыс. Ештеңе күтпеген жерден шықпас үшін қысқа тізім.",
+    "prep_items": "Жабық, ыңғайлы аяқкиім — жол бойы тас пен құм\n"
+                  "Жылы күрте немесе флис: далада Ақтаудан 10–15 °C суық болуы мүмкін\n"
+                  "Күннен қорғайтын крем, бас киім, көзілдірік\n"
+                  "Қолма-қол теңге — жолда дүкен де, банкомат та жоқ\n"
+                  "Повербанк: ток жоқ, байланыс та әрең\n"
+                  "Қабылдайтын дәріңіз болса, өзіңізбен алыңыз\n"
+                  "Фотоаппарат немесе зарядталған телефон — түсіретін жер көп",
+    "prep_items_long": "Түнге жылы киім — күн батқан соң салқындайды\n"
+                       "Ауыстыратын киім және сүлгі\n"
+                       "Дымқыл майлық — жолда душ жоқ\n"
+                       "Маңдай шам",
+    "weather_title": "Тур күніндегі ауа райы",
+    "weather_note": "Маңғыстау облысы бойынша болжам",
+})
+
+TRANSLATIONS["ru"].update({
+    "cd_word_1": "день",
+    "cd_word_2": "дня",
+    "cd_word_5": "дней",
+    "cd_until": "до тура",
+    "cd_today": "Тур сегодня",
+    "cd_tomorrow": "Тур завтра",
+    "cd_past": "Этот тур уже прошёл",
+    "prep_title": "Подготовка к туру",
+    "prep_text": "Пустыня далеко от городов. Короткий список, чтобы ничего не застало врасплох.",
+    "prep_items": "Закрытая удобная обувь — всюду камень и песок\n"
+                  "Тёплая куртка или флис: в пустыне бывает на 10–15 °C холоднее, чем в Актау\n"
+                  "Крем от солнца, головной убор, очки\n"
+                  "Наличные в тенге — по маршруту нет ни магазинов, ни банкоматов\n"
+                  "Повербанк: электричества нет, связь почти не ловит\n"
+                  "Свои лекарства, если вы их принимаете\n"
+                  "Фотоаппарат или заряженный телефон — снимать будет что",
+    "prep_items_long": "Тёплая одежда на ночь — после заката холодает\n"
+                       "Сменная одежда и полотенце\n"
+                       "Влажные салфетки — душа на маршруте нет\n"
+                       "Налобный фонарик",
+    "weather_title": "Погода в день тура",
+    "weather_note": "Прогноз по Мангистауской области",
+})
+
+TRANSLATIONS["zh"].update({
+    "cd_word_1": "天",
+    "cd_word_2": "天",
+    "cd_word_5": "天",
+    "cd_until": "后出发",
+    "cd_today": "今天出发",
+    "cd_tomorrow": "明天出发",
+    "cd_past": "此行程已结束",
+    "prep_title": "出行准备",
+    "prep_text": "沙漠远离城镇。请对照这份清单，以免措手不及。",
+    "prep_items": "包头舒适的鞋子——沿途都是碎石和沙子\n"
+                  "保暖外套或抓绒衣：沙漠里可能比阿克套低 10–15 °C\n"
+                  "防晒霜、帽子和墨镜\n"
+                  "坚戈现金——沿途没有商店和取款机\n"
+                  "充电宝：没有电源，信号也很弱\n"
+                  "您常用的药品\n"
+                  "相机或充满电的手机——值得拍的地方很多",
+    "prep_items_long": "夜间保暖衣物——日落后会变冷\n"
+                       "换洗衣物和毛巾\n"
+                       "湿巾——路线上没有淋浴\n"
+                       "头灯",
+    "weather_title": "出行当天天气",
+    "weather_note": "曼格斯套州天气预报",
+})
+
+TRANSLATIONS["it"].update({
+    "cd_word_1": "giorno",
+    "cd_word_2": "giorni",
+    "cd_word_5": "giorni",
+    "cd_until": "al viaggio",
+    "cd_today": "Il tour è oggi",
+    "cd_tomorrow": "Il tour è domani",
+    "cd_past": "Questo tour si è già svolto",
+    "prep_title": "Prima di partire",
+    "prep_text": "Il deserto è lontano dai centri abitati. Una lista breve per non farsi cogliere impreparati.",
+    "prep_items": "Scarpe chiuse e comode — ovunque pietre e sabbia\n"
+                  "Giacca calda o pile: nel deserto può fare 10–15 °C in meno che ad Aktau\n"
+                  "Crema solare, cappello e occhiali da sole\n"
+                  "Contanti in tenge — lungo il percorso non ci sono negozi né bancomat\n"
+                  "Power bank: niente elettricità e quasi nessun segnale\n"
+                  "I tuoi medicinali, se ne prendi\n"
+                  "Macchina fotografica o telefono carico — c'è molto da fotografare",
+    "prep_items_long": "Vestiti caldi per la notte — dopo il tramonto fa freddo\n"
+                       "Un cambio di vestiti e un asciugamano\n"
+                       "Salviette umidificate — lungo il percorso non ci sono docce\n"
+                       "Una torcia frontale",
+    "weather_title": "Meteo il giorno del tour",
+    "weather_note": "Previsioni per la regione di Mangystau",
+})
+
+TRANSLATIONS["fr"].update({
+    "cd_word_1": "jour",
+    "cd_word_2": "jours",
+    "cd_word_5": "jours",
+    "cd_until": "avant le départ",
+    "cd_today": "Le circuit a lieu aujourd'hui",
+    "cd_tomorrow": "Le circuit a lieu demain",
+    "cd_past": "Ce circuit a déjà eu lieu",
+    "prep_title": "Avant de partir",
+    "prep_text": "Le désert est loin des villes. Une courte liste pour ne pas être pris au dépourvu.",
+    "prep_items": "Des chaussures fermées et confortables — pierres et sable partout\n"
+                  "Une veste chaude ou une polaire : dans le désert il peut faire 10–15 °C de moins qu'à Aktau\n"
+                  "Crème solaire, chapeau et lunettes de soleil\n"
+                  "Des espèces en tenge — ni magasins ni distributeurs sur le trajet\n"
+                  "Une batterie externe : pas d'électricité et presque pas de réseau\n"
+                  "Vos médicaments, si vous en prenez\n"
+                  "Un appareil photo ou un téléphone chargé — il y a beaucoup à photographier",
+    "prep_items_long": "Des vêtements chauds pour la nuit — il fait froid après le coucher du soleil\n"
+                       "Des vêtements de rechange et une serviette\n"
+                       "Des lingettes — il n'y a pas de douche sur le trajet\n"
+                       "Une lampe frontale",
+    "weather_title": "Météo le jour du circuit",
+    "weather_note": "Prévisions pour la région de Mangystau",
+})
+
+TRANSLATIONS["pl"].update({
+    "cd_word_1": "dzień",
+    "cd_word_2": "dni",
+    "cd_word_5": "dni",
+    "cd_until": "do wyjazdu",
+    "cd_today": "Wyjazd jest dzisiaj",
+    "cd_tomorrow": "Wyjazd jest jutro",
+    "cd_past": "Ta wycieczka już się odbyła",
+    "prep_title": "Przed wyjazdem",
+    "prep_text": "Pustynia jest daleko od miast. Krótka lista, żeby nic nie zaskoczyło.",
+    "prep_items": "Zabudowane, wygodne buty — wszędzie kamienie i piasek\n"
+                  "Ciepła kurtka lub polar: na pustyni bywa o 10–15 °C chłodniej niż w Aktau\n"
+                  "Krem z filtrem, nakrycie głowy i okulary\n"
+                  "Gotówka w tenge — na trasie nie ma sklepów ani bankomatów\n"
+                  "Powerbank: brak prądu i prawie brak zasięgu\n"
+                  "Własne leki, jeśli je przyjmujesz\n"
+                  "Aparat albo naładowany telefon — będzie co fotografować",
+    "prep_items_long": "Ciepłe ubranie na noc — po zachodzie słońca robi się zimno\n"
+                       "Ubranie na zmianę i ręcznik\n"
+                       "Chusteczki nawilżane — na trasie nie ma prysznica\n"
+                       "Latarka czołowa",
+    "weather_title": "Pogoda w dniu wyjazdu",
+    "weather_note": "Prognoza dla obwodu mangystauskiego",
+})
+
+TRANSLATIONS["ja"].update({
+    "cd_word_1": "日",
+    "cd_word_2": "日",
+    "cd_word_5": "日",
+    "cd_until": "後に出発",
+    "cd_today": "本日が出発日です",
+    "cd_tomorrow": "明日が出発日です",
+    "cd_past": "このツアーは終了しました",
+    "prep_title": "出発前の準備",
+    "prep_text": "砂漠は町から遠く離れています。慌てないための短いリストです。",
+    "prep_items": "歩きやすい、つま先の覆われた靴 — 一面が石と砂です\n"
+                  "暖かい上着かフリース：砂漠はアクタウより 10〜15 °C 低いことがあります\n"
+                  "日焼け止め、帽子、サングラス\n"
+                  "テンゲの現金 — ルート上に店もATMもありません\n"
+                  "モバイルバッテリー：電源はなく、電波もほとんど入りません\n"
+                  "常用のお薬があればご持参ください\n"
+                  "カメラか充電した携帯 — 撮りたい景色がたくさんあります",
+    "prep_items_long": "夜用の暖かい服 — 日没後は冷え込みます\n"
+                       "着替えとタオル\n"
+                       "ウェットティッシュ — ルート上にシャワーはありません\n"
+                       "ヘッドライト",
+    "weather_title": "出発日の天気",
+    "weather_note": "マンギスタウ州の予報",
+})
+
+
 # ===========================================================================
 # ДЕРЕКТЕРДІҢ АУДАРМАСЫ: IT / FR / PL / JA
 # ---------------------------------------------------------------------------
@@ -4498,6 +5850,139 @@ EXTRA_TEXTS = {
     },
 }
 
+# ---------------------------------------------------------------------------
+# ТОПТЫҚ ТУР МӘТІНДЕРІ
+# ---------------------------------------------------------------------------
+# Тек kz / ru / en жазылған. Қалған бес тіл төмендегі цикл арқылы
+# ағылшын нұсқасына түседі — Tr класының әдеттегі мінезі.
+
+GROUP_TEXTS = {
+
+    "kz": {
+        "tour_type": "Тур түрі",
+        "group_tour": "Топпен",
+        "private_tour_short": "Жеке тур",
+        "group_note": "Басқа саяхатшылармен бірге. Адам басына төлейсің.",
+        "private_note": "Тек сенің тобың. Көлік толық сенікі.",
+        "departure_date": "Шығу күні",
+        "departures_none": "Бұл турға топтық шығу әзірше жоспарланбаған.",
+        "departures_none_hint": "Жеке турды кез келген күнге брондауға болады.",
+        "seats_left_one": "{n} {word} қалды",
+        "seats_available": "{n} {word} бос",
+        "seats_word": "орын|орын|орын",
+        "sold_out": "Орын қалмады",
+        "group_filling": "Топ жиналуда",
+        "per_person": "адамға",
+        "seats_label": "Орын саны",
+        "seats_taken_note": "{n} орын аласың",
+        "group_from_days": "Топтық шығу {days} күндіктен басталады",
+        "book_seats": "{n} орынды брондау",
+        "group_min_note": "Шығу үшін кемінде {n} адам керек. Жиналмаса, ақша алынбайды.",
+        "group_total_line": "{price} ₸ × {n} адам",
+        "other_date_link": "Басқа күн керек пе? Жеке тур брондаңыз →",
+        "show_more_departures": "Тағы {n} шығуды көрсету",
+        "msg_departure": "Шығу күнін таңдаңыз.",
+        "msg_seats": "Бұл шығуда {max} орын қалды.",
+        "msg_group_tour": "Бұл турда топтық шығу жоқ.",
+        "msg_departure_closed": "Бұл шығуға жазылу жабылған.",
+        "msg_group_only": "Бұл тур тек топтық шығуларда сатылады.",
+
+        # Басты беттегі тур карточкасы
+        "card_per_tour": "тур үшін",
+        "card_next": "жақын шығу",
+        "card_days_word": "күн",
+
+        # Турдың өз беті
+        "group_card_title": "Топтық шығу",
+        "group_dates_label": "Жақын шығулар",
+        "book_group": "Топпен брондау",
+    },
+
+    "ru": {
+        "tour_type": "Тип тура",
+        "group_tour": "В группе",
+        "private_tour_short": "Частный тур",
+        "group_note": "Вместе с другими путешественниками. Оплата за человека.",
+        "private_note": "Только ваша группа. Весь автомобиль ваш.",
+        "departure_date": "Дата выезда",
+        "departures_none": "Групповые выезды по этому туру пока не запланированы.",
+        "departures_none_hint": "Частный тур можно забронировать на любую дату.",
+        "seats_left_one": "осталось {n} {word}",
+        "seats_available": "{n} {word} свободно",
+        "seats_word": "место|места|мест",
+        "sold_out": "Мест нет",
+        "group_filling": "Группа набирается",
+        "per_person": "с человека",
+        "seats_label": "Количество мест",
+        "seats_taken_note": "вы берёте {n} мест",
+        "group_from_days": "Групповые выезды — от {days} дней",
+        "book_seats": "Забронировать {n} мест",
+        "group_min_note": "Для выезда нужно минимум {n} человек. Если группа не соберётся, оплата не взимается.",
+        "group_total_line": "{price} ₸ × {n} чел.",
+        "other_date_link": "Нужна другая дата? Забронируйте частный тур →",
+        "show_more_departures": "Показать ещё {n} выездов",
+        "msg_departure": "Выберите дату выезда.",
+        "msg_seats": "На этом выезде осталось {max} мест.",
+        "msg_group_tour": "По этому туру нет групповых выездов.",
+        "msg_departure_closed": "Запись на этот выезд закрыта.",
+        "msg_group_only": "Этот тур продаётся только в групповых выездах.",
+
+        # Карточка тура на главной
+        "card_per_tour": "за тур",
+        "card_next": "ближайший выезд",
+        "card_days_word": "дн.",
+
+        # Страница тура
+        "group_card_title": "Групповой выезд",
+        "group_dates_label": "Ближайшие выезды",
+        "book_group": "Забронировать в группе",
+    },
+
+    "en": {
+        "tour_type": "Tour type",
+        "group_tour": "Join a group",
+        "private_tour_short": "Private tour",
+        "group_note": "Travel with others. You pay per person.",
+        "private_note": "Your group only. The vehicle is all yours.",
+        "departure_date": "Departure date",
+        "departures_none": "No group departures scheduled for this tour yet.",
+        "departures_none_hint": "A private tour can be booked for any date.",
+        "seats_left_one": "{n} {word} left",
+        "seats_available": "{n} {word} available",
+        "seats_word": "seat|seats|seats",
+        "sold_out": "Sold out",
+        "group_filling": "Group forming",
+        "per_person": "per person",
+        "seats_label": "Seats",
+        "seats_taken_note": "you are taking {n} seats",
+        "group_from_days": "Group departures start from {days}-day tours",
+        "book_seats": "Book {n} seats",
+        "group_min_note": "At least {n} travellers are needed to run the trip. If the group does not fill, you are not charged.",
+        "group_total_line": "{price} ₸ × {n} people",
+        "other_date_link": "Need another date? Book a private tour →",
+        "show_more_departures": "Show {n} more departures",
+        "msg_departure": "Please choose a departure date.",
+        "msg_seats": "Only {max} seats are left on this departure.",
+        "msg_group_tour": "This tour has no group departures.",
+        "msg_departure_closed": "Bookings for this departure are closed.",
+        "msg_group_only": "This tour is sold only as a group departure.",
+
+        # Tour card on the home page
+        "card_per_tour": "per tour",
+        "card_next": "next departure",
+        "card_days_word": "days",
+
+        # Tour page
+        "group_card_title": "Group departure",
+        "group_dates_label": "Upcoming departures",
+        "book_group": "Book in a group",
+    },
+}
+
+for _glang, _gtexts in GROUP_TEXTS.items():
+    EXTRA_TEXTS.setdefault(_glang, {}).update(_gtexts)
+
+
 for _lang, _texts in EXTRA_TEXTS.items():
     TRANSLATIONS.setdefault(_lang, {}).update(_texts)
 
@@ -4647,12 +6132,23 @@ def index():
             .all()
         )
     except Exception:
+        _db_rollback()
         db_reviews = []
+
+    language = session.get("language", DEFAULT_LANGUAGE)
+
+    if language not in LANGUAGE_CODES:
+        language = DEFAULT_LANGUAGE
+
+    # Тур карточкасындағы «P / G» ауыстырғышы үшін
+    group_data = tours_group_data(tours, language)
 
     return render_template(
         "index.html",
         tours=tours,
-        map_data=map_data(tours, session.get("language", DEFAULT_LANGUAGE)),
+        group_data=group_data,
+        group_days=group_days_data(tours, group_data),
+        map_data=map_data(tours, language),
         gallery=gallery_images(),
         gallery_slots=gallery_slots(),
         db_reviews=db_reviews,
@@ -4706,11 +6202,29 @@ def tour_detail(id):
     except (TypeError, ValueError):
         selected_route = 0
 
+    language = session.get("language", DEFAULT_LANGUAGE)
+
+    if language not in LANGUAGE_CODES:
+        language = DEFAULT_LANGUAGE
+
+    # Топтық шығу. Жоқ болса — group None, бетте P / G мүлде шықпайды.
+    group = tour_group_info(tour, language)
+
+    departures = []
+
+    if group:
+        departures = [
+            departure_data(item, language)
+            for item in departures_for(tour)
+        ]
+
     return render_template(
         "tour_detail.html",
         tour=tour,
         selected_package=selected_package,
         selected_route=selected_route,
+        group=group,
+        departures=departures,
     )
 
 
@@ -4773,6 +6287,347 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$")
 MAX_BOOKING_DAYS = 550          # шамамен 18 ай
 
 
+# =========================================================
+# ӨТІНІМНІҢ НӨМІРІ
+# =========================================================
+# Әр өтінімге MTX7M53H6HM тәрізді нөмір беріледі. Клиент сол
+# нөмірмен брондауын тауып, керек болса өзі бас тарта алады.
+#
+# Әліпбиде 0/O және 1/I жоқ — телефонмен оқығанда шатаспау үшін.
+
+BOOKING_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+# Клиентке көрсетілетін күй: орысша статус → аударма кілті
+CLIENT_STATUS_KEYS = {
+    "Новая": "bs_new",
+    "В работе": "bs_in_work",
+    "Подтверждена": "bs_confirmed",
+    "Отменена": "bs_cancelled",
+}
+
+
+def generate_booking_code():
+    """Қайталанбайтын нөмір құрады."""
+    import secrets
+
+    for _ in range(25):
+        code = "MT" + "".join(
+            secrets.choice(BOOKING_CODE_ALPHABET) for _ in range(9)
+        )
+
+        if not Booking.query.filter_by(code=code).first():
+            return code
+
+    # Өте сирек жағдай — бәрібір қайталанбайтын нәрсе қайтарамыз
+    return "MT{}".format(int(datetime.utcnow().timestamp()))
+
+
+def booking_code(item):
+    """
+    Нөмірді көрсету. Ескі өтінімдерде code бағанасы бос —
+    ондайда id-дан MT000123 деп құрастырамыз.
+    """
+    code = (getattr(item, "code", "") or "").strip()
+
+    if code:
+        return code
+
+    return "MT{:06d}".format(getattr(item, "id", 0) or 0)
+
+
+def find_booking_by_code(value):
+    """Бос орын, сызықша, кіші әріп — бәрін кешіреміз."""
+    clean = re.sub(r"[^A-Za-z0-9]", "", str(value or "")).upper()
+
+    if not clean:
+        return None
+
+    found = Booking.query.filter_by(code=clean).first()
+
+    if found:
+        return found
+
+    # Ескі өтінім: MT000123
+    if clean.startswith("MT") and clean[2:].isdigit():
+        return db.session.get(Booking, int(clean[2:]))
+
+    return None
+
+
+# =========================================================
+# ТОПТЫҚ БРОНДАУ
+# =========================================================
+
+
+def booking_extra(tours, language):
+    """
+    Брондау бетіне топтық тур үшін керек деректер.
+    Үш render_template шақыруы да осыны қолданады — сонда
+    біреуінде жаңарып, екіншісінде ескіріп қалмайды.
+    """
+
+    available = []
+
+    if Departure is not None:
+        available = group_tours(tours)
+
+    departures = booking_departures_data(tours, language)
+
+    return {
+        # Топтық режим мүлде бар ма (модель бар, шығулар жоспарланған)
+        "group_available": bool(departures),
+
+        # Тек топпен сатылатын турлар — жеке режимде көрінбейді
+        "group_only_ids": [str(t.id) for t in tours if tour_group_only(t)],
+
+        # Қай турларда топтық шығу бар
+        "group_tour_ids": [str(t.id) for t in available if str(t.id) in departures],
+
+        # {тур id: [шығулар]}
+        "departures_data": departures,
+
+        "group_min_days": GROUP_MIN_DAYS,
+        "group_seats_min": GROUP_SEATS_MIN,
+        "group_max_seats": GROUP_MAX_SEATS_PER_BOOKING,
+    }
+
+
+def booking_group_post(form, tours, language, tr):
+    """
+    Топтық брондауды сақтау.
+
+    Жеке турдан мүлде бөлек жүреді: пакет те, бағыт та, көлік саны да
+    жоқ. Клиент бекітілген шығуды таңдап, орын санын көрсетеді.
+
+    Турды формадан АЛМАЙМЫЗ — шығудың өзінен аламыз. Сонда клиент
+    формаға басқа тур жазып, арзан бағамен қымбат тур алмайды.
+    """
+
+    errors = []
+
+    name = (form.get("name") or "").strip()
+    email = (form.get("email") or "").strip()
+    country_code = (form.get("country_code") or "+7").strip()
+    phone_number = (form.get("phone") or "").strip()
+    message = (form.get("message") or "").strip()
+
+    # --- ШЫҒУ -------------------------------------------------
+
+    departure = None
+
+    try:
+        departure_id = int(form.get("departure") or 0)
+    except (TypeError, ValueError):
+        departure_id = 0
+
+    if Departure is None or not departure_id:
+        errors.append(tr.msg_departure)
+    else:
+        departure = db.session.get(Departure, departure_id)
+
+        if departure is None:
+            errors.append(tr.msg_departure)
+        elif not departure_bookable(departure):
+            errors.append(tr.msg_departure_closed)
+
+    # --- ОРЫН САНЫ --------------------------------------------
+
+    try:
+        seats = int(form.get("seats") or 1)
+    except (TypeError, ValueError):
+        seats = 0
+
+    if departure is not None and not errors:
+
+        left = departure_left(departure)
+        ceiling = min(left, GROUP_MAX_SEATS_PER_BOOKING)
+
+        if not 1 <= seats <= ceiling:
+            errors.append(tr.msg_seats.replace("{max}", str(ceiling)))
+
+    # --- ҚАЛҒАН ӨРІСТЕР ---------------------------------------
+
+    if not name:
+        errors.append(tr.msg_name)
+
+    if not phone_number:
+        errors.append(tr.msg_phone)
+
+    if not email or not EMAIL_RE.match(email):
+        errors.append(tr.msg_email)
+
+    # --- ҚАТЕ БОЛСА -------------------------------------------
+
+    if errors:
+
+        for text in errors:
+            flash(text, "error")
+
+        return render_template(
+            "booking.html",
+            tours=tours,
+            preselected=(departure.tour if departure is not None else None),
+            selected_package=DEFAULT_PACKAGE,
+            selected_route=0,
+            selected_services=[],
+            route_choices=route_choices(tours),
+            tours_data=booking_tours_data(tours, language),
+            form_data=form,
+            selected_mode="group",
+            selected_departure=departure_id,
+            **booking_extra(tours, language)
+        )
+
+    # --- САҚТАУ -----------------------------------------------
+
+    summary = group_total(departure, seats)
+
+    # Тур атауы: шығудың туры болмаса (тур өшірілген), кодпен жазамыз
+    tour_title = ""
+
+    if getattr(departure, "tour", None) is not None:
+        tour_title = departure.tour.title or ""
+
+    if not tour_title:
+        tour_title = "{} ({} {})".format(
+            departure.tour_code or "Group", departure.days or 0, tr.days
+        )
+
+    label = date_range_label(
+        departure.start_date, getattr(departure, "end_date", None), language
+    )
+
+    # Бұл жазба КЛИЕНТКЕ емес, админге арналған: өтінімдер бетінде
+    # және Telegram-да көрінеді. Сондықтан клиенттің тілінде емес,
+    # әрқашан орысша жазылады — әйтпесе қытай тілінде брондаған
+    # клиенттің өтінімін оқу мүмкін болмай қалады.
+    details = [
+        "[В группе · {} ₸]".format(money(summary["total"])),
+        "Выезд: {}".format(date_range_label(
+            departure.start_date, getattr(departure, "end_date", None), "ru")),
+        "Мест: {}".format(seats),
+        "{} ₸ × {} = {} ₸".format(
+            money(summary["price_per_person"]), seats, money(summary["total"])
+        ),
+    ]
+
+    booking_row = Booking(
+        name=name,
+        email=email,
+        phone="{} {}".format(country_code, phone_number),
+        tour=tour_title,
+        guests=seats,
+        tour_date=departure.start_date,
+        message=message,
+    )
+
+    # Топтық турға тиесілі бағаналар. Ескі базада жоқ болса,
+    # мәліметтің бәрі message ішінде қалады — өтінім жоғалмайды.
+
+    if hasattr(booking_row, "mode"):
+        booking_row.mode = "group"
+
+    if hasattr(booking_row, "departure_id"):
+        booking_row.departure_id = departure.id
+
+    if hasattr(booking_row, "seats"):
+        booking_row.seats = seats
+
+    if hasattr(booking_row, "total_price"):
+        booking_row.total_price = summary["total"]
+
+    # Топтық турда пакет жоқ, бірақ бағана NULL қалмауы үшін
+    if hasattr(booking_row, "package"):
+        booking_row.package = DEFAULT_PACKAGE
+
+    if hasattr(booking_row, "groups"):
+        booking_row.groups = 0
+
+    if hasattr(booking_row, "services"):
+        booking_row.services = ""
+
+    booking_row.message = (message + "\n\n" + "\n".join(details)).strip()
+
+    if hasattr(booking_row, "code"):
+        booking_row.code = generate_booking_code()
+
+    db.session.add(booking_row)
+    db.session.commit()
+
+    # --- TELEGRAM ---------------------------------------------
+
+    if telegram_notify is not None:
+        try:
+            text, buttons = telegram_notify.booking_message(
+                booking_row,
+                tour_title=tour_title,
+                package_name="В группе",
+                total=money(summary["total"]),
+                details=details[1:],
+            )
+            telegram_notify.notify(text, buttons, topic="booking")
+        except Exception:
+            current_app.logger.exception("Telegram хабарламасын құру сәтсіз")
+
+    # Топ жиналды / орын толды деген бөлек хабар
+    departure_milestone(departure, seats, tour_title, label)
+
+    return redirect(
+        url_for("site.booking_status", code=booking_code(booking_row), new=1)
+    )
+
+
+def departure_milestone(departure, seats, tour_title, label):
+    """
+    Шығу маңызды шекараны аттағанда Telegram-ға хабарлайды.
+
+    Екі сәт маңызды:
+      • ең аз сан жиналды — тур ШЫҒАТЫНЫ АНЫҚ болды, клиенттерге
+        растау жіберуге болады
+      • орын толды — жарнаманы тоқтатып, келесі күнге бағыттау керек
+
+    Хабар жетпей қалса да брондау бұзылмайды: бәрі try ішінде.
+    """
+
+    if telegram_notify is None or departure is None:
+        return
+
+    try:
+        keyin = departure_taken(departure)
+        deyin = keyin - int(seats or 0)
+
+        az = int(getattr(departure, "seats_min", 0) or 0)
+        bari = int(getattr(departure, "seats_total", 0) or 0)
+
+        text = None
+
+        if bari > 0 and keyin >= bari and deyin < bari:
+            text = (
+                "🔴 ОРЫН ҚАЛМАДЫ\n\n"
+                "{}\n{}\n\n"
+                "{} орынның бәрі сатылды. Жарнамада келесі күнді көрсетіңіз."
+            ).format(tour_title, label, bari)
+
+        elif az > 1 and keyin >= az and deyin < az:
+            text = (
+                "🟢 ТОП ЖИНАЛДЫ\n\n"
+                "{}\n{}\n\n"
+                "{} адам жазылды — тур шығады. Клиенттерге растау жіберіңіз.\n"
+                "Қалған орын: {}"
+            ).format(tour_title, label, keyin, max(0, bari - keyin))
+
+        if text is None:
+            return
+
+        try:
+            telegram_notify.notify(text, [], topic="booking")
+        except TypeError:
+            telegram_notify.notify(text)
+
+    except Exception:
+        current_app.logger.exception("Шығу туралы хабар жіберілмеді")
+
+
 @site_bp.route("/booking", methods=["GET", "POST"])
 def booking():
 
@@ -4817,6 +6672,17 @@ def booking():
         except (TypeError, ValueError):
             selected_route = 0
 
+        # ?mode=group — тур бетіндегі «Топпен» батырмасынан келеді
+        selected_mode = (request.args.get("mode") or "").strip().lower()
+
+        if selected_mode != "group":
+            selected_mode = "private"
+
+        try:
+            selected_departure = int(request.args.get("departure") or 0)
+        except (TypeError, ValueError):
+            selected_departure = 0
+
         return render_template(
             "booking.html",
             tours=tours,
@@ -4827,6 +6693,9 @@ def booking():
             route_choices=route_choices(tours),
             tours_data=booking_tours_data(tours, language),
             form_data=None,
+            selected_mode=selected_mode,
+            selected_departure=selected_departure,
+            **booking_extra(tours, language)
         )
 
     # -----------------------------------------------------
@@ -4840,6 +6709,18 @@ def booking():
         return redirect(url_for("site.booking"))
 
     form = request.form
+
+    # -----------------------------------------------------
+    # РЕЖИМ: жеке тур ма, топтық па
+    # -----------------------------------------------------
+    # Топтық брондау мүлде басқа логика (баға адам басына, күн
+    # бекітілген), сондықтан бөлек функцияға жібереміз. Жеке турдың
+    # жолы бұрынғыдай қалады.
+
+    mode = (form.get("mode") or "private").strip().lower()
+
+    if mode == "group" and Departure is not None:
+        return booking_group_post(form, tours, language, tr)
 
     name = (form.get("name") or "").strip()
     email = (form.get("email") or "").strip()
@@ -4875,6 +6756,12 @@ def booking():
 
     if selected_tour is None:
         errors.append(tr.msg_tour)
+
+    # Тек топпен сатылатын турды жеке брондауға болмайды.
+    # Бетте ол көрінбейді, бірақ форманы қолмен жіберуге болады.
+    elif tour_group_only(selected_tour):
+        errors.append(tr.msg_group_only)
+        selected_tour = None
 
     # --- БАҒЫТ (тек бір күндік турда) --------------------------
 
@@ -4988,6 +6875,9 @@ def booking():
             route_choices=route_choices(tours),
             tours_data=booking_tours_data(tours, language),
             form_data=form,
+            selected_mode="private",
+            selected_departure=0,
+            **booking_extra(tours, language)
         )
 
     # -----------------------------------------------------
@@ -5066,6 +6956,10 @@ def booking():
 
     booking_row.message = (message + "\n\n" + "\n".join(details)).strip()
 
+    # Өтінімнің нөмірі — клиент осымен брондауын тауып, бас тарта алады
+    if hasattr(booking_row, "code"):
+        booking_row.code = generate_booking_code()
+
     db.session.add(booking_row)
     db.session.commit()
 
@@ -5084,14 +6978,664 @@ def booking():
                 total=money(total),
                 details=details[1:],          # бірінші жол — баға, ол бөлек тұр
             )
-            telegram_notify.notify(text, buttons)
+            telegram_notify.notify(text, buttons, topic="booking")
         except Exception:
             current_app.logger.exception("Telegram хабарламасын құру сәтсіз")
 
-    flash(tr.msg_ok, "success")
+    # Рақмет бетіне — клиент сонда өз нөмірін көреді
+    return redirect(
+        url_for("site.booking_status", code=booking_code(booking_row), new=1)
+    )
 
-    return redirect(url_for("site.booking"))
 
+# =========================================================
+# БРОНДАУДЫ ТЕКСЕРУ ЖӘНЕ БАС ТАРТУ
+# =========================================================
+
+@site_bp.route("/booking/status", methods=["GET", "POST"])
+def booking_lookup():
+    """Нөмірді енгізу беті."""
+
+    language = session.get("language", DEFAULT_LANGUAGE)
+
+    if language not in LANGUAGE_CODES:
+        language = DEFAULT_LANGUAGE
+
+    tr = Tr(language)
+
+    if request.method == "POST":
+
+        value = (request.form.get("code") or "").strip()
+        found = find_booking_by_code(value)
+
+        if found:
+            return redirect(
+                url_for("site.booking_status", code=booking_code(found))
+            )
+
+        flash(tr.bs_not_found, "error")
+
+    return render_template(
+        "booking_status.html",
+        item=None,
+        is_new=False,
+    )
+
+
+# =========================================================
+# ТУРҒА ДАЙЫНДЫҚ
+# =========================================================
+
+def days_word(count, language):
+    """
+    Орысша «1 день / 2 дня / 5 дней». Басқа тілдерде бір түрі жетеді.
+    """
+    words = Tr(language)
+
+    number = abs(int(count or 0))
+
+    if language == "ru":
+        if number % 10 == 1 and number % 100 != 11:
+            return words.cd_word_1
+        if number % 10 in (2, 3, 4) and number % 100 not in (12, 13, 14):
+            return words.cd_word_2
+        return words.cd_word_5
+
+    if number == 1:
+        return words.cd_word_1
+
+    return words.cd_word_2
+
+
+def prep_list(booking, language):
+    """
+    Турға дайындық тізімі.
+
+    Баптауларда өз тізімі жазылған болса — сол көрсетіледі.
+    Әйтпесе әр тілдегі дайын тізім алынады, ал тур бір күннен
+    ұзақ болса, оған түнеуге қатысты қосымша жолдар қосылады.
+    """
+    custom = (settings().get("prep_notes", "") or "").strip()
+
+    if custom:
+        return [line.strip() for line in custom.splitlines() if line.strip()]
+
+    words = Tr(language)
+
+    items = [
+        line.strip()
+        for line in str(words.prep_items or "").splitlines()
+        if line.strip()
+    ]
+
+    # Турдың ұзақтығын атауы бойынша табамыз
+    days = 0
+
+    title = (getattr(booking, "tour", "") or "").strip()
+
+    if title:
+        found = Tour.query.filter_by(title=title).first()
+
+        if found is not None:
+            days = duration_days(found.duration)
+
+    if days > 1:
+        items += [
+            line.strip()
+            for line in str(words.prep_items_long or "").splitlines()
+            if line.strip()
+        ]
+
+    return items
+
+
+@site_bp.get("/booking/<code>")
+def booking_status(code):
+    """Брондаудың беті: нөмірі, мәліметі және бас тарту түймесі."""
+
+    item = find_booking_by_code(code)
+
+    if item is None:
+        language = session.get("language", DEFAULT_LANGUAGE)
+
+        if language not in LANGUAGE_CODES:
+            language = DEFAULT_LANGUAGE
+
+        flash(Tr(language).bs_not_found, "error")
+
+        return redirect(url_for("site.booking_lookup"))
+
+    language = session.get("language", DEFAULT_LANGUAGE)
+
+    if language not in LANGUAGE_CODES:
+        language = DEFAULT_LANGUAGE
+
+    is_cancelled = (item.status or "") == "Отменена"
+
+    # Турға қанша күн қалды
+    days_left = None
+
+    if item.tour_date and not is_cancelled:
+        days_left = (item.tour_date - date.today()).days
+
+    return render_template(
+        "booking_status.html",
+        item=item,
+        code=booking_code(item),
+        is_new=request.args.get("new") == "1",
+        status_key=CLIENT_STATUS_KEYS.get(item.status or "Новая", "bs_new"),
+        is_cancelled=is_cancelled,
+        days_left=days_left,
+        days_word=days_word(days_left or 0, language),
+        prep=prep_list(item, language) if not is_cancelled else [],
+    )
+
+
+@site_bp.post("/booking/<code>/cancel")
+def booking_cancel(code):
+    """Клиент брондаудан өзі бас тартады."""
+
+    item = find_booking_by_code(code)
+
+    if item is None:
+        return redirect(url_for("site.booking_lookup"))
+
+    if (item.status or "") != "Отменена":
+
+        item.status = "Отменена"
+
+        reason = (request.form.get("reason") or "").strip()[:300]
+
+        if hasattr(item, "cancelled_at"):
+            item.cancelled_at = datetime.utcnow()
+
+        if hasattr(item, "cancelled_by"):
+            item.cancelled_by = "client"
+
+        if hasattr(item, "cancel_reason"):
+            item.cancel_reason = reason
+
+        db.session.commit()
+
+        # Бізге Telegram-ға хабар
+        if telegram_notify is not None:
+            try:
+                text, buttons = telegram_notify.cancel_message(
+                    item,
+                    reason=reason,
+                    admin_url=url_for("admin.bookings", _external=True),
+                )
+                telegram_notify.notify(text, buttons, topic="booking")
+            except Exception:
+                current_app.logger.exception("Telegram: бас тарту хабары сәтсіз")
+
+    return redirect(
+        url_for("site.booking_status", code=booking_code(item))
+    )
+
+
+# =========================================================
+# САЙТТАҒЫ ЧАТ
+# =========================================================
+# WhatsApp-ы жоқ клиент те жаза алуы керек. Тіркелудің қажеті жоқ:
+# әр келушіге браузерінде сақталатын құпия код беріледі.
+#
+# Жаңа хабар келгенде Telegram-ға хабарлама жүреді — менеджер
+# админканы ашып отырмаса да біледі.
+
+CHAT_MESSAGE_LIMIT = 2000        # бір хабардың ең көп таңбасы
+
+# ---------------------------------------------------------
+# АВТОМАТТЫ СҰРАҚТАР
+# ---------------------------------------------------------
+# Клиент чатты ашқанда бот өзі сұрайды: қандай тур, қашан,
+# неше адам, байланысы. Жауаптар жиналып, менеджерге дайын
+# қорытынды болып көрінеді.
+#
+# Сұрақтың мәтіні аудармаларда (cq_*) тұр, сондықтан клиент
+# өз тілінде көреді.
+
+CHAT_FLOW = [
+    {
+        "key": "name",
+        "label": "Имя",
+        "q": "cq_name",
+        "options": [],
+    },
+    {
+        "key": "tour",
+        "label": "Тур",
+        "q": "cq_tour",
+        "options": ["cq_tour_1", "cq_tour_2", "cq_tour_3", "cq_unsure"],
+    },
+    {
+        "key": "date",
+        "label": "Когда",
+        "q": "cq_date",
+        "options": ["cq_date_1", "cq_date_2", "cq_date_3", "cq_unsure"],
+    },
+    {
+        "key": "guests",
+        "label": "人 / человек",
+        "q": "cq_guests",
+        "options": ["cq_guests_1", "cq_guests_2", "cq_guests_3", "cq_guests_4"],
+    },
+    {
+        "key": "contact",
+        "label": "Контакт",
+        "q": "cq_contact",
+        "options": ["cq_later"],
+    },
+]
+
+# Менеджерге орысша көрінеді
+CHAT_FLOW_LABELS = {
+    "name": "Имя",
+    "tour": "Тур",
+    "date": "Когда",
+    "guests": "Человек",
+    "contact": "Контакт",
+}
+CHAT_FLOOD_SECONDS = 2           # хабарлар арасындағы ең аз уақыт
+CHAT_MAX_PER_HOUR = 60           # бір әңгімеден сағатына
+
+
+def _db_rollback():
+    """
+    Postgres-те сәтсіз сұрау бүкіл транзакцияны бұзады: одан кейінгі
+    әрбір сұрау "current transaction is aborted" деп құлайды.
+    Сондықтан қатені ұстаған әр жерде транзакцияны тазалаймыз.
+    """
+    try:
+        db.session.rollback()
+    except Exception:
+        pass
+
+
+def _chat_ready():
+    return ChatThread is not None and ChatMessage is not None
+
+
+def _chat_token():
+    """Жаңа құпия код."""
+    import secrets
+    return secrets.token_urlsafe(24)[:32]
+
+
+def _chat_find(token):
+    clean = re.sub(r"[^A-Za-z0-9_\-]", "", str(token or ""))[:40]
+
+    if not clean or not _chat_ready():
+        return None
+
+    return ChatThread.query.filter_by(token=clean).first()
+
+
+def chat_question(index, language):
+    """Нөмірі бойынша сұрақты клиенттің тілінде құрайды."""
+
+    if index is None or index < 0 or index >= len(CHAT_FLOW):
+        return None
+
+    step = CHAT_FLOW[index]
+    words = Tr(language)
+
+    return {
+        "step": index,
+        "key": step["key"],
+        "text": words[step["q"]],
+        "options": [words[code] for code in step.get("options", [])],
+    }
+
+
+def chat_answers(thread):
+    """Жиналған жауаптар: {"tour": "1 күндік", ...}"""
+    import json
+
+    try:
+        data = json.loads(thread.answers or "{}")
+    except (ValueError, TypeError):
+        return {}
+
+    return data if isinstance(data, dict) else {}
+
+
+def chat_answer_rows(thread):
+    """Админкаға: ретімен, орысша атауымен."""
+    data = chat_answers(thread)
+
+    rows = []
+
+    for step in CHAT_FLOW:
+        value = data.get(step["key"])
+
+        if value:
+            rows.append({
+                "label": CHAT_FLOW_LABELS.get(step["key"], step["key"]),
+                "value": value,
+            })
+
+    return rows
+
+
+def chat_save_answer(thread, text):
+    """
+    Клиенттің жауабын жазып, келесі сұраққа көшеді.
+    Сұрақтар бітсе — None қайтарады.
+    """
+    import json
+
+    index = int(thread.step or 0)
+
+    if index >= len(CHAT_FLOW):
+        thread.bot_done = True
+        return None
+
+    step = CHAT_FLOW[index]
+
+    data = chat_answers(thread)
+    data[step["key"]] = str(text or "")[:200]
+
+    thread.answers = json.dumps(data, ensure_ascii=False)
+
+    # Аты жеке бағанада да тұрсын — тізімде сол көрінеді
+    if step["key"] == "name":
+        clean = str(text or "").strip()[:120]
+
+        if clean:
+            thread.name = clean
+
+    # Байланыс жеке бағанада да тұрсын — WhatsApp түймесі сол жерден
+    if step["key"] == "contact" and not (thread.contact or "").strip():
+        clean = str(text or "").strip()[:160]
+
+        # "Кейін айтамын" дегенді байланыс деп жазбаймыз
+        if any(ch.isdigit() for ch in clean) or "@" in clean:
+            thread.contact = clean
+
+    thread.step = index + 1
+
+    if thread.step >= len(CHAT_FLOW):
+        thread.bot_done = True
+        return None
+
+    return chat_question(thread.step, thread.language or DEFAULT_LANGUAGE)
+
+
+def chat_options(thread):
+    """Қазіргі қадамның дайын жауаптары (түймелер)."""
+
+    if thread is None or thread.bot_done:
+        return []
+
+    question = chat_question(
+        int(thread.step or 0),
+        thread.language or DEFAULT_LANGUAGE,
+    )
+
+    return question["options"] if question else []
+
+
+def _chat_tell_manager(thread, text, summary=False):
+    """Telegram-ға хабарлау. Сұрақтар бітсе — жиналғанның бәрімен."""
+
+    if telegram_notify is None:
+        return
+
+    body = text
+
+    if summary:
+        rows = chat_answer_rows(thread)
+
+        if rows:
+            body = "\n".join(
+                "{}: {}".format(row["label"], row["value"]) for row in rows
+            )
+
+    try:
+        message, buttons = telegram_notify.chat_message(
+            thread,
+            body,
+            admin_url=url_for("admin.chat", id=thread.id, _external=True),
+        )
+        telegram_notify.notify(message, buttons, topic="chat")
+    except Exception:
+        current_app.logger.exception("Telegram: чат хабары сәтсіз")
+
+
+def chat_bot_say(thread, text):
+    """Боттың хабарын сақтайды."""
+
+    message = ChatMessage(
+        thread_id=thread.id,
+        sender="bot",
+        text=text,
+        created_at=datetime.utcnow(),
+    )
+
+    db.session.add(message)
+    db.session.flush()
+
+    return message
+
+
+def _chat_json(message):
+    # Уақыт UTC-пен беріледі, браузер оны өз белдеуіне айналдырады —
+    # әйтпесе клиент 5 сағат бұрынғы уақытты көреді.
+    stamp = message.created_at
+
+    return {
+        "id": message.id,
+        "sender": message.sender or "client",
+        "text": message.text or "",
+        "iso": stamp.strftime("%Y-%m-%dT%H:%M:%SZ") if stamp else "",
+        "time": stamp.strftime("%H:%M") if stamp else "",
+        "date": stamp.strftime("%d.%m.%Y") if stamp else "",
+    }
+
+
+@site_bp.post("/chat/start")
+def chat_start():
+    """Бірінші хабар: әңгіме ашылады."""
+
+    if not _chat_ready():
+        return jsonify({"ok": False, "error": "off"}), 503
+
+    text = (request.form.get("text") or "").strip()[:CHAT_MESSAGE_LIMIT]
+
+    if not text:
+        return jsonify({"ok": False, "error": "empty"}), 400
+
+    # Боттарға арналған жасырын өріс
+    if request.form.get("website"):
+        return jsonify({"ok": True, "token": _chat_token(), "messages": []})
+
+    language = session.get("language", DEFAULT_LANGUAGE)
+
+    if language not in LANGUAGE_CODES:
+        language = DEFAULT_LANGUAGE
+
+    token = (request.form.get("token") or "").strip()
+    thread = _chat_find(token)
+
+    if thread is None:
+        thread = ChatThread(
+            token=_chat_token(),
+            name=(request.form.get("name") or "").strip()[:120],
+            contact=(request.form.get("contact") or "").strip()[:160],
+            language=language,
+            page=(request.form.get("page") or "").strip()[:300],
+        )
+        db.session.add(thread)
+        db.session.flush()
+    else:
+        # Аты кейін жазылса — жаңартамыз
+        name = (request.form.get("name") or "").strip()[:120]
+        contact = (request.form.get("contact") or "").strip()[:160]
+
+        if name:
+            thread.name = name
+        if contact:
+            thread.contact = contact
+
+    now = datetime.utcnow()
+
+    # Тым жиі жазудан қорғау
+    last = (
+        ChatMessage.query
+        .filter_by(thread_id=thread.id, sender="client")
+        .order_by(ChatMessage.id.desc())
+        .first()
+    )
+
+    if last and last.created_at:
+        if (now - last.created_at).total_seconds() < CHAT_FLOOD_SECONDS:
+            return jsonify({"ok": False, "error": "slow"}), 429
+
+    hour_ago = now - timedelta(hours=1)
+
+    recent = (
+        ChatMessage.query
+        .filter(
+            ChatMessage.thread_id == thread.id,
+            ChatMessage.sender == "client",
+            ChatMessage.created_at >= hour_ago,
+        )
+        .count()
+    )
+
+    if recent >= CHAT_MAX_PER_HOUR:
+        return jsonify({"ok": False, "error": "limit"}), 429
+
+    message = ChatMessage(
+        thread_id=thread.id,
+        sender="client",
+        text=text,
+        created_at=now,
+    )
+
+    db.session.add(message)
+    db.session.flush()
+
+    thread.last_at = now
+    thread.closed = False
+
+    replies = [message]
+
+    words = Tr(thread.language or language)
+
+    # -------------------------------------------------
+    # АВТОМАТТЫ КӨМЕКШІ
+    # -------------------------------------------------
+    # Сұрақтар біткенше бот жауап береді. Менеджер араласқан
+    # болса (bot_done), бот үндемейді.
+
+    if not thread.bot_done:
+
+        was_name = int(thread.step or 0) == 0
+
+        question = chat_save_answer(thread, text)
+
+        if question is not None:
+            greeting = ""
+
+            # Атын айтқан бойда амандасамыз
+            if was_name and (thread.name or "").strip():
+                greeting = "{}, {}! ".format(
+                    words.cq_nice, thread.name.strip()
+                ).replace("  ", " ")
+
+            replies.append(
+                chat_bot_say(thread, greeting + question["text"])
+            )
+        else:
+            # Сұрақтар бітті — енді менеджерге
+            replies.append(chat_bot_say(thread, words.cq_done))
+
+            thread.unread = (thread.unread or 0) + 1
+
+            _chat_tell_manager(thread, text, summary=True)
+    else:
+        thread.unread = (thread.unread or 0) + 1
+        _chat_tell_manager(thread, text)
+
+    db.session.commit()
+
+    return jsonify({
+        "ok": True,
+        "token": thread.token,
+        "messages": [_chat_json(row) for row in replies],
+        "options": chat_options(thread),
+    })
+
+
+@site_bp.get("/chat/poll")
+def chat_poll():
+    """Жаңа жауаптарды тексеру."""
+
+    if not _chat_ready():
+        return jsonify({"ok": False, "messages": []})
+
+    thread = _chat_find(request.args.get("token"))
+
+    if thread is None:
+        return jsonify({"ok": True, "messages": [], "unread": 0})
+
+    try:
+        after = int(request.args.get("after") or 0)
+    except (TypeError, ValueError):
+        after = 0
+
+    rows = (
+        ChatMessage.query
+        .filter(ChatMessage.thread_id == thread.id, ChatMessage.id > after)
+        .order_by(ChatMessage.id)
+        .limit(80)
+        .all()
+    )
+
+    # Терезе ашық тұрса, жауаптарды оқылды деп белгілейміз
+    if request.args.get("open") == "1" and (thread.unread_client or 0):
+        thread.unread_client = 0
+        db.session.commit()
+
+    return jsonify({
+        "ok": True,
+        "messages": [_chat_json(row) for row in rows],
+        "options": chat_options(thread),
+        "unread": thread.unread_client or 0,
+    })
+
+
+@site_bp.get("/chat/history")
+def chat_history():
+    """Бетті қайта ашқанда — бұрынғы хабарлар."""
+
+    if not _chat_ready():
+        return jsonify({"ok": False, "messages": []})
+
+    thread = _chat_find(request.args.get("token"))
+
+    if thread is None:
+        return jsonify({"ok": True, "messages": [], "unread": 0})
+
+    rows = (
+        ChatMessage.query
+        .filter_by(thread_id=thread.id)
+        .order_by(ChatMessage.id.desc())
+        .limit(50)
+        .all()
+    )
+
+    rows.reverse()
+
+    return jsonify({
+        "ok": True,
+        "name": thread.name or "",
+        "messages": [_chat_json(row) for row in rows],
+        "options": chat_options(thread),
+        "unread": thread.unread_client or 0,
+    })
 
 # =========================================================
 # ADMIN LOGIN
@@ -5227,8 +7771,10 @@ def logout():
 ADMIN_MENU = [
     ("admin.dashboard", "Главная",  "grid"),
     ("admin.bookings",  "Заявки",  "inbox"),
+    ("admin.chat",      "Чат",     "chat"),
     ("admin.tours_page", "Туры", "map"),
     ("admin.routes_page", "Маршруты", "route"),
+    ("admin.departures_page", "Групповые выезды", "route"),
     ("admin.gallery_page", "Галерея", "image"),
     ("admin.reviews",   "Отзывы",   "star"),
     ("admin.settings_page", "Настройки", "gear"),
@@ -5248,7 +7794,15 @@ def inject_admin_menu():
                 "icon": icon,
             })
 
-    return {"admin_menu": items}
+    # Бұл процессор сайт беттеріне де тиеді. Әр бетте базаға
+    # бармас үшін есепті тек админкада ғана санаймыз.
+    if not str(request.endpoint or "").startswith("admin."):
+        return {"admin_menu": items, "chat_unread": 0}
+
+    return {
+        "admin_menu": items,
+        "chat_unread": chat_unread_total(),
+    }
 
 
 def money_kzt(value):
@@ -5345,11 +7899,22 @@ def bookings():
     status = (request.args.get("status") or "").strip()
     query = (request.args.get("q") or "").strip()
 
-    all_items = (
+    every = (
         Booking.query
         .order_by(Booking.created_at.desc())
         .all()
     )
+
+    # Аралық сүзгісі: үстіңгі қаржы блогына да, тізімге де әсер етеді.
+    # Әдепкісі — "бәрі", сонда бет бұрынғыдай толық көрінеді.
+    period, day_from, day_to = _finance_period(default="all")
+
+    finance_data = build_finance(every, period, day_from, day_to)
+
+    all_items = [
+        b for b in every
+        if _in_range(booking_fin_date(b), day_from, day_to)
+    ]
 
     items = list(all_items)
 
@@ -5386,20 +7951,259 @@ def bookings():
         for service in SERVICES
     }
 
+    menu_stats = dict(finance_data["stats"])
+    menu_stats["new"] = len([b for b in every if (b.status or "Новая") == "Новая"])
+
     return render_template(
         "admin/bookings.html",
         items=items,
+        # Топтық өтінімдердің шығуы: {өтінім id: {күні, сілтемесі}}
+        group_info=bookings_group_data(items),
+        seats_of=booking_seats,
         counts=counts,
         statuses=BOOKING_STATUSES,
         current_status=status,
         query=query,
         total_sum=total_sum,
         money=money_kzt,
+        code=booking_code,
         services_map=services_map,
         today=date.today(),
-        stats={"new": counts.get("Новая", 0)},
+        stats=menu_stats,
+        status_rows=finance_data["status_rows"],
+        previous=finance_data["previous"],
+        rate=finance_data["rate"],
+        rate_text=finance_data["rate_text"],
+        period=finance_data["period"],
+        period_label=finance_data["period_label"],
+        day_from=day_from,
+        day_to=day_to,
     )
 
+
+# =========================================================
+# ADMIN: ЧАТ
+# =========================================================
+
+def chat_unread_total():
+    """Мәзірдегі белгіше үшін: оқылмаған хабары бар әңгіме саны."""
+    if not _chat_ready():
+        return 0
+
+    try:
+        return ChatThread.query.filter(ChatThread.unread > 0).count()
+
+    except Exception:
+        # Кесте әлі жасалмаған болуы мүмкін
+        _db_rollback()
+        return 0
+
+
+@admin_bp.get("/chat")
+@admin_bp.get("/chat/<int:id>")
+@login_required
+def chat(id=None):
+
+    if not _chat_ready():
+        return render_template(
+            "admin/chat.html",
+            threads=[],
+            current=None,
+            messages=[],
+            unread_total=0,
+            stats={"new": 0, "chat": 0},
+            ready=False,
+        )
+
+    show_closed = request.args.get("closed") == "1"
+
+    query = ChatThread.query
+
+    if not show_closed:
+        query = query.filter(ChatThread.closed.is_(False))
+
+    threads = query.order_by(ChatThread.last_at.desc()).limit(80).all()
+
+    # Тізімге соңғы хабардың қысқа мәтіні керек
+    cards = []
+
+    for item in threads:
+        last = (
+            ChatMessage.query
+            .filter_by(thread_id=item.id)
+            .order_by(ChatMessage.id.desc())
+            .first()
+        )
+
+        cards.append({
+            "t": item,
+            "preview": (last.text or "")[:70] if last else "",
+            "from_admin": bool(last and last.sender == "admin"),
+        })
+
+    current = None
+    messages = []
+    answers = []
+
+    if id is not None:
+        current = db.session.get(ChatThread, id)
+
+    if current is None and cards:
+        current = cards[0]["t"]
+
+    if current is not None:
+        messages = (
+            ChatMessage.query
+            .filter_by(thread_id=current.id)
+            .order_by(ChatMessage.id)
+            .all()
+        )
+
+        # Ашқан бойда оқылды деп белгілейміз
+        if current.unread:
+            current.unread = 0
+            db.session.commit()
+
+        answers = chat_answer_rows(current)
+
+    return render_template(
+        "admin/chat.html",
+        threads=cards,
+        current=current,
+        messages=messages,
+        answers=answers,
+        show_closed=show_closed,
+        unread_total=chat_unread_total(),
+        stats={
+            "new": Booking.query.filter_by(status="Новая").count(),
+            "chat": chat_unread_total(),
+        },
+        ready=True,
+    )
+
+
+@admin_bp.post("/chat/<int:id>/send")
+@login_required
+def chat_reply(id):
+    """Менеджердің жауабы."""
+
+    if not _chat_ready():
+        return redirect(url_for("admin.chat"))
+
+    thread = db.get_or_404(ChatThread, id)
+
+    text = (request.form.get("text") or "").strip()[:CHAT_MESSAGE_LIMIT]
+
+    message = None
+
+    if text:
+        now = datetime.utcnow()
+
+        message = ChatMessage(
+            thread_id=thread.id,
+            sender="admin",
+            text=text,
+            created_at=now,
+        )
+
+        db.session.add(message)
+
+        thread.last_at = now
+        thread.unread = 0
+        thread.unread_client = (thread.unread_client or 0) + 1
+        thread.closed = False
+
+        # Менеджер араласты — бот енді сұрақ қоймайды
+        thread.bot_done = True
+
+        db.session.commit()
+
+    # Бет JavaScript арқылы жіберсе — жауапты JSON-мен қайтарамыз.
+    # Сонда бет қайта жүктелмейді: хабар орнында шығады, курсор қалады.
+    if request.headers.get("X-Requested-With") == "fetch":
+        return jsonify({
+            "ok": True,
+            "message": _chat_json(message) if message is not None else None,
+        })
+
+    return redirect(url_for("admin.chat", id=thread.id))
+
+
+@admin_bp.get("/chat/<int:id>/messages")
+@login_required
+def chat_messages(id):
+    """Админка беті жаңа хабарды өзі тексереді (JSON)."""
+
+    if not _chat_ready():
+        return jsonify({"ok": False, "messages": []})
+
+    thread = db.session.get(ChatThread, id)
+
+    if thread is None:
+        return jsonify({"ok": False, "messages": []})
+
+    try:
+        after = int(request.args.get("after") or 0)
+    except (TypeError, ValueError):
+        after = 0
+
+    rows = (
+        ChatMessage.query
+        .filter(ChatMessage.thread_id == thread.id, ChatMessage.id > after)
+        .order_by(ChatMessage.id)
+        .limit(80)
+        .all()
+    )
+
+    if rows and thread.unread:
+        thread.unread = 0
+        db.session.commit()
+
+    return jsonify({
+        "ok": True,
+        "messages": [_chat_json(row) for row in rows],
+        "unread_total": chat_unread_total(),
+    })
+
+
+@admin_bp.post("/chat/<int:id>/close")
+@login_required
+def chat_close(id):
+    """Әңгімені мұрағатқа жіберу."""
+
+    if not _chat_ready():
+        return redirect(url_for("admin.chat"))
+
+    thread = db.get_or_404(ChatThread, id)
+
+    thread.closed = not bool(thread.closed)
+    thread.unread = 0
+
+    db.session.commit()
+
+    flash(
+        "Диалог закрыт." if thread.closed else "Диалог снова активен.",
+        "success",
+    )
+
+    return redirect(url_for("admin.chat"))
+
+
+@admin_bp.post("/chat/<int:id>/delete")
+@login_required
+def chat_delete(id):
+
+    if not _chat_ready():
+        return redirect(url_for("admin.chat"))
+
+    thread = db.get_or_404(ChatThread, id)
+
+    db.session.delete(thread)
+    db.session.commit()
+
+    flash("Диалог удалён.", "success")
+
+    return redirect(url_for("admin.chat"))
 
 @admin_bp.post("/bookings/<int:id>/status")
 @login_required
@@ -5449,12 +8253,17 @@ def delete_booking(id):
 # Файлды static/<folder>/ ішіне сақтайды да, жолын қайтарады.
 # Мысалы: "routes/day2-01.jpg"
 
-UPLOAD_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+# .heic / .heif — iPhone-ның әдепкі форматы. Онсыз телефоннан
+# сурет жүктеу мүлдем мүмкін емес: "тип файла не поддерживается"
+# деп қайтарып тастайды.
+UPLOAD_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif"}
 
 # Видео файлдары — тек баптаулар бетінде
 VIDEO_EXTENSIONS = {".mp4", ".webm", ".mov"}
 
-MAX_UPLOAD_BYTES = 8 * 1024 * 1024        # 8 МБ
+# Жаңа телефондардың суреті 10–20 МБ болуы мүмкін.
+# (Браузерде алдын ала кішірейтеміз, бұл — қор жинақ.)
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024       # 20 МБ
 
 
 def _safe_name(name):
@@ -5492,6 +8301,28 @@ def _cloudinary():
         current_app.logger.warning("CLOUDINARY_URL пішімі қате")
         return None
 
+    # .env ішінде үлгі қалып қойған жағдай:
+    #   CLOUDINARY_URL=cloudinary://<your_api_key>:<your_api_secret>@<cloud_name>
+    # Мұны бұлт бапталған деп санауға болмайды — әйтпесе әр жүктеу
+    # "Invalid api_key <your_api_key>" деген түсініксіз қатемен құлайды.
+    # Ондайда бұлтты өшірулі деп санап, файлды static/ ішіне сақтаймыз:
+    # сурет бәрібір жүктеледі, сайт жұмыс істей береді.
+    for part in (api_key, api_secret, cloud_name):
+        clean = part.strip()
+
+        if not clean or "<" in clean or ">" in clean:
+            current_app.logger.warning(
+                "CLOUDINARY_URL толтырылмаған: .env ішінде үлгі тұр"
+            )
+            return None
+
+    if api_key.strip().lower().startswith("your")           \
+            or cloud_name.strip().lower().startswith("your"):
+        current_app.logger.warning(
+            "CLOUDINARY_URL толтырылмаған: .env ішінде үлгі тұр"
+        )
+        return None
+
     cloudinary.config(
         cloud_name=cloud_name.strip(),
         api_key=api_key.strip(),
@@ -5524,9 +8355,9 @@ def _cloud_upload(file_storage, folder, is_video):
             unique_filename=True,
             overwrite=False,
         )
-    except Exception:
+    except Exception as error:
         current_app.logger.exception("Cloudinary-ге жүктеу сәтсіз")
-        flash("Не удалось загрузить файл в облако.", "error")
+        flash("Не удалось загрузить в облако: {}".format(str(error)[:300]), "error")
         return "", ""
 
     url = result.get("secure_url", "")
@@ -5964,9 +8795,12 @@ def gallery_to_cloud():
 
     cloud = _cloudinary()
     moved = 0
+    errors = []
+    found = 0
 
     for n in range(1, GALLERY_SLOTS + 1):
         for index, img in enumerate(slot_images(n), start=1):
+            found += 1
             path = os.path.join(_slot_folder(n), img["name"])
             try:
                 result = cloud.uploader.upload(
@@ -5976,8 +8810,9 @@ def gallery_to_cloud():
                     use_filename=True,
                     unique_filename=True,
                 )
-            except Exception:
+            except Exception as error:
                 current_app.logger.exception("Көшіру сәтсіз: %s", path)
+                errors.append("{}: {}".format(img["name"], error))
                 continue
 
             url = result.get("secure_url", "").replace("/upload/", "/upload/f_auto,q_auto/", 1)
@@ -5994,8 +8829,14 @@ def gallery_to_cloud():
 
     if moved:
         flash("Перенесено в облако: {} фото. Теперь галерея хранится там.".format(moved), "success")
-    else:
-        flash("Нечего переносить.", "error")
+
+    if errors:
+        # Бірінші қатені толық көрсетеміз — себебін бірден көру үшін
+        flash("Ошибка Cloudinary ({} из {}): {}".format(
+            len(errors), found, errors[0][:300]), "error")
+    elif not moved:
+        flash("Нечего переносить: в папках static/gallery/1, 2, 3 не найдено фото "
+              "(найдено: {}).".format(found), "error")
 
     return redirect(url_for("admin.gallery_page"))
 
@@ -6193,6 +9034,67 @@ def _int_money(value):
     """'295 000 ₸' → 295000; пусто → 0"""
     digits = re.sub(r"[^\d]", "", str(value or ""))
     return int(digits) if digits else 0
+
+
+def bookings_group_data(items):
+    """
+    Өтінімдердің топтық шығуы: {өтінім id: {шығу туралы}}.
+
+    Админканың өтінімдер бетіне керек: онда шығудың күні мен
+    сілтемесі көрсетіледі. Booking-те departure_id ғана тұр,
+    ал байланыс (relationship) жоқ — сондықтан қолмен жинаймыз.
+
+    Шығулар саны аз (жылына 54), сондықтан бәрін бір рет оқып,
+    Python жағында сәйкестендіреміз: IN(...) сұранысының қажеті жоқ.
+    """
+
+    if Departure is None:
+        return {}
+
+    kerek = set()
+
+    for row in items:
+        nomer = int(getattr(row, "departure_id", 0) or 0)
+        if nomer:
+            kerek.add(nomer)
+
+    if not kerek:
+        return {}
+
+    barlygy = {}
+
+    for dep in Departure.query.all():
+        if dep.id in kerek:
+            barlygy[dep.id] = dep
+
+    data = {}
+
+    for row in items:
+
+        dep = barlygy.get(int(getattr(row, "departure_id", 0) or 0))
+
+        if dep is None:
+            continue
+
+        tour = getattr(dep, "tour", None)
+
+        data[str(row.id)] = {
+            "id": dep.id,
+            # Әкімшіге арналған, сондықтан әрқашан орысша
+            "label": date_range_label(
+                dep.start_date, getattr(dep, "end_date", None), "ru"),
+            "days": getattr(dep, "days", 0) or 0,
+            "tour": (tour.title if tour is not None else "")
+                    or (dep.tour_code or ""),
+            "price": int(getattr(dep, "price_per_person", 0) or 0),
+        }
+
+    return data
+
+
+def booking_seats(row):
+    """Топтық өтінімдегі орын саны."""
+    return int(getattr(row, "seats", 0) or getattr(row, "guests", 0) or 1)
 
 
 def _tour_form_data():
@@ -6401,6 +9303,16 @@ SETTING_FIELDS = [
         ],
     },
     {
+        "group": "Памятка к туру",
+        "items": [
+            {"key": "prep_notes", "label": "Что взять с собой",
+             "hint": "По одному пункту на строку. Показывается клиенту на странице "
+                     "его брони. Если оставить пусто — покажется наш список, "
+                     "переведённый на все языки сайта",
+             "type": "textarea"},
+        ],
+    },
+    {
         "group": "Контакты",
         "items": [
             {"key": "whatsapp",  "label": "Номер WhatsApp",
@@ -6502,3 +9414,827 @@ def status(id):
     return redirect(
         url_for("admin.dashboard")
     )
+
+
+# =========================================================
+# ADMIN: ҚАРЖЫ (ФИНАНСЫ)
+# =========================================================
+#
+# Түсім Booking кестесінен өзі шығады (total_price), ал шығынды
+# қолмен енгізу керек. Таза пайда = расталған түсім − шығын.
+#
+# Қай күн бойынша санаймыз: тур күні (tour_date). Егер ол
+# көрсетілмесе — өтінім келген күн (created_at).
+# ---------------------------------------------------------
+
+EXPENSE_CATEGORIES = [
+    "Топливо",
+    "Транспорт и ремонт",
+    "Водитель и гид",
+    "Питание",
+    "Проживание",
+    "Снаряжение",
+    "Реклама",
+    "Налоги и сборы",
+    "Зарплата",
+    "Прочее",
+]
+
+# Түсім болып саналатын статус
+INCOME_STATUSES = ["Подтверждена"]
+
+# Әлі расталмаған — "күтілетін түсім"
+PENDING_STATUSES = ["Новая", "В работе"]
+
+RU_MONTHS = [
+    "январь", "февраль", "март", "апрель", "май", "июнь",
+    "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь",
+]
+
+RU_MONTHS_SHORT = [
+    "янв", "фев", "мар", "апр", "май", "июн",
+    "июл", "авг", "сен", "окт", "ноя", "дек",
+]
+
+
+def _money_int(value):
+    """'1 250 000 ₸' → 1250000"""
+    digits = re.sub(r"[^\d]", "", str(value or ""))
+    return int(digits) if digits else 0
+
+
+def _parse_day(value):
+    try:
+        return datetime.strptime((value or "").strip(), "%Y-%m-%d").date()
+    except (TypeError, ValueError):
+        return None
+
+
+def _month_end(day):
+    if day.month == 12:
+        return day.replace(day=31)
+    return day.replace(month=day.month + 1, day=1) - timedelta(days=1)
+
+
+def booking_fin_date(b):
+    """Өтінімнің қаржы күні."""
+    if getattr(b, "tour_date", None):
+        return b.tour_date
+
+    created = getattr(b, "created_at", None)
+    return created.date() if created else None
+
+
+def _finance_period(default="month"):
+    """Сүзгі: қай аралықты көрсетеміз."""
+    today = date.today()
+
+    period = (request.args.get("period") or default).strip()
+
+    day_from = _parse_day(request.args.get("from"))
+    day_to = _parse_day(request.args.get("to"))
+
+    if day_from or day_to:
+        period = "custom"
+        day_from = day_from or date(2000, 1, 1)
+        day_to = day_to or today
+
+    elif period == "prev":
+        first = today.replace(day=1)
+        day_to = first - timedelta(days=1)
+        day_from = day_to.replace(day=1)
+
+    elif period == "year":
+        day_from = date(today.year, 1, 1)
+        day_to = date(today.year, 12, 31)
+
+    elif period == "all":
+        day_from = None
+        day_to = None
+
+    elif period == "month":
+        day_from = today.replace(day=1)
+        day_to = _month_end(day_from)
+
+    else:
+        period = default
+
+        if period == "all":
+            day_from = None
+            day_to = None
+        else:
+            period = "month"
+            day_from = today.replace(day=1)
+            day_to = _month_end(day_from)
+
+    return period, day_from, day_to
+
+
+def _period_label(period, day_from, day_to):
+    today = date.today()
+
+    if period == "month":
+        return "{} {}".format(RU_MONTHS[today.month - 1].capitalize(), today.year)
+
+    if period == "prev":
+        return "{} {}".format(RU_MONTHS[day_from.month - 1].capitalize(), day_from.year)
+
+    if period == "year":
+        return "{} год".format(today.year)
+
+    if period == "all":
+        return "Всё время"
+
+    return "{} — {}".format(
+        day_from.strftime("%d.%m.%Y"),
+        day_to.strftime("%d.%m.%Y"),
+    )
+
+
+def _in_range(day, day_from, day_to):
+    if day is None:
+        return False
+    if day_from and day < day_from:
+        return False
+    if day_to and day > day_to:
+        return False
+    return True
+
+
+def _percent(part, whole):
+    try:
+        if not whole:
+            return 0
+        return int(round(float(part) * 100.0 / float(whole)))
+    except (TypeError, ValueError, ZeroDivisionError):
+        return 0
+
+
+def months_back(day, count):
+    """3 ай бұрынғы күн. Айда ондай күн болмаса — айдың соңы."""
+    month = day.month - count
+    year = day.year
+
+    while month <= 0:
+        month += 12
+        year -= 1
+
+    last_day = _month_end(date(year, month, 1)).day
+
+    return date(year, month, min(day.day, last_day))
+
+
+def build_finance(bookings, period, day_from, day_to):
+    """
+    Қаржы қорытындысын құрайды: үлкен сан, 3 ай / 1 жыл есебі,
+    статус статистикасы. Өтінімдер бетінің үстінде көрсетіледі.
+    """
+
+    today = date.today()
+
+    def in_period(start, end):
+        return [
+            b for b in bookings
+            if _in_range(booking_fin_date(b), start, end)
+        ]
+
+    def with_money(items):
+        """Бас тартылмаған, сомасы бар өтінімдер."""
+        return [
+            b for b in items
+            if (b.status or "Новая") != "Отменена"
+               and int(getattr(b, "total_price", 0) or 0) > 0
+        ]
+
+    def total_of(items):
+        return sum(int(getattr(b, "total_price", 0) or 0) for b in items)
+
+    everything = in_period(day_from, day_to)
+    items = with_money(everything)
+
+    total = total_of(items)
+
+    rate = usd_rate()
+
+    def usd(value):
+        if not rate:
+            return "0"
+        return "{:,.0f}".format(float(value) / rate).replace(",", " ")
+
+    # ---------- есеп: соңғы 3 ай және 1 жыл ----------
+    # Сүзгіге тәуелсіз: бүгіннен артқа қарай саналады.
+
+    quarter = with_money(in_period(months_back(today, 3), today))
+    year = with_money(in_period(months_back(today, 12), today))
+
+    quarter_total = total_of(quarter)
+    year_total = total_of(year)
+
+    # ---------- статус бойынша ----------
+
+    status_meta = [
+        ("Подтверждена", "Подтверждено", "ok"),
+        ("В работе",     "В работе",     "warn"),
+        ("Новая",        "Новые",        "accent"),
+        ("Отменена",     "Отменено",     "bad"),
+    ]
+
+    status_rows = []
+
+    for key, label, tone in status_meta:
+        rows = [b for b in everything if (b.status or "Новая") == key]
+        amount = total_of(rows)
+
+        status_rows.append({
+            "label": label,
+            "tone": tone,
+            "count": len(rows),
+            "percent": _percent(len(rows), len(everything)),
+            "amount": money_kzt(amount),
+            "amount_usd": usd(amount),
+        })
+
+    # ---------- өткен аймен салыстыру ----------
+
+    previous = None
+
+    if day_from and day_to and period in ("month", "prev"):
+        prev_end = day_from - timedelta(days=1)
+        prev_start = prev_end.replace(day=1)
+        prev_total = total_of(with_money(in_period(prev_start, prev_end)))
+
+        if prev_total:
+            change = int(round((total - prev_total) * 100.0 / prev_total))
+        else:
+            change = None
+
+        previous = {
+            "total": money_kzt(prev_total),
+            "label": "{} {}".format(
+                RU_MONTHS[prev_start.month - 1].capitalize(), prev_start.year
+            ),
+            "change": change,
+            "is_up": change is not None and change >= 0,
+        }
+
+    return {
+        "stats": {
+            "total": money_kzt(total),
+            "total_usd": usd(total),
+            "total_raw": total,
+            "count": len(items),
+
+            "quarter": money_kzt(quarter_total),
+            "quarter_usd": usd(quarter_total),
+            "quarter_count": len(quarter),
+
+            "year": money_kzt(year_total),
+            "year_usd": usd(year_total),
+            "year_count": len(year),
+
+            "all_count": len(everything),
+        },
+        "status_rows": status_rows,
+        "previous": previous,
+        "rate": rate,
+        "rate_text": money_kzt(rate),
+        "period": period,
+        "period_label": _period_label(period, day_from, day_to),
+    }
+
+
+@admin_bp.get("/finance")
+@login_required
+def finance():
+    """Қаржы енді «Заявки» бетінің үстінде тұр."""
+    return redirect(
+        url_for("admin.bookings", **request.args.to_dict())
+    )
+
+
+# ---------------------------------------------------------
+# ШЫҒЫН ҚОСУ / ӨЗГЕРТУ / ЖОЮ
+# ---------------------------------------------------------
+
+def _read_expense_form(item):
+    item.date = _parse_day(request.form.get("date")) or date.today()
+    item.category = (request.form.get("category") or "Прочее").strip() or "Прочее"
+    item.title = (request.form.get("title") or "").strip()
+    item.amount = _money_int(request.form.get("amount"))
+    item.note = (request.form.get("note") or "").strip()
+
+    tour_id = (request.form.get("tour_id") or "").strip()
+    item.tour_id = int(tour_id) if tour_id.isdigit() else None
+
+    booking_id = (request.form.get("booking_id") or "").strip()
+    item.booking_id = int(booking_id) if booking_id.isdigit() else None
+
+
+@admin_bp.post("/finance/expenses")
+@login_required
+def new_expense():
+
+    if Expense is None:
+        flash("Таблица расходов не создана. Запустите: python migrate.py", "error")
+        return redirect(url_for("admin.finance"))
+
+    item = Expense()
+    _read_expense_form(item)
+
+    if not item.amount:
+        flash("Укажите сумму расхода.", "error")
+        return redirect(request.referrer or url_for("admin.finance"))
+
+    if not item.title:
+        item.title = item.category
+
+    db.session.add(item)
+    db.session.commit()
+
+    flash("Расход добавлен: {} ₸".format(money_kzt(item.amount)), "success")
+
+    return redirect(request.referrer or url_for("admin.finance"))
+
+
+@admin_bp.route("/finance/expenses/<int:id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_expense(id):
+
+    if Expense is None:
+        return redirect(url_for("admin.finance"))
+
+    item = db.get_or_404(Expense, id)
+
+    if request.method == "POST":
+        _read_expense_form(item)
+
+        if not item.title:
+            item.title = item.category
+
+        db.session.commit()
+
+        flash("Расход сохранён.", "success")
+
+        return redirect(url_for("admin.finance"))
+
+    return render_template(
+        "admin/expense_form.html",
+        item=item,
+        categories=EXPENSE_CATEGORIES,
+        tours=Tour.query.order_by(Tour.sort_order, Tour.id).all(),
+        bookings=Booking.query.order_by(Booking.created_at.desc()).limit(80).all(),
+        today=date.today(),
+    )
+
+
+@admin_bp.post("/finance/expenses/<int:id>/delete")
+@login_required
+def delete_expense(id):
+
+    if Expense is None:
+        return redirect(url_for("admin.finance"))
+
+    item = db.get_or_404(Expense, id)
+
+    db.session.delete(item)
+    db.session.commit()
+
+    flash("Расход удалён.", "success")
+
+    return redirect(request.referrer or url_for("admin.finance"))
+
+
+# ---------------------------------------------------------
+# ТӨЛЕМ СОМАСЫН ЖАҢАРТУ
+# ---------------------------------------------------------
+
+@admin_bp.post("/bookings/<int:id>/paid")
+@login_required
+def booking_paid(id):
+
+    item = db.get_or_404(Booking, id)
+
+    if not hasattr(item, "paid"):
+        flash("Поле «оплачено» не создано. Запустите: python migrate.py", "error")
+        return redirect(request.referrer or url_for("admin.finance"))
+
+    total = int(getattr(item, "total_price", 0) or 0)
+
+    action = (request.form.get("action") or "").strip()
+
+    if action == "full":
+        item.paid = total
+    elif action == "clear":
+        item.paid = 0
+    else:
+        item.paid = _money_int(request.form.get("paid"))
+
+    if total and item.paid > total:
+        item.paid = total
+
+    db.session.commit()
+
+    return redirect(request.referrer or url_for("admin.finance"))
+
+
+# =========================================================
+# ADMIN: ТОПТЫҚ ШЫҒУЛАР
+# =========================================================
+# Шығуларды қолмен басқару: күні, бағасы, орын саны.
+# 2027 жылдың кестесі скриптпен бір рет жазылады, ал мұнда
+# күнделікті жұмыс: шығуды жабу, бағаны түзету, жаңасын қосу.
+
+
+def _departure_form_data(form):
+    """Формадан келген мәндерді тазалап алады."""
+
+    def number(name, fallback=0):
+        try:
+            return int(form.get(name) or fallback)
+        except (TypeError, ValueError):
+            return fallback
+
+    def day(name):
+        value = (form.get(name) or "").strip()
+
+        if not value:
+            return None
+
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            return None
+
+    start = day("start_date")
+    days = number("days", 0)
+    end = day("end_date")
+
+    # Соңғы күн көрсетілмесе, өзіміз есептейміз: 3 күндік тур
+    # 14-те басталса, 16-да бітеді.
+    if start and not end and days > 0:
+        end = start + timedelta(days=days - 1)
+
+    tour_id = number("tour_id", 0) or None
+
+    tour_code = ""
+
+    if tour_id:
+        tour = db.session.get(Tour, tour_id)
+
+        if tour is not None:
+            tour_code = (getattr(tour, "code", "") or "").strip()
+
+            if not days:
+                days = duration_days(getattr(tour, "duration", "")) or 0
+
+    return {
+        "tour_id": tour_id,
+        "tour_code": tour_code,
+        "start_date": start,
+        "end_date": end,
+        "days": days,
+        "price_per_person": number("price_per_person", 0),
+        "seats_total": number("seats_total", GROUP_SEATS_TOTAL),
+        "seats_min": number("seats_min", GROUP_SEATS_MIN),
+        "closed": "closed" in form,
+        "active": "active" in form,
+        "note": (form.get("note") or "").strip()[:300],
+    }
+
+
+def _departure_rows(items):
+    """Әр шығуға есептелген мәндерді қосамыз — шаблонда оңай болсын."""
+
+    rows = []
+
+    for item in items:
+
+        taken = departure_taken(item)
+        total = int(getattr(item, "seats_total", 0) or 0)
+
+        rows.append({
+            "item": item,
+            "taken": taken,
+            "left": max(0, total - taken),
+            "state": departure_state(item),
+            "income": taken * int(getattr(item, "price_per_person", 0) or 0),
+        })
+
+    return rows
+
+
+@admin_bp.route("/departures")
+@login_required
+def departures_page():
+
+    if Departure is None:
+        abort(404)
+
+    tours = Tour.query.order_by(Tour.sort_order, Tour.id).all()
+
+    tour_id = (request.args.get("tour") or "").strip()
+    show = (request.args.get("show") or "next").strip()
+
+    query = Departure.query
+
+    if tour_id.isdigit():
+        query = query.filter(Departure.tour_id == int(tour_id))
+
+    # Әдепкіде тек алдағылар — өткен шығулар тізімді бітеп тастамасын
+    if show != "all":
+        query = query.filter(Departure.start_date >= date.today())
+
+    items = query.order_by(Departure.start_date).all()
+
+    rows = _departure_rows(items)
+
+    # Ай бойынша топтаймыз — 54 шығуды бір тізімде оқу қиын
+    months = []
+
+    for row in rows:
+
+        start = row["item"].start_date
+        key = (start.year, start.month) if start else (0, 0)
+
+        if not months or months[-1]["key"] != key:
+            months.append({
+                "key": key,
+                "title": "{} {}".format(
+                    month_title(key[1], "ru"), key[0]
+                ) if key[0] else "—",
+                "rows": [],
+            })
+
+        months[-1]["rows"].append(row)
+
+    # Әр айдың қорытындысы — жиналған күйде осылар көрінеді
+    for month in months:
+
+        month["count"] = len(month["rows"])
+        month["taken"] = sum(r["taken"] for r in month["rows"])
+        month["income"] = sum(r["income"] for r in month["rows"])
+
+        month["count_word"] = ru_plural(
+            month["count"], "выезд", "выезда", "выездов")
+
+        month["taken_word"] = ru_plural(
+            month["taken"], "человек", "человека", "человек")
+
+        # Назар аударатын шығу бар ма: жабық, толған немесе өткен
+        month["flag"] = any(
+            r["state"] in ("closed", "full") for r in month["rows"])
+
+        month["open"] = False
+
+    # Ең жақын ай ашық тұрсын — бет мүлде бос көрінбесін
+    if months:
+        months[0]["open"] = True
+
+    booked = sum(r["taken"] for r in rows)
+    income = sum(r["income"] for r in rows)
+
+    # Топтық шығуға келетін турлар — «тек топпен» ауыстырғышы үшін
+    group_tours_list = [t for t in tours if tour_supports_group(t)]
+
+    return render_template(
+        "admin/departures.html",
+        months=months,
+        tours=tours,
+        group_tours_list=group_tours_list,
+        has_group_only=hasattr(Tour, "group_only"),
+        current_tour=tour_id,
+        show=show,
+        total=len(rows),
+        booked=booked,
+        income=income,
+        seats_total=GROUP_SEATS_TOTAL,
+    )
+
+
+@admin_bp.route("/departures/<int:id>")
+@login_required
+def departure_page(id):
+    """Бір шығудың беті: жолаушылар тізімі."""
+
+    if Departure is None:
+        abort(404)
+
+    item = db.get_or_404(Departure, id)
+
+    rows = departure_bookings(item)
+
+    people = []
+
+    kutilgen = 0
+    tolengen = 0
+    oryn = 0
+
+    for row in rows:
+
+        bas_tartqan = (getattr(row, "status", "") or "") == CANCELLED_STATUS
+
+        seats = max(1, int(getattr(row, "seats", 0) or 0))
+        soma = int(getattr(row, "total_price", 0) or 0)
+
+        if not soma:
+            soma = seats * int(getattr(item, "price_per_person", 0) or 0)
+
+        paid = int(getattr(row, "paid", 0) or 0)
+
+        if not bas_tartqan:
+            oryn += seats
+            kutilgen += soma
+            tolengen += paid
+
+        people.append({
+            "row": row,
+            "seats": seats,
+            "total": soma,
+            "paid": paid,
+            "cancelled": bas_tartqan,
+            "code": booking_code(row),
+        })
+
+    return render_template(
+        "admin/departure_page.html",
+        departure=item,
+        people=people,
+        taken=oryn,
+        left=max(0, int(getattr(item, "seats_total", 0) or 0) - oryn),
+        state=departure_state(item),
+        expected=kutilgen,
+        paid_total=tolengen,
+        label=date_range_label(
+            item.start_date, getattr(item, "end_date", None), "ru"
+        ),
+        statuses=BOOKING_STATUSES,
+    )
+
+
+@admin_bp.route("/departures/new", methods=["GET", "POST"])
+@login_required
+def new_departure():
+
+    if Departure is None:
+        abort(404)
+
+    tours = [t for t in Tour.query.order_by(Tour.sort_order, Tour.id).all()
+             if tour_supports_group(t)]
+
+    if request.method == "POST":
+
+        data = _departure_form_data(request.form)
+
+        if not data["start_date"] or not data["tour_id"]:
+            flash("Укажите тур и дату выезда.", "error")
+            return render_template(
+                "admin/departure_form.html",
+                departure=None, tours=tours, form_data=request.form,
+                seats_total=GROUP_SEATS_TOTAL, seats_min=GROUP_SEATS_MIN,
+            )
+
+        item = Departure(**data)
+
+        db.session.add(item)
+        db.session.commit()
+
+        flash("Выезд добавлен.", "success")
+
+        return redirect(url_for("admin.departures_page"))
+
+    return render_template(
+        "admin/departure_form.html",
+        departure=None, tours=tours, form_data=None,
+        seats_total=GROUP_SEATS_TOTAL, seats_min=GROUP_SEATS_MIN,
+    )
+
+
+@admin_bp.route("/departures/<int:id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_departure(id):
+
+    if Departure is None:
+        abort(404)
+
+    item = db.get_or_404(Departure, id)
+
+    tours = [t for t in Tour.query.order_by(Tour.sort_order, Tour.id).all()
+             if tour_supports_group(t)]
+
+    if request.method == "POST":
+
+        data = _departure_form_data(request.form)
+
+        if not data["start_date"] or not data["tour_id"]:
+            flash("Укажите тур и дату выезда.", "error")
+            return render_template(
+                "admin/departure_form.html",
+                departure=item, tours=tours, form_data=request.form,
+                seats_total=GROUP_SEATS_TOTAL, seats_min=GROUP_SEATS_MIN,
+            )
+
+        # Орын санын алынғаннан азайтып жіберуге болмайды
+        taken = departure_taken(item)
+
+        # 0 = шексіз, онда шектеудің мағынасы жоқ
+        if data["seats_total"] > 0 and data["seats_total"] < taken:
+            flash(
+                "Уже забронировано {} мест — меньше ставить нельзя.".format(taken),
+                "error",
+            )
+            return render_template(
+                "admin/departure_form.html",
+                departure=item, tours=tours, form_data=request.form,
+                seats_total=GROUP_SEATS_TOTAL, seats_min=GROUP_SEATS_MIN,
+            )
+
+        for key, value in data.items():
+            setattr(item, key, value)
+
+        db.session.commit()
+
+        flash("Выезд сохранён.", "success")
+
+        return redirect(url_for("admin.departures_page"))
+
+    return render_template(
+        "admin/departure_form.html",
+        departure=item, tours=tours, form_data=None,
+        seats_total=GROUP_SEATS_TOTAL, seats_min=GROUP_SEATS_MIN,
+    )
+
+
+@admin_bp.post("/departures/<int:id>/toggle")
+@login_required
+def toggle_departure(id):
+    """Шығуды жабу / қайта ашу — бір басумен."""
+
+    if Departure is None:
+        abort(404)
+
+    item = db.get_or_404(Departure, id)
+
+    item.closed = not bool(item.closed)
+
+    db.session.commit()
+
+    return redirect(request.referrer or url_for("admin.departures_page"))
+
+
+@admin_bp.post("/tours/<int:id>/group-only")
+@login_required
+def toggle_group_only(id):
+    """
+    Турды «тек топпен сатылады» деп белгілеу.
+
+    7 күндік тур сияқты: жеке турда ол тым қымбатқа түседі,
+    сондықтан брондау бетінде тек «Топпен» режимінде көрінеді.
+    """
+
+    item = db.get_or_404(Tour, id)
+
+    if not hasattr(Tour, "group_only"):
+        flash("В базе нет колонки group_only — перезапустите сайт.", "error")
+        return redirect(url_for("admin.departures_page"))
+
+    item.group_only = not bool(item.group_only)
+
+    db.session.commit()
+
+    flash(
+        "«{}» теперь {}.".format(
+            item.title,
+            "только в группе" if item.group_only else "и в частных турах",
+        ),
+        "success",
+    )
+
+    return redirect(request.referrer or url_for("admin.departures_page"))
+
+
+@admin_bp.post("/departures/<int:id>/delete")
+@login_required
+def delete_departure(id):
+
+    if Departure is None:
+        abort(404)
+
+    item = db.get_or_404(Departure, id)
+
+    # Өтінімі бар шығуды өшіруге болмайды — клиенттер жоғалады
+    taken = departure_taken(item)
+
+    if taken:
+        flash(
+            "Нельзя удалить: на этот выезд записано {} мест. "
+            "Сначала закройте выезд или отмените заявки.".format(taken),
+            "error",
+        )
+        return redirect(url_for("admin.departures_page"))
+
+    db.session.delete(item)
+    db.session.commit()
+
+    flash("Выезд удалён.", "success")
+
+    return redirect(url_for("admin.departures_page"))

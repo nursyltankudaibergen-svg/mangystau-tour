@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="{{ html_lang(language) }}">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>{{ tr.bs_check_link }} — {{ settings.brand_name }}</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="48x48">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16x16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <meta name="theme-color" content="#0b0f14">
+    <meta name="robots" content="noindex, nofollow">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('site.css') }}">
+    <link rel="stylesheet" href="{{ asset('depth.css') }}">
+    <link rel="stylesheet" href="{{ asset('mobile.css') }}">
+    <link rel="stylesheet" href="{{ asset('booking-status.css') }}">
+</head>
+
+<body class="booking-body">
+
+{% include 'partials/header.html' %}
+
+<main class="bs-page" id="main">
+<div class="bs-wrap">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="bs-flashes" role="status" aria-live="polite">
+            {% for category, message in messages %}
+            <p class="bs-flash bs-flash-{{ category }}">{{ message }}</p>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endwith %}
+
+
+    {% if not item %}
+    <!-- ============ НӨМІРДІ ІЗДЕУ ============ -->
+    <section class="bs-card bs-card-find">
+
+        <h1 class="bs-title">{{ tr.bs_find_title }}</h1>
+        <p class="bs-text">{{ tr.bs_find_text }}</p>
+
+        <form class="bs-find-form" method="POST" action="{{ url_for('site.booking_lookup') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <input
+                class="bs-find-input"
+                type="text"
+                name="code"
+                placeholder="{{ tr.bs_find_placeholder }}"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                required
+            >
+
+            <button type="submit" class="bs-btn">{{ tr.bs_find_button }}</button>
+        </form>
+
+        <a class="bs-back" href="{{ url_for('site.index') }}">← {{ tr.back }}</a>
+
+    </section>
+
+    {% else %}
+    <!-- ============ БРОНДАУ ============ -->
+
+    <section class="bs-card{% if is_cancelled %} is-cancelled{% endif %}">
+
+        {% if is_new %}
+        <span class="bs-check" aria-hidden="true">
+            <svg viewBox="0 0 32 32">
+                <circle cx="16" cy="16" r="14"/>
+                <path d="M9 16.5l4.5 4.5L23 11.5"/>
+            </svg>
+        </span>
+        {% endif %}
+
+        <h1 class="bs-title">
+            {% if is_cancelled %}
+                {{ tr.bs_cancelled_title }}
+            {% elif is_new %}
+                {{ tr.bs_thanks_title }}
+            {% else %}
+                {{ tr.bs_details }}
+            {% endif %}
+        </h1>
+
+        <p class="bs-text">
+            {% if is_cancelled %}
+                {{ tr.bs_cancelled_text }}
+            {% else %}
+                {{ tr.bs_thanks_text }}
+            {% endif %}
+        </p>
+
+        <!-- нөмір -->
+        <div class="bs-code-box">
+            <span class="bs-code-label">{{ tr.bs_number }}</span>
+            <strong class="bs-code" id="bsCode">{{ code }}</strong>
+            <button type="button" class="bs-copy" id="bsCopy" data-code="{{ code }}">⧉</button>
+        </div>
+
+        {% if days_left is not none %}
+        <!-- ---------- КЕРІ САНАҚ ---------- -->
+        <div class="bs-countdown{% if days_left < 0 %} is-past{% elif days_left <= 1 %} is-soon{% endif %}">
+
+            {% if days_left > 1 %}
+                <strong class="bs-count-number">{{ days_left }}</strong>
+                <span class="bs-count-label">
+                    {{ days_word }}<br>{{ tr.cd_until }}
+                </span>
+            {% elif days_left == 1 %}
+                <strong class="bs-count-word">{{ tr.cd_tomorrow }}</strong>
+            {% elif days_left == 0 %}
+                <strong class="bs-count-word">{{ tr.cd_today }}</strong>
+            {% else %}
+                <strong class="bs-count-word">{{ tr.cd_past }}</strong>
+            {% endif %}
+
+            {% if days_left >= 0 %}
+            <span
+                class="bs-weather"
+                id="bsWeather"
+                data-date="{{ item.tour_date.isoformat() }}"
+                hidden
+            >
+                <span class="bs-weather-icon" aria-hidden="true"></span>
+                <span class="bs-weather-text">
+                    <strong></strong>
+                    <small>{{ tr.weather_title }}</small>
+                </span>
+            </span>
+            {% endif %}
+
+        </div>
+        {% endif %}
+
+        <!-- мәлімет -->
+        <dl class="bs-rows">
+
+            <div>
+                <dt>{{ tr.bs_status }}</dt>
+                <dd>
+                    <span class="bs-status{% if is_cancelled %} is-off{% endif %}">
+                        {{ tr[status_key] }}
+                    </span>
+                </dd>
+            </div>
+
+            <div>
+                <dt>{{ tr.bs_tour }}</dt>
+                <dd>{{ item.tour or '—' }}</dd>
+            </div>
+
+            {% if item.route %}
+            <div>
+                <dt>{{ tr.bs_route }}</dt>
+                <dd>{{ item.route }}</dd>
+            </div>
+            {% endif %}
+
+            {% if item.package %}
+            <div>
+                <dt>{{ tr.bs_package }}</dt>
+                <dd>{{ item.package | upper }}</dd>
+            </div>
+            {% endif %}
+
+            <div>
+                <dt>{{ tr.tour_date }}</dt>
+                <dd>{{ item.tour_date.strftime('%d.%m.%Y') if item.tour_date else '—' }}</dd>
+            </div>
+
+            <div>
+                <dt>{{ tr.bs_guests }}</dt>
+                <dd>{{ item.guests or 1 }}</dd>
+            </div>
+
+            <div>
+                <dt>{{ tr.name }}</dt>
+                <dd>{{ item.name }}</dd>
+            </div>
+
+            <div>
+                <dt>{{ tr.phone }}</dt>
+                <dd>{{ item.phone }}</dd>
+            </div>
+
+            {% if item.total_price %}
+            <div class="bs-total-row">
+                <dt>{{ tr.bs_total }}</dt>
+                <dd><strong>{{ item.total_price | money }} ₸</strong></dd>
+            </div>
+            {% endif %}
+
+        </dl>
+
+    </section>
+
+
+    {% if prep %}
+    <!-- ============ ТУРҒА ДАЙЫНДЫҚ ============ -->
+    <section class="bs-card bs-prep">
+
+        <h2 class="bs-subtitle">{{ tr.prep_title }}</h2>
+        <p class="bs-text">{{ tr.prep_text }}</p>
+
+        <ul class="bs-prep-list">
+            {% for line in prep %}
+            <li>{{ line }}</li>
+            {% endfor %}
+        </ul>
+
+    </section>
+    {% endif %}
+
+
+    {% if not is_cancelled %}
+    <!-- ============ БАС ТАРТУ ============ -->
+    <section class="bs-card bs-card-cancel">
+
+        <h2 class="bs-subtitle">{{ tr.bs_cancel_title }}</h2>
+        <p class="bs-text">{{ tr.bs_cancel_text }}</p>
+
+        <form
+            method="POST"
+            action="{{ url_for('site.booking_cancel', code=code) }}"
+            onsubmit="return confirm('{{ tr.bs_cancel_confirm }}');"
+        >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label class="bs-field">
+                <span>{{ tr.bs_cancel_reason }}</span>
+                <input type="text" name="reason" maxlength="300" autocomplete="off">
+            </label>
+
+            <button type="submit" class="bs-btn bs-btn-danger">
+                {{ tr.bs_cancel_button }}
+            </button>
+        </form>
+
+    </section>
+    {% endif %}
+
+    <div class="bs-foot">
+        <a class="bs-back" href="{{ url_for('site.index') }}">← {{ tr.back }}</a>
+
+        {% if settings.whatsapp %}
+        <a
+            class="bs-wa"
+            href="https://wa.me/{{ settings.whatsapp | replace('+', '') | replace(' ', '') }}"
+            target="_blank" rel="noopener"
+        >WhatsApp</a>
+        {% endif %}
+    </div>
+
+    {% endif %}
+
+</div>
+</main>
+
+<script>
+/* ---------------------------------------------------------------
+   Тур күніндегі ауа райы.
+
+   Open-Meteo — тегін, кілт керек емес. Сұрау браузерден кетеді,
+   сондықтан сервер жүктелмейді. Болжам 16 күнге дейін ғана
+   болады — одан әрі күн үшін блок жасырын қалады.
+   Қате болса үнсіз жасырамыз: беттің қалғаны бұзылмайды.
+--------------------------------------------------------------- */
+(function () {
+    var box = document.getElementById("bsWeather");
+    if (!box) return;
+
+    var day = box.getAttribute("data-date");
+    if (!day) return;
+
+    var when = new Date(day + "T12:00:00");
+    var now = new Date();
+
+    var ahead = Math.round((when - now) / 86400000);
+
+    if (isNaN(ahead) || ahead < 0 || ahead > 15) return;
+
+    var url = "https://api.open-meteo.com/v1/forecast"
+        + "?latitude=43.65&longitude=51.16"
+        + "&daily=temperature_2m_max,temperature_2m_min,weather_code"
+        + "&timezone=Asia%2FAqtau"
+        + "&start_date=" + day + "&end_date=" + day;
+
+    /* Open-Meteo коды → қарапайым белгіше */
+    function icon(code) {
+        if (code === 0) return "☀️";
+        if (code <= 2) return "🌤";
+        if (code === 3) return "☁️";
+        if (code >= 45 && code <= 48) return "🌫";
+        if (code >= 51 && code <= 67) return "🌧";
+        if (code >= 71 && code <= 77) return "❄️";
+        if (code >= 80 && code <= 82) return "🌦";
+        if (code >= 95) return "⛈";
+        return "🌤";
+    }
+
+    fetch(url)
+        .then(function (response) { return response.json(); })
+        .then(function (data) {
+            var daily = data && data.daily;
+
+            if (!daily || !daily.temperature_2m_max) return;
+
+            var high = Math.round(daily.temperature_2m_max[0]);
+            var low = Math.round(daily.temperature_2m_min[0]);
+
+            if (isNaN(high) || isNaN(low)) return;
+
+            box.querySelector(".bs-weather-icon").textContent =
+                icon(daily.weather_code ? daily.weather_code[0] : 0);
+
+            box.querySelector(".bs-weather-text strong").textContent =
+                high + "° / " + low + "°";
+
+            box.hidden = false;
+        })
+        .catch(function () {});
+})();
+
+
+/* Нөмірді көшіру */
+(function () {
+    var button = document.getElementById("bsCopy");
+    if (!button) return;
+
+    button.addEventListener("click", function () {
+        var code = button.getAttribute("data-code") || "";
+
+        function done() {
+            button.classList.add("is-copied");
+            window.setTimeout(function () {
+                button.classList.remove("is-copied");
+            }, 1600);
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(done).catch(function () {});
+            return;
+        }
+
+        var field = document.createElement("textarea");
+        field.value = code;
+        document.body.appendChild(field);
+        field.select();
+
+        try { document.execCommand("copy"); done(); } catch (error) {}
+
+        document.body.removeChild(field);
+    });
+})();
+</script>
+
+{% include 'partials/footer.html' %}
+
+</body>
+</html>
