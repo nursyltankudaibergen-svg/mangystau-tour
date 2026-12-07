@@ -5,7 +5,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>{{ settings.brand_name }} — {{ settings.brand_subtitle }}</title>
+    {# Тақырыпта адамдар Google-ге жазатын сөздер тұруы керек:
+       "джип тур Мангистау", "Mangystau jeep tour from Aktau".
+       Әр тілде өзінше — аударма сөздігінен келеді. #}
+    <title>{{ tr.get('seo_home_title', settings.brand_name ~ ' — ' ~ settings.brand_subtitle) }}</title>
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="48x48">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32x32.png') }}">
     <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16x16.png') }}">
@@ -15,11 +18,11 @@
 
     {# SEO: бұрын мұнда 4 тілдік if-elif болатын да, IT/FR/PL/JA таңдағанда
        description БОС шығатын. Енді аударма сөздігінен келеді (EN — фолбэк). #}
-    <meta name="description" content="{{ tr.discover_text }}">
-    <link rel="canonical" href="{{ canonical_url() }}">
+    <meta name="description" content="{{ tr.get('seo_home_desc', tr.discover_text) }}">
+    {% include 'partials/seo.html' %}
 
-    <meta property="og:title" content="{{ settings.brand_name }} — {{ settings.brand_subtitle }}">
-    <meta property="og:description" content="{{ tr.discover_text }}">
+    <meta property="og:title" content="{{ tr.get('seo_home_title', settings.brand_name ~ ' — ' ~ settings.brand_subtitle) }}">
+    <meta property="og:description" content="{{ tr.get('seo_home_desc', tr.discover_text) }}">
     <meta property="og:image" content="{{ absolute_url(media_url(settings.hero_image)) }}">
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ canonical_url() }}">

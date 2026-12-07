@@ -144,7 +144,11 @@ def create_app():
     # BLUEPRINTS
     # ==============================
 
-    from .routes import site_bp, admin_bp
+    from .routes import site_bp, admin_bp, LanguageConverter
+
+    # Тіл мекенжайлары үшін: /ru/, /en/, /kz/ ...
+    # Түрлендіргіш РОУТТАР ТІРКЕЛГЕНГЕ ДЕЙІН қосылуы керек.
+    app.url_map.converters["lang"] = LanguageConverter
 
     app.register_blueprint(site_bp)
 

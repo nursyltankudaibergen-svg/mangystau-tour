@@ -21,6 +21,10 @@ from flask import (
     Response,
 )
 
+from flask import g
+
+from werkzeug.routing import BaseConverter
+
 from markupsafe import Markup, escape
 
 from . import db
@@ -114,12 +118,37 @@ LANGUAGE_CODES = [x["code"] for x in LANGUAGES]
 # Сайт алғаш ашылғанда қай тіл тұрады
 DEFAULT_LANGUAGE = "en"
 
+# ШЫН АУДАРЫЛҒАН тілдер. IT / FR / PL / JA сөздікте жоқ — олар
+# ағылшынға құлайды, яғни мазмұны ағылшынмен бірдей. Google-ге
+# мұндай бетті беруге болмайды (қайталанба деп саналады), сондықтан
+# тек осы тізімдегі тілдер индекстеледі және sitemap-қа кіреді.
+INDEXED_LANGUAGES = ["kz", "ru", "en", "zh"]
+
 
 def html_lang(code):
     for x in LANGUAGES:
         if x["code"] == code:
             return x["html"]
     return "en"
+
+
+class LanguageConverter(BaseConverter):
+    """
+    Мекенжайдағы тіл бөлігі: /ru/, /en/tour/3 ...
+
+    Тек тізімдегі кодтарды қабылдайды. Сондықтан /booking,
+    /sitemap.xml сияқты жолдар тіл деп оқылып кетпейді.
+    """
+
+    def __init__(self, url_map, *args, **kwargs):
+        super().__init__(url_map, *args, **kwargs)
+        self.regex = "|".join(LANGUAGE_CODES)
+
+    def to_python(self, value):
+        return value
+
+    def to_url(self, value):
+        return value
 
 
 # =========================================================
@@ -1018,17 +1047,234 @@ def route_meta(tour):
 # =========================================================
 # LANGUAGE
 # =========================================================
+# Бұрын тіл тек cookie-де (session) тұратын: сегіз тілдің
+# бәрі БІР мекенжайда — mangystautour.kz/ — көрсетілетін.
+# Google cookie сақтамайды, сондықтан ол тек бір нұсқаны
+# (ағылшынын) көріп, орысша мен қазақша беттерді мүлде
+# индекстемейтін. Енді әр тілдің өз мекенжайы бар:
+#   /ru/, /ru/tour/3, /en/, /kz/ ...
+# Префикссіз ескі жолдар тіл нұсқасына бұрады.
+
+
+def current_language():
+    """Осы сұраныстағы тіл: мекенжай басым, одан соң cookie."""
+
+    lang = getattr(g, "page_language", None)
+
+    if lang in LANGUAGE_CODES:
+        return lang
+
+    lang = session.get("language", DEFAULT_LANGUAGE)
+
+    if lang not in LANGUAGE_CODES:
+        lang = DEFAULT_LANGUAGE
+
+    return lang
+
+
+def browser_language():
+    """Браузер сұрайтын тіл (Accept-Language), табылмаса None."""
+
+    try:
+        header = request.headers.get("Accept-Language") or ""
+    except RuntimeError:
+        return None
+
+    for chunk in header.split(","):
+        code = chunk.split(";")[0].strip().lower()
+
+        if not code:
+            continue
+
+        # "ru-RU" → "ru", "kk" → "kz", "zh-CN" → "zh"
+        short = code.split("-")[0]
+
+        if short == "kk":
+            short = "kz"
+
+        if short in INDEXED_LANGUAGES:
+            return short
+
+    return None
+
+
+def pick_language():
+    """Префикссіз мекенжайдан қай тілге бұрамыз."""
+
+    lang = session.get("language")
+
+    if lang in LANGUAGE_CODES:
+        return lang
+
+    return browser_language() or DEFAULT_LANGUAGE
+
+
+def localized_endpoint(endpoint=None):
+    """Бұл беттің тіл мекенжайы бар ма?"""
+
+    if endpoint is None:
+        endpoint = request.endpoint
+
+    if not endpoint:
+        return False
+
+    try:
+        return current_app.url_map.is_endpoint_expecting(
+            endpoint, "language"
+        )
+    except Exception:
+        return False
+
+
+@site_bp.url_value_preprocessor
+def _pull_language(endpoint, values):
+    """Мекенжайдағы тілді алып, сұранысқа жазады."""
+
+    if not values:
+        return
+
+    lang = values.pop("language", None)
+
+    if lang in LANGUAGE_CODES:
+        g.page_language = lang
+
+        if session.get("language") != lang:
+            session["language"] = lang
+            session.permanent = True
+
+
+@site_bp.url_defaults
+def _add_language(endpoint, values):
+    """
+    url_for() шақырылғанда тілді өзі қосады. Сондықтан
+    шаблондардағы бар сілтемелерді қолмен өзгертудің қажеті жоқ:
+    url_for('site.tour_detail', id=3) → /ru/tour/3
+    """
+
+    if "language" in values:
+        return
+
+    if not localized_endpoint(endpoint):
+        return
+
+    values["language"] = current_language()
+
+
+def language_redirect():
+    """
+    Префикссіз мекенжай (/, /tour/3) → тіл нұсқасына 302.
+    Тіл мекенжайы болса None қайтарады.
+    """
+
+    if getattr(g, "page_language", None) in LANGUAGE_CODES:
+        return None
+
+    target = url_for(
+        request.endpoint,
+        language=pick_language(),
+        **(request.view_args or {})
+    )
+
+    query = request.query_string.decode("utf-8", "ignore")
+
+    if query:
+        target += "?" + query
+
+    return redirect(target, code=302)
+
+
+def swap_language_prefix(path, lang):
+    """/ru/tour/3 + en → /en/tour/3. Префикс жоқ болса сол күйі."""
+
+    path = path or "/"
+
+    parts = path.split("/")
+
+    # parts[0] — бос (жол "/" таңбасынан басталады)
+    if len(parts) > 1 and parts[1] in LANGUAGE_CODES:
+        parts[1] = lang
+        return "/".join(parts)
+
+    return path
+
+
+def lang_url(code):
+    """Осы беттің басқа тілдегі мекенжайы — тіл ауыстырғыш үшін."""
+
+    if code not in LANGUAGE_CODES:
+        code = DEFAULT_LANGUAGE
+
+    if localized_endpoint():
+        try:
+            return url_for(
+                request.endpoint,
+                language=code,
+                **(request.view_args or {})
+            )
+        except Exception:
+            pass
+
+    # Тіл мекенжайы жоқ бет (брондау, мәртебе) — ескі жол
+    return url_for("site.set_language", lang=code, next=request.path)
+
+
+def seo_alternates():
+    """
+    Google-ге: осы беттің басқа тілдегі нұсқалары.
+    Тек шын аударылған тілдер кіреді.
+    """
+
+    if not localized_endpoint():
+        return []
+
+    base = site_base()
+    view_args = request.view_args or {}
+
+    items = []
+
+    for code in INDEXED_LANGUAGES:
+        try:
+            path = url_for(
+                request.endpoint, language=code, **view_args
+            )
+        except Exception:
+            continue
+
+        items.append({
+            "hreflang": html_lang(code),
+            "url": base + path,
+        })
+
+    # x-default — тілі сәйкеспеген қолданушыға көрсетілетін нұсқа
+    try:
+        items.append({
+            "hreflang": "x-default",
+            "url": base + url_for(
+                request.endpoint,
+                language=DEFAULT_LANGUAGE,
+                **view_args
+            ),
+        })
+    except Exception:
+        pass
+
+    return items
+
 
 @site_bp.get("/language/<lang>")
 def set_language(lang):
+    """
+    Ескі сілтемелер үшін қалды. Тіл ауыстырғыш енді тікелей
+    /ru/..., /en/... мекенжайларына сілтейді.
+    """
 
     if lang in LANGUAGE_CODES:
         session["language"] = lang
         session.permanent = True
 
-    return redirect(
-        safe_next(request.args.get("next"))
-    )
+    target = safe_next(request.args.get("next"))
+
+    return redirect(swap_language_prefix(target, lang))
 
 
 # =========================================================
@@ -4954,6 +5200,70 @@ TRANSLATIONS["ja"].update({
 
 
 # ===========================================================================
+# ІЗДЕУ ЖҮЙЕЛЕРІНЕ АРНАЛҒАН ТАҚЫРЫП ЖӘНЕ СИПАТТАМА
+# ---------------------------------------------------------------------------
+# Бұрын барлық тілде тақырып біреу болатын: "Mangystau Tour — ADVENTURES
+# IN A 4X4 JEEP". Онда адамдар Google-ге жазатын сөздер жоқ. Адамдар
+# "джип тур Мангистау", "Бозжыра тур Актау", "Mangystau jeep tour"
+# деп іздейді — сол сөздер енді тақырыпта тұрады, әр тілде өзінше.
+# ===========================================================================
+
+TRANSLATIONS["en"].update({
+    "seo_home_title":
+        "Mangystau Jeep Tours from Aktau | Mangystau Tour",
+    "seo_home_desc":
+        "4x4 jeep tours of Mangystau from Aktau and Zhanaozen: Bozzhyra, "
+        "Tuzbair, Sherkala, Kyzylkup and the Valley of Balls. Local "
+        "guides, 1-7 days.",
+    "seo_tour_suffix":
+        "Mangystau Jeep Tour from Aktau",
+    "seo_tour_desc":
+        "A 4x4 jeep tour of Mangystau with a local guide. Route, prices "
+        "and online booking.",
+})
+
+TRANSLATIONS["ru"].update({
+    "seo_home_title":
+        "Джип-туры по Мангистау из Актау | Mangystau Tour",
+    "seo_home_desc":
+        "Джип-туры по Мангистау из Актау и Жанаозена: Бозжыра, Тузбаир, "
+        "Шеркала, Кызылкуп, долина шаров Торыш. Подготовленные 4x4, "
+        "местные гиды, 1-7 дней.",
+    "seo_tour_suffix":
+        "джип-тур по Мангистау из Актау",
+    "seo_tour_desc":
+        "Джип-тур по Мангистау на подготовленном 4x4 с местным гидом. "
+        "Маршрут, цены и бронирование онлайн.",
+})
+
+TRANSLATIONS["kz"].update({
+    "seo_home_title":
+        "Маңғыстау джип турлары, Ақтаудан | Mangystau Tour",
+    "seo_home_desc":
+        "Ақтау мен Жаңаөзеннен Маңғыстау бойынша джип турлары: Бозжыра, "
+        "Тұзбайыр, Шерқала, Қызылқұп, Торыш шар даласы. Дайындалған "
+        "4x4, жергілікті гидтер, 1-7 күн.",
+    "seo_tour_suffix":
+        "Маңғыстау джип туры, Ақтаудан",
+    "seo_tour_desc":
+        "Жергілікті гидпен, дайындалған 4x4 көлікте Маңғыстау бойынша "
+        "джип тур. Бағыты, бағасы және онлайн брондау.",
+})
+
+TRANSLATIONS["zh"].update({
+    "seo_home_title":
+        "曼吉斯套越野吉普之旅（阿克套出发）| Mangystau Tour",
+    "seo_home_desc":
+        "从阿克套和扎瑙津出发的曼吉斯套四驱越野之旅：博兹吉拉、图兹巴伊尔、"
+        "舍尔卡拉、克兹尔库普与球石谷。当地向导，1-7 天。",
+    "seo_tour_suffix":
+        "曼吉斯套越野吉普之旅（阿克套出发）",
+    "seo_tour_desc":
+        "由当地向导带领的四驱越野曼吉斯套之旅。行程、价格与在线预订。",
+})
+
+
+# ===========================================================================
 # ДЕРЕКТЕРДІҢ АУДАРМАСЫ: IT / FR / PL / JA
 # ---------------------------------------------------------------------------
 # Пакеттердің құрамы, қосымша қызметтер және картадағы сипаттамалар
@@ -6096,10 +6406,7 @@ def _inject_site_context():
     Бұрын әр роутта language / tr / settings қайталанып жазылатын.
     Енді бір жерде — барлық шаблонға автоматты түрде беріледі.
     """
-    language = session.get("language", DEFAULT_LANGUAGE)
-
-    if language not in LANGUAGE_CODES:
-        language = DEFAULT_LANGUAGE
+    language = current_language()
 
     return {
         "language": language,
@@ -6111,6 +6418,11 @@ def _inject_site_context():
         "canonical_url": canonical_url,
         "absolute_url": absolute_url,
         "site_base": site_base,
+
+        # Тіл мекенжайлары
+        "lang_url": lang_url,
+        "seo_alternates": seo_alternates(),
+        "seo_noindex": language not in INDEXED_LANGUAGES,
     }
 
 
@@ -6211,30 +6523,70 @@ def sitemap_xml():
 
     tours = [t for t in barlygy if getattr(t, "active", True)]
 
-    pages = [
-        (base + "/", "weekly", "1.0"),
-        (base + "/booking", "monthly", "0.8"),
-    ]
+    # Әр бет әр тілде жеке мекенжай. Бір беттің ішінде
+    # xhtml:link арқылы басқа тілдегі нұсқаларын көрсетеміз —
+    # Google сол арқылы "бұл аударма, қайталанба емес" деп түсінеді.
+    groups = [("site.index", {}, "weekly", "1.0")]
 
     for tour in tours:
-        pages.append((
-            "{}/tour/{}".format(base, tour.id), "monthly", "0.9"
+        groups.append((
+            "site.tour_detail", {"id": tour.id}, "monthly", "0.9"
         ))
+
+    groups.append(("site.booking", {}, "monthly", "0.6"))
 
     bugin = date.today().isoformat()
 
     parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"',
+        '        xmlns:xhtml="http://www.w3.org/1999/xhtml">',
     ]
 
-    for loc, freq, priority in pages:
-        parts.append("  <url>")
-        parts.append("    <loc>{}</loc>".format(escape(loc)))
-        parts.append("    <lastmod>{}</lastmod>".format(bugin))
-        parts.append("    <changefreq>{}</changefreq>".format(freq))
-        parts.append("    <priority>{}</priority>".format(priority))
-        parts.append("  </url>")
+    for endpoint, args, freq, priority in groups:
+
+        if not localized_endpoint(endpoint):
+            # Тіл мекенжайы жоқ бет — бір жолмен жазамыз
+            try:
+                loc = base + url_for(endpoint, **args)
+            except Exception:
+                continue
+
+            parts.append("  <url>")
+            parts.append("    <loc>{}</loc>".format(escape(loc)))
+            parts.append("    <lastmod>{}</lastmod>".format(bugin))
+            parts.append("    <changefreq>{}</changefreq>".format(freq))
+            parts.append("    <priority>{}</priority>".format(priority))
+            parts.append("  </url>")
+            continue
+
+        alternates = []
+
+        for code in INDEXED_LANGUAGES:
+            try:
+                alternates.append((
+                    code,
+                    base + url_for(endpoint, language=code, **args),
+                ))
+            except Exception:
+                continue
+
+        for code, loc in alternates:
+            parts.append("  <url>")
+            parts.append("    <loc>{}</loc>".format(escape(loc)))
+
+            for other_code, other_loc in alternates:
+                parts.append(
+                    '    <xhtml:link rel="alternate" '
+                    'hreflang="{}" href="{}"/>'.format(
+                        html_lang(other_code), escape(other_loc)
+                    )
+                )
+
+            parts.append("    <lastmod>{}</lastmod>".format(bugin))
+            parts.append("    <changefreq>{}</changefreq>".format(freq))
+            parts.append("    <priority>{}</priority>".format(priority))
+            parts.append("  </url>")
 
     parts.append("</urlset>")
 
@@ -6246,7 +6598,14 @@ def sitemap_xml():
 # =========================================================
 
 @site_bp.get("/")
+@site_bp.get("/<lang:language>/")
 def index():
+
+    # Префикссіз "/" келсе — тіл мекенжайына бұрамыз
+    moved = language_redirect()
+
+    if moved:
+        return moved
 
     tours = (
         Tour.query
@@ -6320,7 +6679,14 @@ def apple_touch_icon():
 # =========================================================
 
 @site_bp.get("/tour/<int:id>")
+@site_bp.get("/<lang:language>/tour/<int:id>")
 def tour_detail(id):
+
+    # Префикссіз /tour/3 келсе — тіл мекенжайына бұрамыз
+    moved = language_redirect()
+
+    if moved:
+        return moved
 
     tour = db.get_or_404(Tour, id)
 

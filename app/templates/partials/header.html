@@ -48,7 +48,7 @@
         <div class="nav-langs">
             {% for item in LANGUAGES %}
             <a
-                href="{{ url_for('site.set_language', lang=item.code, next=request.path) }}"
+                href="{{ lang_url(item.code) }}"
                 hreflang="{{ item.html }}"
                 lang="{{ item.html }}"
                 class="nav-lang{% if item.code == language %} is-active{% endif %}"
@@ -76,7 +76,7 @@
                 {% for item in LANGUAGES %}
                     <a
                         role="menuitem"
-                        href="{{ url_for('site.set_language', lang=item.code, next=request.path) }}"
+                        href="{{ lang_url(item.code) }}"
                         hreflang="{{ item.html }}"
                         lang="{{ item.html }}"
                         {% if item.code == language %}aria-current="true"{% endif %}

@@ -1,0 +1,23 @@
+{#  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —
+   ІЗДЕУ ЖҮЙЕЛЕРІ — үш нәрсе, барлық бетте бірдей.
+
+   1. canonical — беттің жалғыз дұрыс мекенжайы.
+   2. hreflang — осы беттің басқа тілдегі нұсқалары. Соның арқылы
+      Google /ru/ мен /en/ беттерін "қайталанба" деп емес, "аударма"
+      деп түсінеді де, орысша іздегенге орысша бетті көрсетеді.
+   3. noindex — IT / FR / PL / JA тілдері сөздікте жоқ, мазмұны
+      ағылшынмен бірдей. Мұндай бетті индекске беруге болмайды.
+
+   Күтетін айнымалылар: canonical_url, seo_alternates, seo_noindex
+   (context_processor береді).
+ —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  —  #}
+
+<link rel="canonical" href="{{ canonical_url() }}">
+
+{% for item in seo_alternates %}
+<link rel="alternate" hreflang="{{ item.hreflang }}" href="{{ item.url }}">
+{% endfor %}
+
+{% if seo_noindex %}
+<meta name="robots" content="noindex,follow">
+{% endif %}
