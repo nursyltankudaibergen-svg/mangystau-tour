@@ -16,10 +16,11 @@
     <meta name="theme-color" content="#0b0f14">
 
     {# Бұрын бұл бетте мүлдем meta description жоқ еді #}
-    <meta name="description" content="{{ tour.description or tr.get('seo_tour_desc', tr.discover_text) }}">
+    {# Сипаттама әр тілде өзінше — админкадан жазылады #}
+    <meta name="description" content="{{ tour_description(tour, language) }}">
     {% include 'partials/seo.html' %}
     <meta property="og:title" content="{{ tour.title }} — {{ tr.get('seo_tour_suffix', settings.brand_name) }}">
-    <meta property="og:description" content="{{ tour.description or tr.get('seo_tour_desc', tr.discover_text) }}">
+    <meta property="og:description" content="{{ tour_description(tour, language) }}">
     <meta property="og:image" content="{{ absolute_url(media_url(tour.image)) }}">
     <meta property="og:type" content="article">
     <meta name="twitter:card" content="summary_large_image">
@@ -232,6 +233,27 @@
                     </div>
 
                 </section>
+
+                {# Админкадан жазылатын толық мәтін. Әр тілде өзінше,
+                   жазылмаған тілде бұл бөлім мүлде шықпайды. #}
+                {% set tour_long_text = tour_body(tour, language) %}
+
+                {% if tour_long_text %}
+                <section class="detail-block detail-block-text">
+
+                    <p class="section-label">{{ tr.get('tour_text_label', 'About this tour') }}</p>
+                    <h3>{{ tour.title }}</h3>
+
+                    <div class="included-text">
+                        {% for paragraph in tour_long_text.replace('\r\n', '\n').split('\n\n') %}
+                        {% if paragraph.strip() %}
+                        <p>{{ paragraph.strip() | nl2br }}</p>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+
+                </section>
+                {% endif %}
 
             </div>
 

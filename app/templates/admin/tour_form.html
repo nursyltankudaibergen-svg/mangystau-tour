@@ -18,6 +18,50 @@
 
 {% block content %}
 
+<style>
+/* Тілдер бойынша мәтін блогы. Админканың ортақ файлын
+   қозғамас үшін стилі осында тұр. */
+.lang-hint {
+    margin: 0 0 14px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #5b6472;
+}
+
+.lang-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #e3e6ea;
+    padding-bottom: 10px;
+}
+
+.lang-tab {
+    border: 1px solid #d8dde3;
+    background: #fff;
+    color: #39414d;
+    border-radius: 7px;
+    padding: 7px 14px;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.lang-tab:hover { border-color: #b9c1cb; }
+
+.lang-tab.is-active {
+    background: #FF5A00;
+    border-color: #FF5A00;
+    color: #fff;
+}
+
+.lang-pane { display: none; }
+.lang-pane.is-active { display: block; }
+
+.lang-card textarea { font-family: inherit; line-height: 1.5; }
+</style>
+
 <form method="POST" enctype="multipart/form-data"
       action="{{ url_for('admin.edit_tour', id=tour.id) if tour else url_for('admin.new_tour') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -51,11 +95,8 @@
                 </label>
             </div>
 
-            <label class="form-field">
-                <span>Описание</span>
-                <textarea name="description" rows="5"
-                          placeholder="Коротко о туре">{{ tour.description if tour else '' }}</textarea>
-            </label>
+            {# Описание переехало в блок «Текст тура по языкам» ниже —
+               чтобы русский и английский текст не жили в разных местах #}
 
             <div class="form-field">
                 <span>Фото</span>
@@ -114,6 +155,62 @@
 
     </div>
 
+    <!-- ===================== ТЕКСТ ПО ЯЗЫКАМ ===================== -->
+    {% set text_langs = [('ru', 'Русский'), ('kz', 'Қазақша'),
+                         ('en', 'English'), ('zh', '中文')] %}
+
+    <section class="admin-card lang-card">
+
+        <div class="admin-card-head"><h2>Текст тура по языкам</h2></div>
+
+        <p class="lang-hint">
+            <strong>Описание</strong> — короткая строка, которую Google
+            показывает под ссылкой в результатах поиска.
+            <strong>Полный текст</strong> выводится на странице тура:
+            маршрут по дням, что входит в цену, частые вопросы.
+            Чем он подробнее, тем выше тур в поиске — у конкурентов
+            здесь 800–1500 слов.
+            Язык не заполнен — на сайте этот блок просто не появится,
+            английский текст вместо него не подставляется.
+        </p>
+
+        <div class="lang-tabs">
+            {% for code, name in text_langs %}
+            <button type="button"
+                    class="lang-tab{% if loop.first %} is-active{% endif %}"
+                    data-lang-tab="{{ code }}">{{ name }}</button>
+            {% endfor %}
+        </div>
+
+        {% for code, name in text_langs %}
+        {% set desc_field = 'description' if code == 'en'
+                            else 'description_' ~ code %}
+        {% set body_field = 'body_' ~ code %}
+        {% set desc_value = (tour | attr(desc_field)) if tour else '' %}
+        {% set body_value = (tour | attr(body_field)) if tour else '' %}
+
+        <div class="lang-pane{% if loop.first %} is-active{% endif %}"
+             data-lang-pane="{{ code }}">
+
+            <label class="form-field">
+                <span>Описание — {{ name }}</span>
+                <textarea name="{{ desc_field }}" rows="3" maxlength="300"
+                          placeholder="Коротко о туре: что увидят, сколько дней">{{ desc_value or '' }}</textarea>
+                <small>Лучше 120–160 знаков — длиннее Google обрежет</small>
+            </label>
+
+            <label class="form-field">
+                <span>Полный текст — {{ name }}</span>
+                <textarea name="{{ body_field }}" rows="14"
+                          placeholder="День 1. Актау — Торыш — Шеркала…&#10;&#10;Что входит в цену…&#10;&#10;Частые вопросы…">{{ body_value or '' }}</textarea>
+                <small>Пустая строка разделяет абзацы</small>
+            </label>
+
+        </div>
+        {% endfor %}
+
+    </section>
+
     <!-- ===================== СЛУЖЕБНОЕ ===================== -->
     <section class="admin-card">
 
@@ -155,5 +252,33 @@
     <button type="submit" class="admin-btn-danger">Удалить тур</button>
 </form>
 {% endif %}
+
+<script>
+/* Тіл қойындылары. Мәтін бәрі бір формада тұр — қойынды тек
+   қайсысы көрініп тұрғанын ауыстырады, сақтағанда бәрі кетеді. */
+(function () {
+    var tabs  = document.querySelectorAll(".lang-tab");
+    var panes = document.querySelectorAll(".lang-pane");
+
+    if (!tabs.length) return;
+
+    tabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+            var code = tab.getAttribute("data-lang-tab");
+
+            tabs.forEach(function (t) {
+                t.classList.toggle("is-active", t === tab);
+            });
+
+            panes.forEach(function (pane) {
+                pane.classList.toggle(
+                    "is-active",
+                    pane.getAttribute("data-lang-pane") === code
+                );
+            });
+        });
+    });
+})();
+</script>
 
 {% endblock %}

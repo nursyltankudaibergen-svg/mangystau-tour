@@ -1261,6 +1261,65 @@ def seo_alternates():
     return items
 
 
+# =========================================================
+# ТУРДЫҢ ӘР ТІЛДЕГІ МӘТІНІ
+# =========================================================
+# Админкада әр турға қазақша / орысша / ағылшынша / қытайша
+# мәтін жазылады. Жазылмаса — төмендегі ереже бойынша құлайды.
+
+def tour_description(tour, language=None):
+    """
+    Турдың осы тілдегі қысқа сипаттамасы (meta description).
+
+    Бос болса, аударылған жалпы мәтінге құлайды — ағылшынға
+    ЕМЕС: орысша бетте ағылшынша сипаттама тұрғаны Google
+    нәтижесінде де, адамның көзіне де нашар.
+    """
+
+    if language is None:
+        language = current_language()
+
+    if language not in LANGUAGE_CODES:
+        language = DEFAULT_LANGUAGE
+
+    column = "description" if language == "en" \
+        else "description_" + language
+
+    value = (getattr(tour, column, "") or "").strip()
+
+    if value:
+        return value
+
+    # IT / FR / PL / JA — мәтін өрісі жоқ, ағылшыны жарайды
+    if language not in INDEXED_LANGUAGES:
+        value = (getattr(tour, "description", "") or "").strip()
+
+        if value:
+            return value
+
+    return Tr(language).get("seo_tour_desc", "")
+
+
+def tour_body(tour, language=None):
+    """
+    Турдың толық мәтіні — бет соңындағы бөлім.
+
+    Жазылмаған тілде ештеңе көрсетпейміз: жарты беті
+    ағылшынша тұрғаннан гөрі, мүлде болмағаны дұрыс.
+    """
+
+    if language is None:
+        language = current_language()
+
+    if language not in LANGUAGE_CODES:
+        language = DEFAULT_LANGUAGE
+
+    if language in INDEXED_LANGUAGES:
+        return (getattr(tour, "body_" + language, "") or "").strip()
+
+    return (getattr(tour, "body_en", "") or "").strip()
+
+
 @site_bp.get("/language/<lang>")
 def set_language(lang):
     """
@@ -5220,6 +5279,7 @@ TRANSLATIONS["en"].update({
     "seo_tour_desc":
         "A 4x4 jeep tour of Mangystau with a local guide. Route, prices "
         "and online booking.",
+    "tour_text_label": "About this tour",
 })
 
 TRANSLATIONS["ru"].update({
@@ -5234,6 +5294,7 @@ TRANSLATIONS["ru"].update({
     "seo_tour_desc":
         "Джип-тур по Мангистау на подготовленном 4x4 с местным гидом. "
         "Маршрут, цены и бронирование онлайн.",
+    "tour_text_label": "О туре",
 })
 
 TRANSLATIONS["kz"].update({
@@ -5248,6 +5309,7 @@ TRANSLATIONS["kz"].update({
     "seo_tour_desc":
         "Жергілікті гидпен, дайындалған 4x4 көлікте Маңғыстау бойынша "
         "джип тур. Бағыты, бағасы және онлайн брондау.",
+    "tour_text_label": "Тур туралы",
 })
 
 TRANSLATIONS["zh"].update({
@@ -5260,6 +5322,7 @@ TRANSLATIONS["zh"].update({
         "曼吉斯套越野吉普之旅（阿克套出发）",
     "seo_tour_desc":
         "由当地向导带领的四驱越野曼吉斯套之旅。行程、价格与在线预订。",
+    "tour_text_label": "关于本次行程",
 })
 
 
@@ -6393,6 +6456,9 @@ def _register_template_helpers(state):
         groups_count=groups_count,
         extra_guests_count=extra_guests_count,
         booking_total=booking_total,
+        tour_description=tour_description,
+        tour_body=tour_body,
+        INDEXED_LANGUAGES=INDEXED_LANGUAGES,
     )
 
     # flask-wtf орнатылмаған болса, шаблон құламауы үшін
@@ -9616,6 +9682,16 @@ def _tour_form_data():
         "price_basic": _int_money(form.get("price_basic")),
         "price_plus": _int_money(form.get("price_plus")),
         "price_deluxe": _int_money(form.get("price_deluxe")),
+
+        # Әр тілдегі мәтін. description — ағылшыны, жоғарыда тұр.
+        "description_kz": (form.get("description_kz") or "").strip(),
+        "description_ru": (form.get("description_ru") or "").strip(),
+        "description_zh": (form.get("description_zh") or "").strip(),
+
+        "body_en": (form.get("body_en") or "").strip(),
+        "body_kz": (form.get("body_kz") or "").strip(),
+        "body_ru": (form.get("body_ru") or "").strip(),
+        "body_zh": (form.get("body_zh") or "").strip(),
     }
 
 
@@ -9636,6 +9712,18 @@ def _tour_view(tour):
     custom = any(int(getattr(tour, "price_" + code, 0) or 0) > 0
                  for code in ("basic", "plus", "deluxe"))
 
+    # Қай тілде мәтін жазылған — тізімде бірден көрінсін
+    text_langs = []
+
+    for code in INDEXED_LANGUAGES:
+        column = "description" if code == "en" else "description_" + code
+
+        text_langs.append({
+            "code": code.upper(),
+            "desc": bool((getattr(tour, column, "") or "").strip()),
+            "body": bool((getattr(tour, "body_" + code, "") or "").strip()),
+        })
+
     return {
         "tour": tour,
         "days": days,
@@ -9643,6 +9731,7 @@ def _tour_view(tour):
         "custom_prices": custom,
         "routes": TourRoute.query.filter_by(tour_id=tour.id).count(),
         "one_day": days == 1,
+        "text_langs": text_langs,
     }
 
 

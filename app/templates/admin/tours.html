@@ -13,6 +13,48 @@
 
 {% block content %}
 
+<style>
+/* Тіл белгілері: қай тілде мәтін жазылған */
+.tour-item-langs {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 6px 0 0;
+}
+
+.tour-item-langs small {
+    margin-left: 4px;
+    color: #8a929c;
+    font-size: 12px;
+}
+
+.lang-chip {
+    display: inline-block;
+    min-width: 30px;
+    text-align: center;
+    padding: 2px 6px;
+    border-radius: 5px;
+    border: 1px solid #dfe3e8;
+    background: #f6f7f9;
+    color: #9aa2ac;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .3px;
+}
+
+.lang-chip.is-part {
+    border-color: #f0c38a;
+    background: #fdf3e6;
+    color: #a9701f;
+}
+
+.lang-chip.is-full {
+    border-color: #8fcf96;
+    background: #eaf7eb;
+    color: #2f7a38;
+}
+</style>
+
 {% if items %}
 
 <div class="tour-list-admin">
@@ -34,6 +76,15 @@
                 {{ t.duration or '—' }}
                 · {{ v.routes }} маршрут(ов)
                 {% if t.code %}· <code>{{ t.code }}</code>{% endif %}
+            </p>
+
+            {# На каком языке уже написан текст — видно сразу по списку #}
+            <p class="tour-item-langs">
+                {% for lang in v.text_langs %}
+                <span class="lang-chip{% if lang.desc and lang.body %} is-full{% elif lang.desc or lang.body %} is-part{% endif %}"
+                      title="{% if lang.desc and lang.body %}Описание и полный текст готовы{% elif lang.body %}Есть только полный текст{% elif lang.desc %}Есть только описание{% else %}Текста нет{% endif %}">{{ lang.code }}</span>
+                {% endfor %}
+                <small>текст для поиска</small>
             </p>
 
             <!-- цены -->

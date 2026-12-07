@@ -100,6 +100,28 @@ class Tour(db.Model):
     # режимінде. Ұзақ турларға ыңғайлы: жалғыз адамға тым қымбат.
     group_only = db.Column(db.Boolean, default=False)
 
+    # --- ӘР ТІЛДЕГІ МӘТІН ---
+    # Бұрын сипаттама бір ғана өрісте (description, ағылшынша)
+    # тұратын. Сондықтан орысша бетте де ағылшынша сипаттама
+    # шығатын — Google нәтижесінде де солай көрінетін.
+    #
+    # Енді әр тілдің өзінікі бар. description — ағылшыны,
+    # орны өзгермейді (ескі база бұзылмасын).
+
+    description_kz = db.Column(db.Text, default="")
+    description_ru = db.Column(db.Text, default="")
+    description_zh = db.Column(db.Text, default="")
+
+    # --- ТУРДЫҢ ТОЛЫҚ МӘТІНІ ---
+    # Google үшін ең маңыздысы. Бәсекелестерде әр турға 800–1500
+    # сөз мәтін бар (маршрут күн-күнге, не кіреді, жиі сұрақтар),
+    # ал бізде бар болғаны бірнеше жол. Бұл өрістер сол мәтінге.
+
+    body_en = db.Column(db.Text, default="")
+    body_kz = db.Column(db.Text, default="")
+    body_ru = db.Column(db.Text, default="")
+    body_zh = db.Column(db.Text, default="")
+
 
 class TourRoute(db.Model):
     id = db.Column(
