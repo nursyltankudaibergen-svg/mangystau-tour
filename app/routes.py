@@ -1312,6 +1312,11 @@ def render_tour_text(value):
 
     Мәтін алдымен ЭКРАНДАЛАДЫ, сондықтан админкадан HTML
     енгізу мүмкін емес.
+
+    «## Тақырып» бөлімдері екеуден көп болса, олар ЖИНАҚТАЛҒАН
+    блокқа айналады: бірінші бөлім ашық, қалғаны басқанда
+    ашылады. 600 сөз бірден төгіліп тұрмайды, бірақ мәтіннің
+    бәрі беттің кодында қалады — Google оны толық оқиды.
     """
 
     text = (value or "").replace("\r\n", "\n").replace("\r", "\n").strip()
@@ -1319,12 +1324,20 @@ def render_tour_text(value):
     if not text:
         return Markup("")
 
-    out = []
+    # Бірінші «##» дейінгі бөлік — кіріспе, ол әрқашан көрінеді
+    intro = []
+
+    # [(тақырып, [html бөліктері]), ...]
+    sections = []
+
     bullets = []
+
+    def target():
+        return sections[-1][1] if sections else intro
 
     def flush_bullets():
         if bullets:
-            out.append("<ul>{}</ul>".format(
+            target().append("<ul>{}</ul>".format(
                 "".join("<li>{}</li>".format(x) for x in bullets)
             ))
             del bullets[:]
@@ -1343,24 +1356,47 @@ def render_tour_text(value):
             if not line:
                 continue
 
-            safe = str(escape(line))
-
             if line.startswith("### "):
                 flush_bullets()
-                out.append("<h5>{}</h5>".format(str(escape(line[4:].strip()))))
+                target().append(
+                    "<h5>{}</h5>".format(str(escape(line[4:].strip())))
+                )
 
             elif line.startswith("## "):
                 flush_bullets()
-                out.append("<h4>{}</h4>".format(str(escape(line[3:].strip()))))
+                sections.append((str(escape(line[3:].strip())), []))
 
             elif line.startswith("- "):
                 bullets.append(str(escape(line[2:].strip())))
 
             else:
                 flush_bullets()
-                out.append("<p>{}</p>".format(safe))
+                target().append("<p>{}</p>".format(str(escape(line))))
 
         flush_bullets()
+
+    out = list(intro)
+
+    # Бөлім біреу ғана болса, жинақтаудың мәні жоқ
+    if len(sections) < 2:
+
+        for head, blocks in sections:
+            out.append("<h4>{}</h4>".format(head))
+            out.extend(blocks)
+
+        return Markup("".join(out))
+
+    for index, (head, blocks) in enumerate(sections):
+        out.append(
+            '<details class="tour-sec"{open}>'
+            '<summary><span>{head}</span></summary>'
+            '<div class="tour-sec-body">{body}</div>'
+            '</details>'.format(
+                open=" open" if index == 0 else "",
+                head=head,
+                body="".join(blocks),
+            )
+        )
 
     return Markup("".join(out))
 

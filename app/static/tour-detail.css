@@ -1536,3 +1536,74 @@
 .tour-long-text h5 + p {
     margin-top: 0;
 }
+
+/* Турдың өз мәтіні бар бетте блоктар бір бағанға тұрады:
+   600–700 сөз тар бағанда оқылмайды */
+.detail-columns.is-stacked {
+    grid-template-columns: 1fr;
+}
+
+
+/* =========================================================
+   ЖИНАҚТАЛАТЫН БӨЛІМДЕР
+   =========================================================
+   600–700 сөз бірден төгіліп тұрмауы үшін «## Тақырып»
+   бөлімдері ашылып-жабылатын блокқа айналады. Мәтін беттің
+   кодында толық қалады — Google оны бәрібір оқиды. */
+
+.tour-long-text details.tour-sec {
+    border-top: 1px solid rgba(255, 255, 255, .08);
+}
+
+.tour-long-text details.tour-sec:first-of-type {
+    border-top: 0;
+}
+
+.tour-long-text summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 0;
+    cursor: pointer;
+    list-style: none;
+    color: #e8edf3;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: .2px;
+}
+
+/* Браузердің өз үшбұрышын жасырамыз */
+.tour-long-text summary::-webkit-details-marker {
+    display: none;
+}
+
+.tour-long-text summary::after {
+    content: "";
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    margin-right: 2px;
+    border-right: 2px solid #FF5A00;
+    border-bottom: 2px solid #FF5A00;
+    transform: rotate(45deg) translate(-2px, -2px);
+    transition: transform .18s ease;
+}
+
+.tour-long-text details[open] > summary::after {
+    transform: rotate(-135deg) translate(-2px, -2px);
+}
+
+.tour-long-text summary:hover {
+    color: #fff;
+}
+
+.tour-sec-body {
+    display: grid;
+    gap: 11px;
+    padding: 2px 0 15px;
+}
+
+.tour-sec-body > h5:first-child {
+    margin-top: 0;
+}

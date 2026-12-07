@@ -197,8 +197,13 @@
             {% endif %}
 
 
-            <!-- ---------- ITINERARY INTRO + INCLUDED ---------- -->
-            <div class="detail-columns">
+            <!-- ---------- ITINERARY INTRO + ТУР ТУРАЛЫ ---------- -->
+            {# Админкадан жазылған мәтін бар болса, ол екінші блоктың
+               орнын алады. Ұзын мәтін тар бағанда оқылмайтындықтан,
+               ондай жағдайда блоктар бір бағанға тұрады. #}
+            {% set tour_long_text = tour_body(tour, language) %}
+
+            <div class="detail-columns{% if tour_long_text %} is-stacked{% endif %}">
 
                 <section class="detail-block">
 
@@ -221,6 +226,20 @@
 
                 </section>
 
+                {% if tour_long_text %}
+                <section class="detail-block detail-block-text">
+
+                    <p class="section-label">{{ tr.get('tour_text_label', 'About this tour') }}</p>
+                    <h3>{{ tour.title }}</h3>
+
+                    <div class="included-text tour-long-text">
+                        {{ render_tour_text(tour_long_text) }}
+                    </div>
+
+                </section>
+                {% else %}
+                {# Бұл тілде мәтін жазылмаған — ескі жалпы мәтін тұрады,
+                   әйтпесе беттің сол жері мүлде бос қалады #}
                 <section class="detail-block detail-block-included">
 
                     <p class="section-label">{{ tr.what_included }}</p>
@@ -230,22 +249,6 @@
                         {% for paragraph in INCLUDED_TEXT %}
                         <p>{{ L(paragraph, language) }}</p>
                         {% endfor %}
-                    </div>
-
-                </section>
-
-                {# Админкадан жазылатын толық мәтін. Әр тілде өзінше,
-                   жазылмаған тілде бұл бөлім мүлде шықпайды. #}
-                {% set tour_long_text = tour_body(tour, language) %}
-
-                {% if tour_long_text %}
-                <section class="detail-block detail-block-text">
-
-                    <p class="section-label">{{ tr.get('tour_text_label', 'About this tour') }}</p>
-                    <h3>{{ tour.title }}</h3>
-
-                    <div class="included-text tour-long-text">
-                        {{ render_tour_text(tour_long_text) }}
                     </div>
 
                 </section>
