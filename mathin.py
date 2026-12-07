@@ -20,6 +20,7 @@
 сай болуы керек. Бұл — драфт, соңғы нұсқа емес.
 """
 
+import re
 import sys
 
 from app import create_app, db
@@ -404,6 +405,34 @@ INTRO = {
               "never see.",
     },
 
+    "day7": {
+        "ru": "Семидневная джип-экспедиция по Мангистау из Актау — самый "
+              "длинный наш маршрут. Семь дней, шесть ночей в палатках и "
+              "места, до которых за выходные не добраться: впадина "
+              "Карынжарык, урочище Онере, барханы Сенек и целый день в "
+              "Бозжыре.\n\n"
+              "Неделя даёт то, чего не даёт короткий тур: в Каратау Байкиси "
+              "и на Тузбаир мы заезжаем дважды, в разные дни и при разном "
+              "свете. Одно и то же место выглядит по-другому.",
+
+        "kz": "Ақтаудан жеті күндік Маңғыстау джип экспедициясы — ең ұзақ "
+              "маршрутымыз. Жеті күн, шатырда алты түн және демалыс "
+              "күндерінде жете алмайтын жерлер: Қарынжарық ойысы, Онере "
+              "шатқалы, Сенек барқандары және Бозжырада толық бір күн.\n\n"
+              "Бір апта қысқа тур бере алмайтынды береді: Қаратау Байқиысы "
+              "мен Тұзбайырға екі рет, әртүрлі күні және әртүрлі жарықта "
+              "барамыз. Бір жердің өзі мүлде басқаша көрінеді.",
+
+        "en": "A seven-day jeep expedition through Mangystau from Aktau is "
+              "the longest route we run. Seven days, six nights in tents and "
+              "places a weekend trip never reaches: the Karynzharyk "
+              "depression, the Onere tract, the Senek dunes and a full day "
+              "in Bozzhyra.\n\n"
+              "A week gives you what a short tour cannot: we visit Karatau "
+              "Baykisi and Tuzbayr twice, on different days and in different "
+              "light. The same place looks nothing like itself.",
+    },
+
     "day6": {
         "ru": "Шестидневный гранд-тур по Мангистау из Актау — самая полная "
               "программа. Шесть дней в пустыне, пять ночей, и места, до "
@@ -729,6 +758,119 @@ DAYS = {
         ],
     },
 
+    "day7": {
+        "ru": [
+            ("День 1. Актау — Акеспе — Торыш — Коккала — Шеркала — Айракты",
+             "Встречаем вас в отеле или аэропорту Актау. Побережье Акеспе, "
+             "затем долина Торыш — прогулка среди каменных шаров, оставшихся "
+             "от древнего океана Тетис. Через урочище Коккала к горе Шеркала "
+             "и ночёвка в Долине замков Айракты. Обед и ужин в поле."),
+            ("День 2. Онере — Карынжарык",
+             "После завтрака выезжаем к урочищу Онере — прогулка среди "
+             "скальных образований. Дальше впадина Карынжарык: огромная "
+             "котловина с меловыми обрывами и цветными склонами. Прогулки и "
+             "съёмка, ночёвка в Карынжарыке."),
+            ("День 3. Каратау Байкиси — Тузбаир",
+             "Ущелье Каратау Байкиси — прогулка и съёмка, затем солончак "
+             "Тузбаир: белая равнина в обрамлении известняковых обрывов. "
+             "Смотрим панорамы, спускаемся в нижнюю часть. Ночёвка на "
+             "Тузбаире."),
+            ("День 4. Барханы Сенек — Бокты — Кызылкуп",
+             "Прогулка и съёмка среди песчаных барханов Сенек. Дальше гора "
+             "Бокты — та самая полосатая пирамида с банкноты в 1000 тенге, "
+             "и урочище Кызылкуп с красно-белыми слоистыми холмами. "
+             "Ночёвка в Кызылкупе."),
+            ("День 5. Бозжыра: Марсианская панорама — Гребень дракона — Клыки",
+             "Целый день в Бозжыре. Верхняя, средняя и нижняя панорамы: "
+             "«Марсианская панорама», «Гребень дракона» и смотровая площадка "
+             "«Клыки дракона» над стометровыми обрывами. Ночуем у скал — "
+             "здесь самые красивые рассветы маршрута."),
+            ("День 6. Каратау Байкиси — Тузбаир",
+             "Возвращаемся в ущелье Каратау Байкиси и на Тузбаир, чтобы "
+             "увидеть их при другом свете: больше времени на прогулки, "
+             "каменная арка и съёмка среди белых обрывов. Ночёвка на "
+             "Тузбаире."),
+            ("День 7. Ыбыкты-Сай — Караман-Ата — Актау",
+             "Последние остановки маршрута: каньон Ыбыкты-Сай, затем "
+             "подземная мечеть и некрополь Караман-Ата. Прогулки и съёмка, "
+             "после обеда дорога в Актау с прибытием вечером."),
+        ],
+        "kz": [
+            ("1-күн. Ақтау — Ақеспе — Торыш — Көккала — Шерқала — Айрақты",
+             "Сізді Ақтаудағы қонақүйден немесе әуежайдан аламыз. Ақеспе "
+             "жағалауы, одан соң Торыш даласы — ежелгі Тетис мұхитынан қалған "
+             "тас шарлардың арасында серуен. Көккала шатқалы арқылы Шерқала "
+             "тауына барып, Айрақты қамалдар аңғарында түнейміз. Түскі және "
+             "кешкі ас далада."),
+            ("2-күн. Онере — Қарынжарық",
+             "Таңғы астан соң Онере шатқалына шығамыз — жартас пішіндерінің "
+             "арасында серуен. Әрі қарай Қарынжарық ойысы: бор жарлары мен "
+             "түрлі-түсті беткейлері бар алып қазаншұңқыр. Серуен мен "
+             "түсірілім, түнеу Қарынжарықта."),
+            ("3-күн. Қаратау Байқиысы — Тұзбайыр",
+             "Қаратау Байқиысы шатқалы — серуен және түсірілім, одан соң "
+             "Тұзбайыр соры: әктас жарларымен көмкерілген ақ жазық. "
+             "Панорамаларды көріп, төменгі бөлігіне түсеміз. Тұзбайырда "
+             "түнейміз."),
+            ("4-күн. Сенек барқандары — Бөкті — Қызылқұп",
+             "Сенек құм барқандарының арасында серуен мен түсірілім. Әрі "
+             "қарай Бөкті тауы — 1000 теңгелік банкнотта бейнеленген сол "
+             "жолақты пирамида, және қызыл-ақ қабатты төбелері бар Қызылқұп "
+             "шатқалы. Қызылқұпта түнейміз."),
+            ("5-күн. Бозжыра: Марс панорамасы — Айдаһар жотасы — Азулар",
+             "Бозжырада толық бір күн. Жоғарғы, ортаңғы және төменгі "
+             "панорамалар: «Марс панорамасы», «Айдаһар жотасы» және жүз "
+             "метрлік жарлар үстіндегі «Айдаһар азулары» шолу алаңы. Жартас "
+             "түбінде түнейміз — маршруттың ең әдемі таңы осында."),
+            ("6-күн. Қаратау Байқиысы — Тұзбайыр",
+             "Қаратау Байқиысы шатқалы мен Тұзбайырға қайта ораламыз — оларды "
+             "басқа жарықта көру үшін: серуенге көбірек уақыт, тас доға және "
+             "ақ жарлар арасындағы түсірілім. Тұзбайырда түнейміз."),
+            ("7-күн. Ыбықты-Сай — Қараман-Ата — Ақтау",
+             "Маршруттың соңғы аялдамалары: Ыбықты-Сай шатқалы, одан соң "
+             "Қараман-Ата жерасты мешіті мен кесенесі. Серуен мен түсірілім, "
+             "түскі астан кейін Ақтауға қайтамыз, кешке жетеміз."),
+        ],
+        "en": [
+            ("Day 1. Aktau — Akespe — Torysh — Kokala — Sherkala — Airakty",
+             "Meet your guide at your hotel or the airport in Aktau. The "
+             "Akespe coast, then the Torysh valley for a walk among the "
+             "spherical concretions left by the ancient Tethys Ocean. "
+             "Transfer through the Kokala tract to Mount Sherkala, and the "
+             "night in the Airakty Valley of Castles."),
+            ("Day 2. Onere — Karynzharyk",
+             "Breakfast and departure. A walk among the rock formations of "
+             "the Onere tract, then the Karynzharyk depression — a vast basin "
+             "of chalk cliffs and colourful slopes. Walks and photo sessions, "
+             "and the night at Karynzharyk."),
+            ("Day 3. Karatau Baykisi — Tuzbayr",
+             "A walk and photo session in the Karatau Baykisi gorge, then the "
+             "Tuzbayr salt marsh — a vast white plain framed by limestone "
+             "cliffs. We take in the panoramas and walk the lower part. The "
+             "night at Tuzbayr."),
+            ("Day 4. Senek sand dunes — Bokty — Kyzylkup",
+             "A walk and photo session among the Senek sand dunes. On to "
+             "Mount Bokty, the striped pyramid depicted on the 1000 tenge "
+             "banknote, and then the Kyzylkup tract with its red and white "
+             "layered hills. The night at Kyzylkup."),
+            ("Day 5. Bozzhyra: Mars Panorama — Dragon Crest — Dragon Fangs",
+             "A full day at the Bozzhyra tract. The upper, middle and lower "
+             "panoramas: the Martian Panorama, the Dragon Crest and the "
+             "Dragon Fangs observation deck above the hundred-metre cliffs. "
+             "We camp by the rocks — the finest sunrises of the route."),
+            ("Day 6. Karatau Baykisi — Tuzbayr",
+             "We return to the Karatau Baykisi gorge and the Tuzbayr salt "
+             "marsh to see them in different light: more time for walks, the "
+             "natural arch and photo sessions among the white cliffs. The "
+             "night at Tuzbayr."),
+            ("Day 7. Ybykty-Sai — Karaman-Ata — Aktau",
+             "The last stops on the route: the Ybykty-Sai canyon and the "
+             "Karaman-Ata underground mosque and necropolis. Walks and photo "
+             "sessions, then the transfer back to Aktau, arriving in the "
+             "evening."),
+        ],
+    },
+
     "day6": {
         "ru": [
             ("День 1. Актау — Жыгылган — Карамсай — Шакпак-Ата",
@@ -883,6 +1025,49 @@ DESC = {
               "Akespe, Tuzbair and a full day in Bozzhyra. Five nights in "
               "tents, meals and gear included.",
     },
+    "day7": {
+        "ru": "Семидневная джип-экспедиция по Мангистау из Актау: "
+              "Карынжарык, Онере, барханы Сенек, целый день в Бозжыре. "
+              "Шесть ночей в палатках, питание включено.",
+        "kz": "Ақтаудан жеті күндік Маңғыстау джип экспедициясы: Қарынжарық, "
+              "Онере, Сенек барқандары, Бозжырада толық бір күн. Шатырда "
+              "алты түн, тамақ кіреді.",
+        "en": "A seven-day Mangystau jeep expedition from Aktau: Karynzharyk, "
+              "Onere, the Senek dunes and a full day in Bozzhyra. Six nights "
+              "in tents, meals included.",
+    },
+}
+
+
+# ===========================================================================
+#  ТУРҒА ТӘН ҚОСЫМША БӨЛІМ
+# ===========================================================================
+# Ортақ мәтіннен кейін қосылады. Әзірге тек жеті күндікте бар.
+
+EXTRA = {
+
+    "day7": {
+        "ru": """## Что можно добавить за отдельную плату
+
+- Ночёвка в гостинице или юрте вместо палатки
+- Англоговорящий гид
+- Съёмка на дрон
+- Душ и туалет в кемпинге""",
+
+        "kz": """## Қосымша ақыға не қосуға болады
+
+- Шатырдың орнына қонақүйде немесе киіз үйде түнеу
+- Ағылшынша сөйлейтін гид
+- Дронмен түсіру
+- Кемпингте душ пен дәретхана""",
+
+        "en": """## Available for an extra charge
+
+- A hotel or yurt night instead of a tent
+- An English-speaking guide
+- Drone footage
+- A camp shower and toilet""",
+    },
 }
 
 
@@ -904,6 +1089,9 @@ def build_body(code, lang):
 
     parts.append(MEETING[lang])
     parts.append(COMMON[lang])
+
+    if code in EXTRA:
+        parts.append(EXTRA[code][lang])
 
     return "\n\n".join(parts)
 
@@ -949,6 +1137,40 @@ FIELD = {
 }
 
 
+# Атауынан турды тану: кодты админкада басқаша жазып қойсақ та,
+# скрипт дұрыс мәтінді табады
+WORDS = (
+    ("seven", "day7"), ("six", "day6"), ("five", "day5"),
+    ("four", "day4"), ("three", "day3"), ("two", "day2"),
+    ("one", "day1"),
+)
+
+
+def tour_code(tour):
+    """Турдың мәтін кілті. Алдымен коды, болмаса атауы бойынша."""
+
+    code = (getattr(tour, "code", "") or "").strip().lower()
+
+    if code in INTRO:
+        return code
+
+    text = "{} {}".format(
+        getattr(tour, "title", "") or "",
+        getattr(tour, "duration", "") or "",
+    ).lower()
+
+    for word, target in WORDS:
+        if word in text:
+            return target
+
+    found = re.search(r"([1-7])", text)
+
+    if found:
+        return "day" + found.group(1)
+
+    return code
+
+
 def main():
     zhaz = "--zhaz" in sys.argv
     basyp = "--basyp" in sys.argv
@@ -969,11 +1191,12 @@ def main():
 
         for tour in tours:
 
-            code = (tour.code or "").strip()
+            code = tour_code(tour)
 
             print("")
             print("=" * 66)
-            print("{}  (код: {})".format(tour.title, code or "жоқ"))
+            print("{}  (код: {})".format(
+                tour.title, (tour.code or "").strip() or "жоқ"))
             print("=" * 66)
 
             if code not in INTRO:
