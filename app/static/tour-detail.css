@@ -1482,3 +1482,57 @@
         padding: 22px 20px;
     }
 }
+/* =========================================================
+   ТУРДЫҢ ТОЛЫҚ МӘТІНІ
+   =========================================================
+   Админкадан жазылады: «## Тақырып» және «- тармақ».
+   Google үшін ең маңызды мәтін осы, сондықтан қалған
+   абзацтардан гөрі оқылымдырақ етіп қойдық. */
+
+.tour-long-text h4 {
+    margin: 10px 0 0;
+    color: #e8edf3;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: .2px;
+}
+
+.tour-long-text h4:first-child {
+    margin-top: 0;
+}
+
+.tour-long-text ul {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 7px;
+}
+
+.tour-long-text li {
+    color: #8b939e;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* Бірінші абзац ашық түсті болу ережесі тек кіріспеге керек —
+   толық мәтінде барлық абзац бірдей болғаны дұрыс */
+.tour-long-text p:first-child {
+    color: #8b939e;
+    font-size: 13px;
+}
+
+.tour-long-text h4 + p,
+.tour-long-text h4 + ul {
+    margin-top: 0;
+}
+
+.tour-long-text h5 {
+    margin: 8px 0 0;
+    color: #cfd5dd;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+.tour-long-text h5 + p {
+    margin-top: 0;
+}

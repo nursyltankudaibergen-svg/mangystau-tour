@@ -1300,6 +1300,71 @@ def tour_description(tour, language=None):
     return Tr(language).get("seo_tour_desc", "")
 
 
+def render_tour_text(value):
+    """
+    Админкадан келген мәтінді HTML-ге айналдырады.
+
+    Қолдайтыны төртеу ғана — артығы керек емес:
+        ## Тақырып      → бөлім тақырыбы
+        ### Тақырып     → ішкі тақырып (мысалы «1-күн»)
+        - тармақ        → тізім
+        бос жол         → жаңа абзац
+
+    Мәтін алдымен ЭКРАНДАЛАДЫ, сондықтан админкадан HTML
+    енгізу мүмкін емес.
+    """
+
+    text = (value or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+
+    if not text:
+        return Markup("")
+
+    out = []
+    bullets = []
+
+    def flush_bullets():
+        if bullets:
+            out.append("<ul>{}</ul>".format(
+                "".join("<li>{}</li>".format(x) for x in bullets)
+            ))
+            del bullets[:]
+
+    for block in text.split("\n\n"):
+
+        block = block.strip()
+
+        if not block:
+            continue
+
+        for line in block.split("\n"):
+
+            line = line.strip()
+
+            if not line:
+                continue
+
+            safe = str(escape(line))
+
+            if line.startswith("### "):
+                flush_bullets()
+                out.append("<h5>{}</h5>".format(str(escape(line[4:].strip()))))
+
+            elif line.startswith("## "):
+                flush_bullets()
+                out.append("<h4>{}</h4>".format(str(escape(line[3:].strip()))))
+
+            elif line.startswith("- "):
+                bullets.append(str(escape(line[2:].strip())))
+
+            else:
+                flush_bullets()
+                out.append("<p>{}</p>".format(safe))
+
+        flush_bullets()
+
+    return Markup("".join(out))
+
+
 def tour_body(tour, language=None):
     """
     Турдың толық мәтіні — бет соңындағы бөлім.
@@ -6458,6 +6523,7 @@ def _register_template_helpers(state):
         booking_total=booking_total,
         tour_description=tour_description,
         tour_body=tour_body,
+        render_tour_text=render_tour_text,
         INDEXED_LANGUAGES=INDEXED_LANGUAGES,
     )
 

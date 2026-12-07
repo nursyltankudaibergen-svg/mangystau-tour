@@ -244,12 +244,8 @@
                     <p class="section-label">{{ tr.get('tour_text_label', 'About this tour') }}</p>
                     <h3>{{ tour.title }}</h3>
 
-                    <div class="included-text">
-                        {% for paragraph in tour_long_text.replace('\r\n', '\n').split('\n\n') %}
-                        {% if paragraph.strip() %}
-                        <p>{{ paragraph.strip() | nl2br }}</p>
-                        {% endif %}
-                        {% endfor %}
+                    <div class="included-text tour-long-text">
+                        {{ render_tour_text(tour_long_text) }}
                     </div>
 
                 </section>
