@@ -205,6 +205,10 @@
 
             <div class="detail-columns{% if tour_long_text %} is-stacked{% endif %}">
 
+                {# Кездесу уақыты мен жолға шығу — турдың өз мәтінінің
+                   ішінде. Сондықтан мәтін жазылған тілде бұл блок
+                   шықпайды, әйтпесе бір нәрсе екі рет тұрар еді. #}
+                {% if not tour_long_text %}
                 <section class="detail-block">
 
                     <p class="section-label">{{ tr.itinerary }}</p>
@@ -225,6 +229,7 @@
                     </ol>
 
                 </section>
+                {% endif %}
 
                 {% if tour_long_text %}
                 <section class="detail-block detail-block-text">

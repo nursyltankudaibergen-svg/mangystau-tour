@@ -217,6 +217,63 @@ emergencies.""",
 
 
 # ===========================================================================
+#  ТУР ҚАЛАЙ БАСТАЛАДЫ
+# ===========================================================================
+# Бұрын бұл бет басында бөлек блок болатын, бірақ мәтіні тек
+# ағылшынша еді. Енді ол да турдың өз мәтінінің ішінде.
+
+MEETING = {
+
+    "ru": """## Как начинается тур
+
+### 08:30 — аэропорт Актау
+Встречаем вас в международном аэропорту Актау и довозим до точки
+старта экспедиции.
+
+### 09:00 — отели Актау
+Гостей, которые остановились в отелях Актау, забираем прямо от
+гостиницы.
+
+### Сборы перед выездом
+Когда все в сборе, делаем последние приготовления и выезжаем в
+сторону пустыни.""",
+
+    "kz": """## Тур қалай басталады
+
+### 08:30 — Ақтау әуежайы
+Ақтау халықаралық әуежайында қарсы алып, экспедиция басталатын
+нүктеге жеткіземіз.
+
+### 09:00 — Ақтаудағы қонақүйлер
+Ақтаудағы қонақүйде тұрған қонақтарды тікелей қонақүйден аламыз.
+
+### Жолға дайындық
+Барлығы жиналған соң соңғы дайындықты жасап, шөл жаққа шығамыз.""",
+
+    "en": """## How the tour starts
+
+### 08:30 — Aktau airport
+We meet you at Aktau International Airport and take you to the
+starting point of the expedition.
+
+### 09:00 — Aktau hotels
+Guests staying in Aktau hotels are picked up directly from their
+accommodation.
+
+### Getting ready to leave
+Once everyone is together we make the final preparations and head
+out towards the desert.""",
+}
+
+# Қыстыру осы тақырыптың алдына жасалады
+ANCHOR = {
+    "ru": "## Что входит в цену",
+    "kz": "## Бағаға не кіреді",
+    "en": "## What is included",
+}
+
+
+# ===========================================================================
 #  ӘР ТУРДЫҢ КІРІСПЕСІ
 # ===========================================================================
 # Бірінші абзац — Google іздеу сөздері тұратын жер.
@@ -845,9 +902,44 @@ def build_body(code, lang):
         parts.append("### " + title)
         parts.append(text)
 
+    parts.append(MEETING[lang])
     parts.append(COMMON[lang])
 
     return "\n\n".join(parts)
+
+
+def ensure_meeting(body, lang):
+    """
+    Базада тұрған мәтінге «Тур қалай басталады» бөлімін қосады.
+
+    Мәтінді ҚАЙТА ЖАЗБАЙДЫ — тек жетпей тұрған бөлімді
+    қыстырады. Сондықтан админкадан өзіңіз түзеткен жерлер
+    сол күйі қалады.
+
+    Қайтарады: (жаңа мәтін, өзгерді ме).
+    """
+
+    body = (body or "").replace("\r\n", "\n").strip()
+
+    if not body:
+        return body, False
+
+    head = MEETING[lang].split("\n", 1)[0]
+
+    # Әлдеқашан бар — тиіспейміз
+    if head in body:
+        return body, False
+
+    anchor = ANCHOR[lang]
+    index = body.find(anchor)
+
+    if index == -1:
+        # Таныс құрылым емес — соңына қосамыз
+        return body + "\n\n" + MEETING[lang], True
+
+    return (
+        body[:index] + MEETING[lang] + "\n\n" + body[index:]
+    ).strip(), True
 
 
 FIELD = {
@@ -872,6 +964,7 @@ def main():
             return
 
         zhazylady = 0
+        qystyryldy = 0
         otkizildi = 0
 
         for tour in tours:
@@ -892,27 +985,55 @@ def main():
 
                 desc_field, body_field = FIELD[lang]
 
-                desc_new = DESC[code][lang]
-                body_new = build_body(code, lang)
+                # --- қысқа сипаттама ---
 
-                for field, value in ((desc_field, desc_new),
-                                     (body_field, body_new)):
+                bar = (getattr(tour, desc_field, "") or "").strip()
 
-                    bar = (getattr(tour, field, "") or "").strip()
-
-                    if bar and not basyp:
-                        print("  {:<16} толы, тиіспедік ({} таңба)".format(
-                            field, len(bar)))
-                        otkizildi += 1
-                        continue
-
+                if bar and not basyp:
+                    print("  {:<16} толы, тиіспедік ({} таңба)".format(
+                        desc_field, len(bar)))
+                    otkizildi += 1
+                else:
+                    value = DESC[code][lang]
                     print("  {:<16} {} таңба{}".format(
-                        field, len(value),
+                        desc_field, len(value),
                         " (БАСЫП ЖАЗЫЛАДЫ)" if bar else ""))
 
                     if zhaz:
-                        setattr(tour, field, value)
+                        setattr(tour, desc_field, value)
                         zhazylady += 1
+
+                # --- толық мәтін ---
+
+                bar = (getattr(tour, body_field, "") or "").strip()
+
+                if not bar or basyp:
+                    value = build_body(code, lang)
+                    print("  {:<16} {} таңба{}".format(
+                        body_field, len(value),
+                        " (БАСЫП ЖАЗЫЛАДЫ)" if bar else ""))
+
+                    if zhaz:
+                        setattr(tour, body_field, value)
+                        zhazylady += 1
+
+                    continue
+
+                # Мәтін бар — қайта жазбаймыз, тек жетпейтін
+                # бөлімді қыстырамыз
+                patched, changed = ensure_meeting(bar, lang)
+
+                if changed:
+                    print("  {:<16} «тур қалай басталады» қыстырылды".format(
+                        body_field))
+
+                    if zhaz:
+                        setattr(tour, body_field, patched)
+                        qystyryldy += 1
+                else:
+                    print("  {:<16} толы, тиіспедік ({} таңба)".format(
+                        body_field, len(bar)))
+                    otkizildi += 1
 
         print("")
         print("=" * 66)
@@ -920,6 +1041,9 @@ def main():
         if zhaz:
             db.session.commit()
             print("Базаға жазылды: {} өріс.".format(zhazylady))
+            if qystyryldy:
+                print("Бар мәтінге бөлім қыстырылды: {} өріс."
+                      .format(qystyryldy))
             if otkizildi:
                 print("Тиіспеген (толы) өріс: {}. Басып жазу үшін "
                       "--basyp қосыңыз.".format(otkizildi))
