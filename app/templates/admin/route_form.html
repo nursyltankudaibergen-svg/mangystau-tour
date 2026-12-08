@@ -13,6 +13,50 @@
 
 {% block content %}
 
+<style>
+/* Тілдер бойынша мәтін блогы. Админканың ортақ файлын
+   қозғамас үшін стилі осында тұр. */
+.lang-hint {
+    margin: 0 0 14px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #5b6472;
+}
+
+.lang-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #e3e6ea;
+    padding-bottom: 10px;
+}
+
+.lang-tab {
+    border: 1px solid #d8dde3;
+    background: #fff;
+    color: #39414d;
+    border-radius: 7px;
+    padding: 7px 14px;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.lang-tab:hover { border-color: #b9c1cb; }
+
+.lang-tab.is-active {
+    background: #FF5A00;
+    border-color: #FF5A00;
+    color: #fff;
+}
+
+.lang-pane { display: none; }
+.lang-pane.is-active { display: block; }
+
+.lang-card textarea { font-family: inherit; line-height: 1.5; }
+</style>
+
 <form
     method="POST"
     enctype="multipart/form-data"
@@ -41,27 +85,8 @@
                 </select>
             </label>
 
-            <label class="form-field">
-                <span>Название <em>*</em></span>
-                <input
-                    type="text"
-                    name="title"
-                    value="{{ route.title if route else '' }}"
-                    placeholder="AKTAU • KARAMSAI • SHAKPAK-ATA"
-                    required
-                >
-                <small>Этот текст показывается на карточке маршрута</small>
-            </label>
-
-            <label class="form-field">
-                <span>Описание</span>
-                <textarea
-                    name="description"
-                    rows="6"
-                    placeholder="Как проходит день: куда едем, что смотрим, где ночуем"
-                >{{ route.description if route else '' }}</textarea>
-                <small>Показывается в окне, которое открывается по клику</small>
-            </label>
+            {# Название и описание переехали в блок
+               «Текст по языкам» ниже #}
 
             <label class="form-field">
                 <span>Примечание</span>
@@ -167,6 +192,60 @@
 
     </div>
 
+    <!-- ===================== ТЕКСТ ПО ЯЗЫКАМ ===================== -->
+    {% set text_langs = [('ru', 'Русский'), ('kz', 'Қазақша'),
+                         ('en', 'English'), ('zh', '中文')] %}
+
+    <section class="admin-card lang-card">
+
+        <div class="admin-card-head"><h2>Текст маршрута по языкам</h2></div>
+
+        <p class="lang-hint">
+            <strong>Название</strong> — строка на карточке маршрута,
+            её видно сразу на странице тура.
+            <strong>Описание</strong> открывается по клику на карточку.
+            Язык не заполнен — показывается английский вариант, поэтому
+            английский лучше заполнять всегда.
+        </p>
+
+        <div class="lang-tabs">
+            {% for code, name in text_langs %}
+            <button type="button"
+                    class="lang-tab{% if loop.first %} is-active{% endif %}"
+                    data-lang-tab="{{ code }}">{{ name }}</button>
+            {% endfor %}
+        </div>
+
+        {% for code, name in text_langs %}
+        {% set title_field = 'title' if code == 'en' else 'title_' ~ code %}
+        {% set desc_field = 'description' if code == 'en'
+                            else 'description_' ~ code %}
+        {% set title_value = (route | attr(title_field)) if route else '' %}
+        {% set desc_value = (route | attr(desc_field)) if route else '' %}
+
+        <div class="lang-pane{% if loop.first %} is-active{% endif %}"
+             data-lang-pane="{{ code }}">
+
+            <label class="form-field">
+                <span>Название — {{ name }}
+                    {% if code == 'en' %}<em>*</em>{% endif %}</span>
+                <input type="text" name="{{ title_field }}"
+                       value="{{ title_value or '' }}"
+                       placeholder="{% if code == 'ru' %}АКТАУ • КАРАМСАЙ • ШАКПАК-АТА{% else %}AKTAU • KARAMSAI • SHAKPAK-ATA{% endif %}"
+                       {% if code == 'en' %}required{% endif %}>
+            </label>
+
+            <label class="form-field">
+                <span>Описание — {{ name }}</span>
+                <textarea name="{{ desc_field }}" rows="6"
+                          placeholder="Как проходит день: куда едем, что смотрим, где ночуем">{{ desc_value or '' }}</textarea>
+            </label>
+
+        </div>
+        {% endfor %}
+
+    </section>
+
     <div class="form-actions">
         <button type="submit" class="admin-btn">
             {{ 'Сохранить' if route else 'Добавить' }}
@@ -192,5 +271,33 @@
     <button type="submit" class="admin-btn-danger">Удалить маршрут</button>
 </form>
 {% endif %}
+
+<script>
+/* Тіл қойындылары. Мәтін бәрі бір формада тұр — қойынды тек
+   қайсысы көрініп тұрғанын ауыстырады, сақтағанда бәрі кетеді. */
+(function () {
+    var tabs  = document.querySelectorAll(".lang-tab");
+    var panes = document.querySelectorAll(".lang-pane");
+
+    if (!tabs.length) return;
+
+    tabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+            var code = tab.getAttribute("data-lang-tab");
+
+            tabs.forEach(function (t) {
+                t.classList.toggle("is-active", t === tab);
+            });
+
+            panes.forEach(function (pane) {
+                pane.classList.toggle(
+                    "is-active",
+                    pane.getAttribute("data-lang-pane") === code
+                );
+            });
+        });
+    });
+})();
+</script>
 
 {% endblock %}

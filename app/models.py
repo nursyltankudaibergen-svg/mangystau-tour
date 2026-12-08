@@ -150,6 +150,18 @@ class TourRoute(db.Model):
         default=""
     )
 
+    # --- ӘР ТІЛДЕГІ МӘТІН ---
+    # title мен description — ағылшыны, орны өзгермейді.
+    # Бұлар бос болса, бет ағылшынын көрсетеді.
+
+    title_kz = db.Column(db.String(300), default="")
+    title_ru = db.Column(db.String(300), default="")
+    title_zh = db.Column(db.String(300), default="")
+
+    description_kz = db.Column(db.Text, default="")
+    description_ru = db.Column(db.Text, default="")
+    description_zh = db.Column(db.Text, default="")
+
     price = db.Column(
         db.String(100),
         default=""

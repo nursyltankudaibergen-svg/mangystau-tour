@@ -1077,10 +1077,22 @@ def routes_for(tour):
 
     items = []
 
+    # Беттің тілі. Сол тілде жазылған болса — соны аламыз,
+    # жазылмаған болса ағылшынына құламыз.
+    suffix = "" if current_language() == "en" \
+        else "_" + current_language()
+
     for index, row in enumerate(rows, start=1):
 
-        title = _pick(row, ["title", "name", "route", "header"])
-        desc = _pick(row, ["description", "text", "details", "content"])
+        title = _pick(
+            row,
+            ["title" + suffix, "title", "name", "route", "header"]
+        )
+        desc = _pick(
+            row,
+            ["description" + suffix, "description",
+             "text", "details", "content"]
+        )
         flags = route_flags(title, desc)
 
         items.append({
@@ -9305,6 +9317,15 @@ def _route_form_data(item=None):
         "km": km,
         "title": (form.get("title") or "").strip(),
         "description": (form.get("description") or "").strip(),
+
+        # Әр тілдегі нұсқасы
+        "title_kz": (form.get("title_kz") or "").strip(),
+        "title_ru": (form.get("title_ru") or "").strip(),
+        "title_zh": (form.get("title_zh") or "").strip(),
+        "description_kz": (form.get("description_kz") or "").strip(),
+        "description_ru": (form.get("description_ru") or "").strip(),
+        "description_zh": (form.get("description_zh") or "").strip(),
+
         "note": (form.get("note") or "").strip(),
         "duration": (form.get("duration") or "").strip(),
         "vehicle": (form.get("vehicle") or "").strip(),
