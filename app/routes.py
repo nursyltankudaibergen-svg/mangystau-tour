@@ -122,7 +122,8 @@ DEFAULT_LANGUAGE = "en"
 # ағылшынға құлайды, яғни мазмұны ағылшынмен бірдей. Google-ге
 # мұндай бетті беруге болмайды (қайталанба деп саналады), сондықтан
 # тек осы тізімдегі тілдер индекстеледі және sitemap-қа кіреді.
-INDEXED_LANGUAGES = ["kz", "ru", "en", "zh"]
+INDEXED_LANGUAGES = ["kz", "ru", "en", "it", "fr", "pl",
+                     "ja", "zh"]
 
 
 def html_lang(code):
@@ -1054,6 +1055,146 @@ ROUTE_FALLBACK = {
         },
     ],
 }
+
+
+# Жеті күндіктің маршруты базада емес, осы кестеде тұр. Қалған
+# төрт тілін де қосамыз — сонда сегіз тілде де өз тілінде шығады.
+
+ROUTE_FALLBACK_I18N = {
+
+    "day7": [
+        {"title": {
+            "it": "AKTAU • AKESPE • TORYSH • KOKALA • SHERKALA • AIRAKTY",
+            "fr": "AKTAU • AKESPE • TORYSH • KOKALA • SHERKALA • AIRAKTY",
+            "pl": "AKTAU • AKESPE • TORYSH • KOKALA • SHERKALA • AIRAKTY",
+            "ja": "アクタウ • アケスペ • トルィシュ • ココラ • "
+                  "シェルカラ • アイラクティ"},
+         "desc": {
+            "it": "La costa di Akespe, la valle delle sfere di pietra di "
+                  "Torysh, Kokala e il monte Sherkala. Notte nella Valle "
+                  "dei Castelli di Airakty.",
+            "fr": "La côte d'Akespe, la vallée des boules de pierre de "
+                  "Torysh, Kokala et le mont Sherkala. Nuit dans la "
+                  "Vallée des Châteaux d'Airakty.",
+            "pl": "Wybrzeże Akespe, dolina kamiennych kul Torysh, Kokala "
+                  "i góra Sherkala. Nocleg w Dolinie Zamków Airakty.",
+            "ja": "アケスペの海岸、石球の谷トルィシュ、ココラと"
+                  "シェルカラ山。アイラクティの城の谷で宿泊。"}},
+
+        {"title": {
+            "it": "ONERE • KARYNZHARYK",
+            "fr": "ONERE • KARYNZHARYK",
+            "pl": "ONERE • KARYNZHARYK",
+            "ja": "オネレ • カルィンジャルィク"},
+         "desc": {
+            "it": "Passeggiata tra le formazioni rocciose di Onere, poi la "
+                  "depressione di Karynzharyk: falesie di gesso e pendii "
+                  "colorati.",
+            "fr": "Marche parmi les formations rocheuses d'Onere, puis la "
+                  "dépression de Karynzharyk : falaises de craie et pentes "
+                  "colorées.",
+            "pl": "Spacer wśród formacji skalnych Onere, potem depresja "
+                  "Karynzharyk: kredowe urwiska i kolorowe zbocza.",
+            "ja": "オネレの岩層を歩き、続いてカルィンジャルィク低地へ。"
+                  "白亜の断崖と色とりどりの斜面。"}},
+
+        {"title": {
+            "it": "KARATAU BAYKISI • TUZBAYR",
+            "fr": "KARATAU BAYKISI • TUZBAYR",
+            "pl": "KARATAU BAYKISI • TUZBAYR",
+            "ja": "カラタウ・バイキシ • トゥズバイル"},
+         "desc": {
+            "it": "La gola di Karatau Baykisi, poi la pianura bianca della "
+                  "distesa salata di Tuzbayr tra le falesie calcaree.",
+            "fr": "Les gorges de Karatau Baykisi, puis la plaine blanche du "
+                  "lac salé de Tuzbayr entre les falaises calcaires.",
+            "pl": "Wąwóz Karatau Baykisi, potem biała równina solniska "
+                  "Tuzbayr w obramowaniu wapiennych urwisk.",
+            "ja": "カラタウ・バイキシ渓谷、続いて石灰岩の崖に"
+                  "囲まれたトゥズバイル塩湖の白い平原へ。"}},
+
+        {"title": {
+            "it": "SENEK (DUNE DI SABBIA) • BOKTY • KYZYLKUP",
+            "fr": "SENEK (DUNES DE SABLE) • BOKTY • KYZYLKUP",
+            "pl": "SENEK (WYDMY) • BOKTY • KYZYLKUP",
+            "ja": "セネク砂丘 • ボクティ • クズルクプ"},
+         "desc": {
+            "it": "Le dune di Senek, il monte Bokty della banconota da 1000 "
+                  "tenge e le colline a strati rossi e bianchi di Kyzylkup.",
+            "fr": "Les dunes de Senek, le mont Bokty du billet de 1000 tenge "
+                  "et les collines stratifiées rouges et blanches de "
+                  "Kyzylkup.",
+            "pl": "Wydmy Senek, góra Bokty z banknotu 1000 tenge i "
+                  "czerwono-białe warstwowe wzgórza Kyzylkup.",
+            "ja": "セネク砂丘、1000テンゲ紙幣のボクティ山、"
+                  "赤と白の層が重なるクズルクプ。"}},
+
+        {"title": {
+            "it": "BOZZHYRA: PANORAMA MARZIANO • CRESTA DEL DRAGO • "
+                  "ZANNE DEL DRAGO",
+            "fr": "BOZZHYRA : PANORAMA MARTIEN • CRÊTE DU DRAGON • "
+                  "CROCS DU DRAGON",
+            "pl": "BOZZHYRA: PANORAMA MARSJAŃSKA • GRZBIET SMOKA • "
+                  "KŁY SMOKA",
+            "ja": "ボズジラ：火星のパノラマ • 竜の背 • 竜の牙"},
+         "desc": {
+            "it": "Una giornata intera a Bozzhyra: panorami alto, medio e "
+                  "basso e la terrazza sulle Zanne sopra falesie di cento "
+                  "metri.",
+            "fr": "Une journée entière à Bozzhyra : panoramas haut, médian "
+                  "et bas, et le belvédère des Crocs au-dessus de falaises "
+                  "de cent mètres.",
+            "pl": "Cały dzień w Bozzhyrze: panoramy górna, środkowa i "
+                  "dolna oraz taras widokowy na Kły nad stumetrowymi "
+                  "urwiskami.",
+            "ja": "ボズジラでまる1日。上・中・下のパノラマと、"
+                  "100メートルの断崖の上の竜の牙展望台。"}},
+
+        {"title": {
+            "it": "KARATAU BAYKISI • TUZBAYR (ALTRA LUCE)",
+            "fr": "KARATAU BAYKISI • TUZBAYR (AUTRE LUMIÈRE)",
+            "pl": "KARATAU BAYKISI • TUZBAYR (INNE ŚWIATŁO)",
+            "ja": "カラタウ・バイキシ • トゥズバイル（異なる光）"},
+         "desc": {
+            "it": "Torniamo negli stessi luoghi con un'altra luce: più tempo "
+                  "per camminare, l'arco di pietra e le falesie bianche.",
+            "fr": "Nous revenons aux mêmes endroits sous une autre "
+                  "lumière : plus de temps pour marcher, l'arche de pierre "
+                  "et les falaises blanches.",
+            "pl": "Wracamy w te same miejsca w innym świetle: więcej czasu "
+                  "na spacery, kamienny łuk i białe urwiska.",
+            "ja": "同じ場所を違う光の下で再訪。歩く時間を多くとり、"
+                  "石のアーチと白い断崖をめぐります。"}},
+
+        {"title": {
+            "it": "YBYKTY-SAI • KARAMAN-ATA • AKTAU",
+            "fr": "YBYKTY-SAI • KARAMAN-ATA • AKTAU",
+            "pl": "YBYKTY-SAI • KARAMAN-ATA • AKTAU",
+            "ja": "ウビクティ・サイ • カラマン・アタ • アクタウ"},
+         "desc": {
+            "it": "Il canyon di Ybykty-Sai, la moschea sotterranea e la "
+                  "necropoli di Karaman-Ata, poi la strada per Aktau con "
+                  "arrivo in serata.",
+            "fr": "Le canyon d'Ybykty-Sai, la mosquée souterraine et la "
+                  "nécropole de Karaman-Ata, puis la route vers Aktau avec "
+                  "arrivée en soirée.",
+            "pl": "Kanion Ybykty-Sai, podziemny meczet i nekropolia "
+                  "Karaman-Ata, potem droga do Aktau z przyjazdem "
+                  "wieczorem.",
+            "ja": "ウビクティ・サイ渓谷、カラマン・アタの地下"
+                  "モスクと墓地、その後アクタウへ向かい夕方到着。"}},
+    ],
+}
+
+for _code, _rows in ROUTE_FALLBACK_I18N.items():
+
+    for _item, _extra in zip(ROUTE_FALLBACK.get(_code, []), _rows):
+
+        if isinstance(_item.get("title"), dict):
+            _item["title"].update(_extra["title"])
+
+        if isinstance(_item.get("desc"), dict):
+            _item["desc"].update(_extra["desc"])
 
 
 def routes_for(tour):
@@ -5550,6 +5691,7 @@ TRANSLATIONS["zh"].update({
 })
 
 
+
 # ===========================================================================
 # ДЕРЕКТЕРДІҢ АУДАРМАСЫ: IT / FR / PL / JA
 # ---------------------------------------------------------------------------
@@ -6610,6 +6752,777 @@ def _normalize_breaks(value):
 for _lang_code, _dictionary in TRANSLATIONS.items():
     for _key, _value in list(_dictionary.items()):
         _dictionary[_key] = _normalize_breaks(_value)
+
+
+# ===========================================================================
+# ТОЛЫҚ АУДАРМА — IT / FR / PL / JA / ZH
+# ---------------------------------------------------------------------------
+# Бұл тілдер бұрын жартылай ғана аударылған еді: мәзір ағылшынша,
+# ауа райы блогы өз тілінде болып араласып тұратын. Төмендегі
+# сөздіктер соны бітіреді.
+#
+# Кілт үш сөздіктің қайсысында болса, соған жазылады. Бұрыннан
+# аудармасы бар кілтке ТИІСПЕЙДІ — тек ағылшынша күйінде
+# тұрғандары ғана толтырылады.
+#
+# Жер-су атаулары (AKTAU, BOZZHYRA), «Email», телефон үлгісі
+# сияқты жолдар әдейі өзгермейді.
+# ===========================================================================
+
+FULL_I18N = {}
+
+FULL_I18N["it"] = {
+    "all_points": "Tutti i luoghi",
+    "back": "Indietro",
+    "back_to_site": "Torna al sito",
+    "base_price": "Tour e pacchetto",
+    "benefit_3_title": "Comodità",
+    "book_group": "Prenota in gruppo",
+    "book_seats": "Prenota {n} posti",
+    "book_this_route": "Prenota questo itinerario",
+    "book_your_tour": "Prenota il tuo tour",
+    "booking_hero_accent": "viaggio",
+    "booking_hero_lead": "Il tuo",
+    "booking_hero_tail": "inizia qui",
+    "booking_hero_text": "Scegli il tuo itinerario e prenota la tua "
+                         "esperienza privata nel Mangystau.",
+    "booking_kicker": "Prenotazione",
+    "card_days_word": "giorni",
+    "card_next": "prossima partenza",
+    "card_per_tour": "a tour",
+    "choose_route": "Scegli il tuo itinerario",
+    "choose_route_text": "Un giorno, un itinerario. Scegli quello che "
+                         "preferisci.",
+    "close": "Chiudi",
+    "confirm_24h": "Conferma entro 24 ore",
+    "contacts_step": "Contatti",
+    "country_code": "Prefisso del paese",
+    "currency": "Valuta",
+    "currency_note": "Indicativo, al cambio attuale",
+    "days": "Giorni",
+    "departure_date": "Data di partenza",
+    "departures_none": "Per questo tour non ci sono ancora partenze di "
+                       "gruppo in programma.",
+    "departures_none_hint": "Un tour privato si può prenotare per "
+                            "qualsiasi data.",
+    "discover_mangystau": "Scopri il Mangystau",
+    "distance": "Distanza",
+    "distance_note": "circa",
+    "dress_short": "Abbigliamento coprente",
+    "dress_text": "Shakpak-Ata e Karaman-Ata sono moschee sotterranee in "
+                  "uso. Indossa abiti che coprano spalle e ginocchia. Per "
+                  "le donne è consigliato un foulard.",
+    "dress_title": "Visita alle moschee",
+    "extra_guest_fee": "Supplemento per ospite",
+    "extra_guests": "Ospiti aggiuntivi",
+    "extra_services": "Servizi extra",
+    "extra_services_text": "Facoltativi, si aggiungono al totale. I servizi "
+                           "giornalieri si pagano per ogni giorno del tour.",
+    "extras_title": "Disponibile a pagamento",
+    "form_intro": "Inserisci i tuoi dati e scegli l'itinerario.",
+    "group_card_title": "Partenza di gruppo",
+    "group_dates_label": "Prossime partenze",
+    "group_filling": "Gruppo in formazione",
+    "group_from_days": "Le partenze di gruppo iniziano dai tour di "
+                       "{days} giorni",
+    "group_min_note": "Servono almeno {n} viaggiatori per confermare la "
+                      "partenza. Se il gruppo non si completa, non paghi "
+                      "nulla.",
+    "group_note": "Viaggi insieme ad altri. Paghi a persona.",
+    "group_size": "1–3 ospiti per veicolo",
+    "group_total_line": "{price} ₸ × {n} persone",
+    "group_tour": "Unisciti a un gruppo",
+    "group_word": "gruppo",
+    "groups": "Gruppi",
+    "groups_label": "Numero di gruppi",
+    "groups_note": "Un gruppo = un veicolo, fino a 3 ospiti. Un secondo "
+                   "gruppo raddoppia il prezzo.",
+    "groups_word": "gruppi",
+    "guests_1_3": "1–3 ospiti",
+    "guests_hint": "Fino a 3 per veicolo",
+    "guests_label": "Numero di ospiti",
+    "guests_note": "Fino a 3 ospiti per gruppo. Dal quarto ospite si "
+                   "applica un supplemento.",
+    "included_title": "Cosa è incluso",
+    "language": "Lingua",
+    "map_filter": "Mostra l'itinerario di",
+    "map_label": "Mappa",
+    "menu": "Menu",
+    "most_popular": "Il più richiesto",
+    "msg_date": "Scegli una data per il tour.",
+    "msg_date_far": "Scegli una data entro i prossimi 18 mesi.",
+    "msg_date_format": "Formato della data non valido.",
+    "msg_date_past": "Scegli una data futura.",
+    "msg_departure": "Scegli una data di partenza.",
+    "msg_departure_closed": "Le prenotazioni per questa partenza sono "
+                            "chiuse.",
+    "msg_email": "Inserisci un indirizzo email valido.",
+    "msg_group_only": "Questo tour è venduto solo come partenza di gruppo.",
+    "msg_group_tour": "Questo tour non ha partenze di gruppo.",
+    "msg_groups": "Il numero di gruppi deve essere tra 1 e {max}.",
+    "msg_guests": "Il numero di ospiti deve essere tra 1 e {max}.",
+    "msg_name": "Inserisci il tuo nome.",
+    "msg_ok": "Grazie. Abbiamo ricevuto la tua richiesta e ti "
+              "contatteremo a breve.",
+    "msg_package": "Seleziona un pacchetto.",
+    "msg_phone": "Inserisci il tuo numero di telefono.",
+    "msg_route": "Scegli un itinerario per questo tour.",
+    "msg_seats": "Restano solo {max} posti per questa partenza.",
+    "msg_tour": "Seleziona un tour dall'elenco.",
+    "not_selected": "Non selezionato",
+    "once": "una tantum",
+    "one_fixed_price": "Un prezzo fisso",
+    "other_date_link": "Ti serve un'altra data? Prenota un tour privato →",
+    "overview": "Panoramica del tour",
+    "overview_text": "Tutto quello che serve sapere prima di partire.",
+    "package": "Pacchetto",
+    "package_includes": "Include",
+    "packages": "Pacchetti",
+    "packages_text": "Stesso itinerario, diverso livello di comfort e di "
+                     "riprese.",
+    "packages_title": "Scegli il tuo pacchetto",
+    "pay_after": "Pagamento dopo la conferma",
+    "per_day": "al giorno",
+    "per_person": "a persona",
+    "per_tour": "a tour",
+    "pick_tour_first": "Scegli un tour per vedere qui i dettagli.",
+    "price_from": "Prezzo da",
+    "price_on_request": "Prezzo su richiesta",
+    "private_note": "Solo il tuo gruppo. Il veicolo è tutto vostro.",
+    "private_tour": "Tour privato",
+    "private_tour_short": "Tour privato",
+    "rain_short": "Chiuso con la pioggia",
+    "rain_text": "Con la pioggia alcuni luoghi vengono chiusi per "
+                 "sicurezza: Tuzbair, il monte Bokty e la parte bassa di "
+                 "Bozzhyra. La guida li sostituisce con una tappa "
+                 "alternativa nello stesso giorno.",
+    "rain_title": "Pioggia e cause di forza maggiore",
+    "required_note": "I campi contrassegnati con * sono obbligatori.",
+    "route": "Itinerario",
+    "route_label": "Itinerario",
+    "routes": "Itinerari",
+    "search_country": "Cerca paese",
+    "seats_available": "{n} {word} disponibili",
+    "seats_label": "Posti",
+    "seats_left_one": "{n} {word} rimasti",
+    "seats_taken_note": "stai prenotando {n} posti",
+    "seats_word": "posto|posti|posti",
+    "select_package": "Scegli",
+    "select_route": "Scegli l'itinerario",
+    "select_tour_hint": "Scegli dall'elenco",
+    "sending": "Invio in corso",
+    "sent": "Richiesta inviata",
+    "services_price": "Servizi extra",
+    "show_more_departures": "Mostra altre {n} partenze",
+    "skip": "Vai al contenuto",
+    "sold_out": "Esaurito",
+    "start_point": "Aktau — hotel o aeroporto",
+    "stop": "Tappa",
+    "summary_date": "Data",
+    "summary_groups": "Gruppi",
+    "summary_package": "Pacchetto",
+    "summary_route": "Itinerario",
+    "summary_total": "Totale",
+    "total_price": "Prezzo totale",
+    "tour_date": "Data del tour",
+    "tour_price_label": "Prezzo del tour",
+    "tour_text_label": "Informazioni sul tour",
+    "tour_type": "Tipo di tour",
+    "trip_step": "Il tuo viaggio",
+    "up_to_guests": "fino a {n} ospiti",
+    "vehicle_type": "4×4 attrezzato",
+    "view_tour": "Scopri il tour",
+    "your_booking": "La tua prenotazione",
+
+    "seo_home_title": "Tour in jeep nel Mangystau da Aktau | Mangystau Tour",
+    "seo_home_desc": "Tour in jeep 4×4 nel Mangystau da Aktau e Zhanaozen: "
+                     "Bozzhyra, Tuzbair, Sherkala, Kyzylkup e la valle "
+                     "delle sfere di pietra. Guide locali, 1–7 giorni.",
+    "seo_tour_desc": "Tour in jeep 4×4 nel Mangystau con guida locale. "
+                     "Itinerario, prezzi e prenotazione online.",
+    "seo_tour_suffix": "tour in jeep nel Mangystau da Aktau",
+}
+
+FULL_I18N["fr"] = {
+    "all_points": "Tous les lieux",
+    "back": "Retour",
+    "back_to_site": "Retour au site",
+    "base_price": "Tour et formule",
+    "book_group": "Réserver en groupe",
+    "book_seats": "Réserver {n} places",
+    "book_this_route": "Réserver cet itinéraire",
+    "book_your_tour": "Réservez votre tour",
+    "booking_hero_accent": "voyage",
+    "booking_hero_lead": "Votre",
+    "booking_hero_tail": "commence ici",
+    "booking_hero_text": "Choisissez votre itinéraire et réservez votre "
+                         "expédition privée au Mangystau.",
+    "booking_kicker": "Réservation",
+    "bs_total": "Total",
+    "card_days_word": "jours",
+    "card_next": "prochain départ",
+    "card_per_tour": "par tour",
+    "choose_route": "Choisissez votre itinéraire",
+    "choose_route_text": "Un jour, un itinéraire. Choisissez celui qui "
+                         "vous tente le plus.",
+    "close": "Fermer",
+    "confirm_24h": "Confirmation sous 24 heures",
+    "contacts_step": "Coordonnées",
+    "country_code": "Indicatif du pays",
+    "currency": "Devise",
+    "currency_note": "Approximatif, au taux du jour",
+    "days": "Jours",
+    "departure_date": "Date de départ",
+    "departures_none": "Aucun départ en groupe n'est encore prévu pour "
+                       "ce tour.",
+    "departures_none_hint": "Un tour privé peut être réservé à n'importe "
+                            "quelle date.",
+    "discover_mangystau": "Découvrez le Mangystau",
+    "distance": "Distance",
+    "distance_note": "environ",
+    "dress_short": "Tenue couvrante exigée",
+    "dress_text": "Shakpak-Ata et Karaman-Ata sont des mosquées "
+                  "souterraines en activité. Portez une tenue couvrant les "
+                  "épaules et les genoux. Un foulard est recommandé pour "
+                  "les femmes.",
+    "dress_title": "Visite des mosquées",
+    "extra_guest_fee": "Supplément par voyageur",
+    "extra_guests": "Voyageurs supplémentaires",
+    "extra_services": "Services en option",
+    "extra_services_text": "En option, ajoutés au total. Les services "
+                           "journaliers sont facturés pour chaque jour du "
+                           "tour.",
+    "extras_title": "Disponible en supplément",
+    "form_intro": "Renseignez vos coordonnées et choisissez l'itinéraire.",
+    "group_card_title": "Départ en groupe",
+    "group_dates_label": "Prochains départs",
+    "group_filling": "Groupe en formation",
+    "group_from_days": "Les départs en groupe commencent à partir des "
+                       "tours de {days} jours",
+    "group_min_note": "Il faut au moins {n} voyageurs pour que le départ "
+                      "soit confirmé. Si le groupe ne se remplit pas, rien "
+                      "ne vous est facturé.",
+    "group_note": "Vous voyagez avec d'autres. Le prix est par personne.",
+    "group_size": "1 à 3 voyageurs par véhicule",
+    "group_total_line": "{price} ₸ × {n} personnes",
+    "group_tour": "Rejoindre un groupe",
+    "group_word": "groupe",
+    "groups": "Groupes",
+    "groups_label": "Nombre de groupes",
+    "groups_note": "Un groupe = un véhicule, jusqu'à 3 voyageurs. Un "
+                   "deuxième groupe double le prix.",
+    "groups_word": "groupes",
+    "guests_1_3": "1 à 3 voyageurs",
+    "guests_hint": "Jusqu'à 3 par véhicule",
+    "guests_label": "Nombre de voyageurs",
+    "guests_note": "Jusqu'à 3 voyageurs par groupe. À partir du quatrième, "
+                   "un supplément s'applique.",
+    "included_title": "Ce qui est inclus",
+    "language": "Langue",
+    "map_filter": "Afficher l'itinéraire de",
+    "map_label": "Carte",
+    "menu": "Menu",
+    "most_popular": "Le plus demandé",
+    "msg_date": "Choisissez une date pour le tour.",
+    "msg_date_far": "Choisissez une date dans les 18 prochains mois.",
+    "msg_date_format": "Format de date invalide.",
+    "msg_date_past": "Choisissez une date future.",
+    "msg_departure": "Choisissez une date de départ.",
+    "msg_departure_closed": "Les réservations pour ce départ sont closes.",
+    "msg_email": "Saisissez une adresse email valide.",
+    "msg_group_only": "Ce tour est vendu uniquement en départ de groupe.",
+    "msg_group_tour": "Ce tour n'a pas de départs en groupe.",
+    "msg_groups": "Le nombre de groupes doit être compris entre 1 et {max}.",
+    "msg_guests": "Le nombre de voyageurs doit être compris entre 1 et "
+                  "{max}.",
+    "msg_name": "Saisissez votre nom.",
+    "msg_ok": "Merci. Nous avons bien reçu votre demande et nous vous "
+              "contacterons rapidement.",
+    "msg_package": "Sélectionnez une formule.",
+    "msg_phone": "Saisissez votre numéro de téléphone.",
+    "msg_route": "Choisissez un itinéraire pour ce tour.",
+    "msg_seats": "Il ne reste que {max} places sur ce départ.",
+    "msg_tour": "Sélectionnez un tour dans la liste.",
+    "not_selected": "Non sélectionné",
+    "once": "une seule fois",
+    "one_fixed_price": "Un prix fixe",
+    "other_date_link": "Une autre date ? Réservez un tour privé →",
+    "overview": "Aperçu du tour",
+    "overview_text": "Tout ce qu'il faut savoir avant le départ.",
+    "package": "Formule",
+    "package_includes": "Comprend",
+    "packages": "Formules",
+    "packages_text": "Même itinéraire, niveau de confort et de prise de "
+                     "vue différent.",
+    "packages_title": "Choisissez votre formule",
+    "pay_after": "Paiement après confirmation",
+    "per_day": "par jour",
+    "per_person": "par personne",
+    "pick_tour_first": "Choisissez un tour pour voir les détails ici.",
+    "price_from": "Prix à partir de",
+    "price_on_request": "Prix sur demande",
+    "private_note": "Votre groupe uniquement. Le véhicule est à vous.",
+    "private_tour": "Tour privé",
+    "private_tour_short": "Tour privé",
+    "rain_short": "Fermé par temps de pluie",
+    "rain_text": "Par temps de pluie, certains lieux sont fermés pour des "
+                 "raisons de sécurité : Tuzbair, le mont Bokty et la partie "
+                 "basse de Bozzhyra. Le guide les remplace par une étape "
+                 "alternative le même jour.",
+    "rain_title": "Pluie et force majeure",
+    "required_note": "Les champs marqués d'un * sont obligatoires.",
+    "route": "Itinéraire",
+    "route_label": "Itinéraire",
+    "routes": "Itinéraires",
+    "search_country": "Rechercher un pays",
+    "seats_available": "{n} {word} disponibles",
+    "seats_label": "Places",
+    "seats_left_one": "{n} {word} restantes",
+    "seats_taken_note": "vous réservez {n} places",
+    "seats_word": "place|places|places",
+    "select_package": "Choisir",
+    "select_route": "Choisir l'itinéraire",
+    "select_tour_hint": "Choisissez dans la liste",
+    "sending": "Envoi en cours",
+    "sent": "Demande envoyée",
+    "services_price": "Services en option",
+    "show_more_departures": "Afficher {n} départs de plus",
+    "skip": "Aller au contenu",
+    "sold_out": "Complet",
+    "start_point": "Aktau — hôtel ou aéroport",
+    "stop": "Étape",
+    "summary_date": "Date",
+    "summary_groups": "Groupes",
+    "summary_package": "Formule",
+    "summary_route": "Itinéraire",
+    "summary_total": "Total",
+    "total_price": "Prix total",
+    "tour_date": "Date du tour",
+    "tour_label": "Tour",
+    "tour_price_label": "Prix du tour",
+    "tour_text_label": "À propos de ce tour",
+    "tour_transport": "Transport",
+    "tour_type": "Type de tour",
+    "trip_step": "Votre voyage",
+    "up_to_guests": "jusqu'à {n} voyageurs",
+    "vehicle_type": "4×4 préparé",
+    "view_tour": "Voir le tour",
+    "your_booking": "Votre réservation",
+
+    "seo_home_title": "Tours en jeep au Mangystau depuis Aktau | "
+                      "Mangystau Tour",
+    "seo_home_desc": "Tours en 4×4 au Mangystau depuis Aktau et Zhanaozen : "
+                     "Bozzhyra, Tuzbair, Sherkala, Kyzylkup et la vallée "
+                     "des boules de pierre. Guides locaux, 1 à 7 jours.",
+    "seo_tour_desc": "Tour en 4×4 au Mangystau avec un guide local. "
+                     "Itinéraire, tarifs et réservation en ligne.",
+    "seo_tour_suffix": "tour en jeep au Mangystau depuis Aktau",
+}
+
+FULL_I18N["pl"] = {
+    "all_points": "Wszystkie miejsca",
+    "back": "Wstecz",
+    "back_to_site": "Powrót do strony",
+    "base_price": "Tour i pakiet",
+    "book_group": "Rezerwuj w grupie",
+    "book_seats": "Rezerwuj {n} miejsc",
+    "book_this_route": "Rezerwuj tę trasę",
+    "book_your_tour": "Zarezerwuj swój tour",
+    "booking_hero_accent": "podróż",
+    "booking_hero_lead": "Twoja",
+    "booking_hero_tail": "zaczyna się tutaj",
+    "booking_hero_text": "Wybierz trasę i zarezerwuj prywatną wyprawę po "
+                         "Mangystau.",
+    "booking_kicker": "Rezerwacja",
+    "bs_status": "Status",
+    "card_days_word": "dni",
+    "card_next": "najbliższy wyjazd",
+    "card_per_tour": "za tour",
+    "choose_route": "Wybierz trasę",
+    "choose_route_text": "Jeden dzień, jedna trasa. Wybierz tę, która "
+                         "podoba ci się najbardziej.",
+    "close": "Zamknij",
+    "confirm_24h": "Potwierdzenie w ciągu 24 godzin",
+    "contacts_step": "Kontakt",
+    "country_code": "Numer kierunkowy",
+    "currency": "Waluta",
+    "currency_note": "Orientacyjnie, po bieżącym kursie",
+    "days": "Dni",
+    "departure_date": "Data wyjazdu",
+    "departures_none": "Dla tego touru nie zaplanowano jeszcze wyjazdów "
+                       "grupowych.",
+    "departures_none_hint": "Tour prywatny można zarezerwować na dowolny "
+                            "termin.",
+    "discover_mangystau": "Odkryj Mangystau",
+    "distance": "Dystans",
+    "distance_note": "ok.",
+    "dress_short": "Wymagany zakryty strój",
+    "dress_text": "Shakpak-Ata i Karaman-Ata to czynne meczety podziemne. "
+                  "Prosimy o strój zakrywający ramiona i kolana. Kobietom "
+                  "zalecamy chustę.",
+    "dress_title": "Zwiedzanie meczetów",
+    "extra_guest_fee": "Dopłata za osobę",
+    "extra_guests": "Dodatkowe osoby",
+    "extra_services": "Usługi dodatkowe",
+    "extra_services_text": "Opcjonalne, doliczane do sumy. Usługi dzienne "
+                           "są naliczane za każdy dzień touru.",
+    "extras_title": "Dostępne za dopłatą",
+    "form_intro": "Podaj swoje dane i wybierz trasę.",
+    "group_card_title": "Wyjazd grupowy",
+    "group_dates_label": "Najbliższe wyjazdy",
+    "group_filling": "Grupa się tworzy",
+    "group_from_days": "Wyjazdy grupowe zaczynają się od tourów "
+                       "{days}-dniowych",
+    "group_min_note": "Do realizacji wyjazdu potrzeba co najmniej {n} "
+                      "uczestników. Jeśli grupa się nie zbierze, nie "
+                      "płacisz nic.",
+    "group_note": "Jedziesz z innymi. Płacisz za osobę.",
+    "group_size": "1–3 osoby na pojazd",
+    "group_total_line": "{price} ₸ × {n} osób",
+    "group_tour": "Dołącz do grupy",
+    "group_word": "grupa",
+    "groups": "Grupy",
+    "groups_label": "Liczba grup",
+    "groups_note": "Jedna grupa = jeden pojazd, do 3 osób. Druga grupa "
+                   "podwaja cenę.",
+    "groups_word": "grupy",
+    "guests_1_3": "1–3 osoby",
+    "guests_hint": "Do 3 osób na pojazd",
+    "guests_label": "Liczba osób",
+    "guests_note": "Do 3 osób w grupie. Od czwartej osoby obowiązuje "
+                   "dopłata.",
+    "included_title": "Co jest wliczone",
+    "language": "Język",
+    "map_filter": "Pokaż trasę",
+    "map_label": "Mapa",
+    "menu": "Menu",
+    "most_popular": "Najczęściej wybierany",
+    "msg_date": "Wybierz datę touru.",
+    "msg_date_far": "Wybierz datę w ciągu najbliższych 18 miesięcy.",
+    "msg_date_format": "Nieprawidłowy format daty.",
+    "msg_date_past": "Wybierz datę w przyszłości.",
+    "msg_departure": "Wybierz datę wyjazdu.",
+    "msg_departure_closed": "Rezerwacje na ten wyjazd są zamknięte.",
+    "msg_email": "Podaj prawidłowy adres email.",
+    "msg_group_only": "Ten tour sprzedawany jest wyłącznie jako wyjazd "
+                      "grupowy.",
+    "msg_group_tour": "Ten tour nie ma wyjazdów grupowych.",
+    "msg_groups": "Liczba grup musi mieścić się między 1 a {max}.",
+    "msg_guests": "Liczba osób musi mieścić się między 1 a {max}.",
+    "msg_name": "Podaj swoje imię.",
+    "msg_ok": "Dziękujemy. Otrzymaliśmy zgłoszenie i wkrótce się "
+              "skontaktujemy.",
+    "msg_package": "Wybierz pakiet.",
+    "msg_phone": "Podaj swój numer telefonu.",
+    "msg_route": "Wybierz trasę dla tego touru.",
+    "msg_seats": "Na tym wyjeździe zostało tylko {max} miejsc.",
+    "msg_tour": "Wybierz tour z listy.",
+    "not_selected": "Nie wybrano",
+    "once": "jednorazowo",
+    "one_fixed_price": "Jedna stała cena",
+    "other_date_link": "Potrzebujesz innego terminu? Zarezerwuj tour "
+                       "prywatny →",
+    "overview": "O tourze",
+    "overview_text": "Wszystko, co warto wiedzieć przed wyjazdem.",
+    "package": "Pakiet",
+    "package_includes": "Zawiera",
+    "packages": "Pakiety",
+    "packages_text": "Ta sama trasa, inny poziom komfortu i materiału "
+                     "filmowego.",
+    "packages_title": "Wybierz pakiet",
+    "pay_after": "Płatność po potwierdzeniu",
+    "per_day": "za dzień",
+    "per_person": "za osobę",
+    "pick_tour_first": "Wybierz tour, aby zobaczyć tu szczegóły.",
+    "price_from": "Cena od",
+    "price_on_request": "Cena na zapytanie",
+    "private_note": "Tylko twoja grupa. Pojazd jest wyłącznie dla was.",
+    "private_tour": "Tour prywatny",
+    "private_tour_short": "Tour prywatny",
+    "rain_short": "Zamknięte przy deszczu",
+    "rain_text": "Przy deszczowej pogodzie część miejsc jest zamykana ze "
+                 "względów bezpieczeństwa: Tuzbair, góra Bokty i dolna "
+                 "część Bozzhyry. Przewodnik zastępuje je innym punktem "
+                 "tego samego dnia.",
+    "rain_title": "Deszcz i siła wyższa",
+    "required_note": "Pola oznaczone * są obowiązkowe.",
+    "route": "Trasa",
+    "route_label": "Trasa",
+    "routes": "Trasy",
+    "search_country": "Szukaj kraju",
+    "seats_available": "{n} {word} dostępnych",
+    "seats_label": "Miejsca",
+    "seats_left_one": "zostało {n} {word}",
+    "seats_taken_note": "rezerwujesz {n} miejsc",
+    "seats_word": "miejsce|miejsca|miejsc",
+    "select_package": "Wybierz",
+    "select_route": "Wybierz trasę",
+    "select_tour_hint": "Wybierz z listy",
+    "sending": "Wysyłanie",
+    "sent": "Zgłoszenie wysłane",
+    "services_price": "Usługi dodatkowe",
+    "show_more_departures": "Pokaż jeszcze {n} wyjazdów",
+    "skip": "Przejdź do treści",
+    "sold_out": "Brak miejsc",
+    "start_point": "Aktau — hotel lub lotnisko",
+    "stop": "Przystanek",
+    "summary_date": "Data",
+    "summary_groups": "Grupy",
+    "summary_package": "Pakiet",
+    "summary_route": "Trasa",
+    "summary_total": "Razem",
+    "total_price": "Cena łączna",
+    "tour_date": "Data touru",
+    "tour_label": "Tour",
+    "tour_price_label": "Cena touru",
+    "tour_region": "Region",
+    "tour_text_label": "O tym tourze",
+    "tour_transport": "Transport",
+    "tour_type": "Rodzaj touru",
+    "trip_step": "Twoja podróż",
+    "up_to_guests": "do {n} osób",
+    "vehicle_type": "Przygotowany 4×4",
+    "view_tour": "Zobacz tour",
+    "your_booking": "Twoja rezerwacja",
+
+    "seo_home_title": "Tury jeepem po Mangystau z Aktau | Mangystau Tour",
+    "seo_home_desc": "Wyprawy 4×4 po Mangystau z Aktau i Żanaozen: "
+                     "Bozzhyra, Tuzbair, Sherkala, Kyzylkup i dolina "
+                     "kamiennych kul. Lokalni przewodnicy, 1–7 dni.",
+    "seo_tour_desc": "Wyprawa 4×4 po Mangystau z lokalnym przewodnikiem. "
+                     "Trasa, ceny i rezerwacja online.",
+    "seo_tour_suffix": "tura jeepem po Mangystau z Aktau",
+}
+
+FULL_I18N["ja"] = {
+    "all_points": "すべてのスポット",
+    "back": "戻る",
+    "back_to_site": "サイトに戻る",
+    "base_price": "ツアーとプラン",
+    "book_group": "グループで予約",
+    "book_seats": "{n}席を予約",
+    "book_this_route": "このルートを予約",
+    "book_your_tour": "ツアーを予約する",
+    "booking_hero_accent": "旅",
+    "booking_hero_lead": "あなたの",
+    "booking_hero_tail": "はここから",
+    "booking_hero_text": "ルートを選んで、マンギスタウのプライベートツアーを"
+                         "ご予約ください。",
+    "booking_kicker": "予約",
+    "card_days_word": "日間",
+    "card_next": "次回出発",
+    "card_per_tour": "ツアーあたり",
+    "choose_route": "ルートを選ぶ",
+    "choose_route_text": "1日に1ルート。お好きなものをお選びください。",
+    "close": "閉じる",
+    "confirm_24h": "24時間以内に確定のご連絡",
+    "contacts_step": "連絡先",
+    "country_code": "国番号",
+    "currency": "通貨",
+    "currency_note": "現在のレートによる概算です",
+    "days": "日数",
+    "departure_date": "出発日",
+    "departures_none": "このツアーのグループ出発はまだ予定されていません。",
+    "departures_none_hint": "プライベートツアーはご希望の日程で予約できます。",
+    "discover_mangystau": "マンギスタウを旅する",
+    "distance": "走行距離",
+    "distance_note": "約",
+    "dress_short": "肌を覆う服装が必要",
+    "dress_text": "シャクパク・アタとカラマン・アタは現役の地下モスクです。"
+                  "肩と膝が隠れる服装でお越しください。女性はスカーフの"
+                  "着用をおすすめします。",
+    "dress_title": "モスクの見学について",
+    "extra_guest_fee": "追加人数の料金",
+    "extra_guests": "追加の参加者",
+    "extra_services": "オプション",
+    "extra_services_text": "任意で、合計に加算されます。1日単位のサービスは"
+                           "ツアーの全日数分が加算されます。",
+    "extras_title": "別料金で追加できるもの",
+    "form_intro": "お客様情報を入力し、ルートをお選びください。",
+    "group_card_title": "グループ出発",
+    "group_dates_label": "今後の出発日",
+    "group_filling": "グループ募集中",
+    "group_from_days": "グループ出発は{days}日間ツアーからご利用いただけます",
+    "group_min_note": "催行には最少{n}名が必要です。グループが成立しなかった"
+                      "場合、料金はかかりません。",
+    "group_note": "他の参加者と一緒に回ります。料金はお一人様あたりです。",
+    "group_size": "1台につき1〜3名",
+    "group_total_line": "{price} ₸ × {n}名",
+    "group_tour": "グループに参加",
+    "group_word": "グループ",
+    "groups": "グループ",
+    "groups_label": "グループ数",
+    "groups_note": "1グループ＝車両1台、最大3名です。2グループ目で料金は"
+                   "2倍になります。",
+    "groups_word": "グループ",
+    "guests_1_3": "1〜3名",
+    "guests_hint": "車両1台につき3名まで",
+    "guests_label": "参加人数",
+    "guests_note": "1グループ3名まで。4名目から追加料金がかかります。",
+    "included_title": "料金に含まれるもの",
+    "language": "言語",
+    "map_filter": "ルートを表示",
+    "map_label": "地図",
+    "menu": "メニュー",
+    "most_popular": "一番人気",
+    "msg_date": "ツアーの日付をお選びください。",
+    "msg_date_far": "18か月以内の日付をお選びください。",
+    "msg_date_format": "日付の形式が正しくありません。",
+    "msg_date_past": "未来の日付をお選びください。",
+    "msg_departure": "出発日をお選びください。",
+    "msg_departure_closed": "この出発日の予約は締め切りました。",
+    "msg_email": "有効なメールアドレスを入力してください。",
+    "msg_group_only": "このツアーはグループ出発のみの販売です。",
+    "msg_group_tour": "このツアーにグループ出発はありません。",
+    "msg_groups": "グループ数は1〜{max}の範囲で指定してください。",
+    "msg_guests": "人数は1〜{max}の範囲で指定してください。",
+    "msg_name": "お名前を入力してください。",
+    "msg_ok": "ありがとうございます。お申し込みを受け付けました。"
+              "追ってご連絡いたします。",
+    "msg_package": "プランをお選びください。",
+    "msg_phone": "電話番号を入力してください。",
+    "msg_route": "このツアーのルートをお選びください。",
+    "msg_seats": "この出発日の残席は{max}席のみです。",
+    "msg_tour": "一覧からツアーをお選びください。",
+    "not_selected": "未選択",
+    "once": "1回のみ",
+    "one_fixed_price": "料金は一律",
+    "other_date_link": "別の日程をご希望ですか？プライベートツアーはこちら →",
+    "overview": "ツアー概要",
+    "overview_text": "出発前に知っておきたいことをまとめました。",
+    "package": "プラン",
+    "package_includes": "含まれるもの",
+    "packages": "プラン",
+    "packages_text": "ルートは同じ、快適さと撮影サービスの内容が異なります。",
+    "packages_title": "プランをお選びください",
+    "pay_after": "お支払いは確定後",
+    "per_day": "1日あたり",
+    "per_person": "お一人様あたり",
+    "pick_tour_first": "ツアーを選ぶと、ここに詳細が表示されます。",
+    "price_from": "料金",
+    "price_on_request": "料金はお問い合わせください",
+    "private_note": "貸切です。車両はあなたのグループ専用になります。",
+    "private_tour": "プライベートツアー",
+    "private_tour_short": "プライベートツアー",
+    "rain_short": "雨天時は閉鎖",
+    "rain_text": "雨天時は安全のため一部の場所が閉鎖されます（トゥズバイル、"
+                 "ボクティ山、ボズジラ下部）。その日のうちに別のスポットへ"
+                 "ご案内します。",
+    "rain_title": "雨天と不可抗力について",
+    "required_note": "＊印の項目は必須です。",
+    "route": "ルート",
+    "route_label": "ルート",
+    "routes": "ルート",
+    "search_country": "国を検索",
+    "seats_available": "残り{n}{word}",
+    "seats_label": "座席",
+    "seats_left_one": "残り{n}{word}",
+    "seats_taken_note": "{n}席を予約します",
+    "seats_word": "席|席|席",
+    "select_package": "選ぶ",
+    "select_route": "ルートを選ぶ",
+    "select_tour_hint": "一覧から選択",
+    "sending": "送信中",
+    "sent": "送信しました",
+    "services_price": "オプション",
+    "show_more_departures": "さらに{n}件の出発日を表示",
+    "skip": "本文へ移動",
+    "sold_out": "満席",
+    "start_point": "アクタウ — ホテルまたは空港",
+    "stop": "立ち寄り先",
+    "summary_date": "日付",
+    "summary_groups": "グループ数",
+    "summary_package": "プラン",
+    "summary_route": "ルート",
+    "summary_total": "合計",
+    "total_price": "合計金額",
+    "tour_date": "ツアー日",
+    "tour_label": "ツアー",
+    "tour_price_label": "ツアー料金",
+    "tour_text_label": "このツアーについて",
+    "tour_type": "ツアーの種類",
+    "trip_step": "ご旅行の内容",
+    "up_to_guests": "{n}名まで",
+    "vehicle_type": "装備された4×4",
+    "view_tour": "ツアーを見る",
+    "your_booking": "ご予約内容",
+
+    "seo_home_title": "アクタウ発マンギスタウ4WDツアー | Mangystau Tour",
+    "seo_home_desc": "アクタウ・ジャナオゼン発のマンギスタウ4WDツアー。"
+                     "ボズジラ、トゥズバイル、シェルカラ、クズルクプ、"
+                     "石球の谷へ。地元ガイド同行、1〜7日間。",
+    "seo_tour_desc": "地元ガイドと行くマンギスタウ4WDツアー。ルート、料金、"
+                     "オンライン予約。",
+    "seo_tour_suffix": "アクタウ発マンギスタウ4WDツアー",
+}
+
+FULL_I18N["zh"] = {
+    "book_group": "拼团预订",
+    "book_seats": "预订 {n} 个座位",
+    "card_days_word": "天",
+    "card_next": "下次出发",
+    "card_per_tour": "每团",
+    "departure_date": "出发日期",
+    "departures_none": "该行程暂未安排拼团出发。",
+    "departures_none_hint": "包团行程可按任意日期预订。",
+    "group_card_title": "拼团出发",
+    "group_dates_label": "近期出发日",
+    "group_filling": "正在组团",
+    "group_from_days": "{days} 天及以上的行程可拼团出发",
+    "group_min_note": "成行至少需要 {n} 位旅客。若未能成团，不收取任何费用。",
+    "group_note": "与其他旅客同行，按人收费。",
+    "group_total_line": "{price} ₸ × {n} 人",
+    "group_tour": "加入拼团",
+    "msg_departure": "请选择出发日期。",
+    "msg_departure_closed": "该出发日的预订已截止。",
+    "msg_group_only": "该行程仅以拼团形式出售。",
+    "msg_group_tour": "该行程没有拼团出发。",
+    "msg_seats": "该出发日仅剩 {max} 个座位。",
+    "one_day": "一天",
+    "other_date_link": "需要其他日期？预订包团行程 →",
+    "per_person": "每人",
+    "private_note": "仅限您的同行者，整车由您包用。",
+    "private_tour_short": "包团行程",
+    "seats_available": "尚余 {n} {word}",
+    "seats_label": "座位",
+    "seats_left_one": "仅剩 {n} {word}",
+    "seats_taken_note": "您将预订 {n} 个座位",
+    "seats_word": "座|座|座",
+    "show_more_departures": "再显示 {n} 个出发日",
+    "sold_out": "已售罄",
+    "tour_type": "行程类型",
+}
+
+# Қазақша мен орысшада бір-екі жол ғана қалған
+FULL_I18N["kz"] = {
+    "one_day": "БІР КҮН",
+}
+
+FULL_I18N["ru"] = {
+    "one_day": "ОДИН ДЕНЬ",
+}
+
+
+# Кілт қай сөздікте болса, соған жазамыз. Бұрыннан аудармасы
+# бар кілтке тиіспейміз — тек ағылшынша күйінде тұрғандары.
+for _code, _pairs in FULL_I18N.items():
+
+    for _store in (TRANSLATIONS, EXTRA_TEXTS, GROUP_TEXTS):
+
+        _base = _store.get("en")
+
+        if not _base:
+            continue
+
+        _target = _store.setdefault(_code, {})
+
+        for _key, _value in _pairs.items():
+
+            if _key not in _base:
+                continue
+
+            if _target.get(_key, _base[_key]) == _base[_key]:
+                _target[_key] = _value
 
 
 class Tr(dict):
@@ -9322,9 +10235,17 @@ def _route_form_data(item=None):
         "title_kz": (form.get("title_kz") or "").strip(),
         "title_ru": (form.get("title_ru") or "").strip(),
         "title_zh": (form.get("title_zh") or "").strip(),
+        "title_it": (form.get("title_it") or "").strip(),
+        "title_fr": (form.get("title_fr") or "").strip(),
+        "title_pl": (form.get("title_pl") or "").strip(),
+        "title_ja": (form.get("title_ja") or "").strip(),
         "description_kz": (form.get("description_kz") or "").strip(),
         "description_ru": (form.get("description_ru") or "").strip(),
         "description_zh": (form.get("description_zh") or "").strip(),
+        "description_it": (form.get("description_it") or "").strip(),
+        "description_fr": (form.get("description_fr") or "").strip(),
+        "description_pl": (form.get("description_pl") or "").strip(),
+        "description_ja": (form.get("description_ja") or "").strip(),
 
         "note": (form.get("note") or "").strip(),
         "duration": (form.get("duration") or "").strip(),
@@ -9921,11 +10842,19 @@ def _tour_form_data():
         "description_kz": (form.get("description_kz") or "").strip(),
         "description_ru": (form.get("description_ru") or "").strip(),
         "description_zh": (form.get("description_zh") or "").strip(),
+        "description_it": (form.get("description_it") or "").strip(),
+        "description_fr": (form.get("description_fr") or "").strip(),
+        "description_pl": (form.get("description_pl") or "").strip(),
+        "description_ja": (form.get("description_ja") or "").strip(),
 
         "body_en": (form.get("body_en") or "").strip(),
         "body_kz": (form.get("body_kz") or "").strip(),
         "body_ru": (form.get("body_ru") or "").strip(),
         "body_zh": (form.get("body_zh") or "").strip(),
+        "body_it": (form.get("body_it") or "").strip(),
+        "body_fr": (form.get("body_fr") or "").strip(),
+        "body_pl": (form.get("body_pl") or "").strip(),
+        "body_ja": (form.get("body_ja") or "").strip(),
     }
 
 

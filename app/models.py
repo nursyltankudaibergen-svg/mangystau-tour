@@ -111,6 +111,10 @@ class Tour(db.Model):
     description_kz = db.Column(db.Text, default="")
     description_ru = db.Column(db.Text, default="")
     description_zh = db.Column(db.Text, default="")
+    description_it = db.Column(db.Text, default="")
+    description_fr = db.Column(db.Text, default="")
+    description_pl = db.Column(db.Text, default="")
+    description_ja = db.Column(db.Text, default="")
 
     # --- ТУРДЫҢ ТОЛЫҚ МӘТІНІ ---
     # Google үшін ең маңыздысы. Бәсекелестерде әр турға 800–1500
@@ -121,6 +125,10 @@ class Tour(db.Model):
     body_kz = db.Column(db.Text, default="")
     body_ru = db.Column(db.Text, default="")
     body_zh = db.Column(db.Text, default="")
+    body_it = db.Column(db.Text, default="")
+    body_fr = db.Column(db.Text, default="")
+    body_pl = db.Column(db.Text, default="")
+    body_ja = db.Column(db.Text, default="")
 
 
 class TourRoute(db.Model):
@@ -157,10 +165,18 @@ class TourRoute(db.Model):
     title_kz = db.Column(db.String(300), default="")
     title_ru = db.Column(db.String(300), default="")
     title_zh = db.Column(db.String(300), default="")
+    title_it = db.Column(db.String(300), default="")
+    title_fr = db.Column(db.String(300), default="")
+    title_pl = db.Column(db.String(300), default="")
+    title_ja = db.Column(db.String(300), default="")
 
     description_kz = db.Column(db.Text, default="")
     description_ru = db.Column(db.Text, default="")
     description_zh = db.Column(db.Text, default="")
+    description_it = db.Column(db.Text, default="")
+    description_fr = db.Column(db.Text, default="")
+    description_pl = db.Column(db.Text, default="")
+    description_ja = db.Column(db.Text, default="")
 
     price = db.Column(
         db.String(100),

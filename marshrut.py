@@ -38,7 +38,7 @@ except Exception:
     pass
 
 
-LANGS = ("ru", "kz", "zh")
+LANGS = ("ru", "kz", "zh", "it", "fr", "pl", "ja")
 
 
 # ===========================================================================
@@ -176,6 +176,24 @@ DESCRIPTIONS = {
             "zh": "雨天不前往博克特。"},
     },
 }
+
+
+
+# Қалған төрт тіл бөлек файлда
+from marshrut_til import TITLES_EXTRA, DESCRIPTIONS_EXTRA
+
+for _code, _rows in TITLES_EXTRA.items():
+
+    if _code not in TITLES or len(TITLES[_code]) != len(_rows):
+        raise SystemExit(
+            "marshrut_til.py: {} маршрут саны сәйкес емес".format(_code))
+
+    for _item, _extra in zip(TITLES[_code], _rows):
+        _item.update(_extra)
+
+for _code, _rows in DESCRIPTIONS_EXTRA.items():
+    for _index, _extra in _rows.items():
+        DESCRIPTIONS.setdefault(_code, {}).setdefault(_index, {}).update(_extra)
 
 
 WORDS = (
