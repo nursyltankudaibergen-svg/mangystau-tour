@@ -218,11 +218,13 @@
         <div>
             <label class="lbl" for="tour_id">Тур</label>
 
+            {% set _prices = tour_group_prices(tours) %}
             <select name="tour_id" id="tour_id" required>
                 <option value="">— выберите тур —</option>
                 {% for t in tours %}
                 <option value="{{ t.id }}"
                     data-days="{{ duration_days(t.duration) or 0 }}"
+                    data-price="{{ (_prices.get(t.id) or {}).get('price', 0) }}"
                     {% if form_data and form_data.get('tour_id')|string == t.id|string %}selected
                     {% elif not form_data and departure and departure.tour_id == t.id %}selected{% endif %}
                 >{{ t.title }} — {{ t.duration }}</option>
@@ -360,7 +362,19 @@
         end.value = from.getFullYear() + "-" + month + "-" + day;
     }
 
+    var price = document.getElementById("price_per_person");
+
+    /* Жаңа шығу: бағаны турдың ортақ бағасынан толтырамыз —
+       54 рет қолмен енгізбеу үшін. Қолмен жазылған баға өшірілмейді. */
+    function fillPrice() {
+        var option = tour.options[tour.selectedIndex];
+        var value = option ? parseInt(option.getAttribute("data-price"), 10) || 0 : 0;
+
+        if (value && price && !price.value) price.value = value;
+    }
+
     tour.addEventListener("change", function () {
+        fillPrice();
         var count = tourDays();
 
         if (count && !days.value) days.value = count;

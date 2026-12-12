@@ -11674,6 +11674,52 @@ def _departure_rows(items):
     return rows
 
 
+def tour_group_prices(tours):
+    """
+    Әр тур үшін алдағы шығулардың ортақ бағасы.
+
+    Қайтарады: {tour_id: {"price": int, "count": int, "mixed": bool}}
+    «mixed» — шығулардың бағасы әртүрлі (қолмен өзгертілген).
+    Ең жиі кездесетін баға «ортақ» деп алынады.
+    """
+
+    result = {}
+
+    if Departure is None:
+        return result
+
+    today = date.today()
+
+    for tour in tours:
+
+        items = Departure.query.filter(
+            Departure.tour_id == tour.id,
+            Departure.start_date >= today,
+        ).all()
+
+        counts = {}
+
+        for item in items:
+            price = int(getattr(item, "price_per_person", 0) or 0)
+            counts[price] = counts.get(price, 0) + 1
+
+        price = max(counts, key=counts.get) if counts else 0
+
+        result[tour.id] = {
+            "price": price,
+            "count": len(items),
+            "mixed": len(counts) > 1,
+        }
+
+    return result
+
+
+@admin_bp.context_processor
+def _departure_price_context():
+    """Шығу формасына турдың ортақ бағасын беру (жаңа шығуда автотолтыру)."""
+    return {"tour_group_prices": tour_group_prices}
+
+
 @admin_bp.route("/departures")
 @login_required
 def departures_page():
@@ -11752,6 +11798,7 @@ def departures_page():
         months=months,
         tours=tours,
         group_tours_list=group_tours_list,
+        tour_prices=tour_group_prices(group_tours_list),
         has_group_only=hasattr(Tour, "group_only"),
         current_tour=tour_id,
         show=show,
@@ -11957,6 +12004,52 @@ def toggle_group_only(id):
             item.title,
             "только в группе" if item.group_only else "и в частных турах",
         ),
+        "success",
+    )
+
+    return redirect(request.referrer or url_for("admin.departures_page"))
+
+
+@admin_bp.post("/tours/<int:id>/group-price")
+@login_required
+def set_group_price(id):
+    """
+    Турдың топтық бағасын бір жерден өзгерту.
+
+    Алдағы БАРЛЫҚ шығуларға жаңа баға қойылады. Өткен шығулар мен
+    бұрын жасалған өтінімдердің сомасы өзгермейді.
+    """
+
+    if Departure is None:
+        abort(404)
+
+    tour = db.get_or_404(Tour, id)
+
+    raw = re.sub(r"\D", "", request.form.get("price_per_person") or "")
+
+    if not raw:
+        flash("Укажите цену цифрами.", "error")
+        return redirect(request.referrer or url_for("admin.departures_page"))
+
+    price = int(raw)
+
+    if price <= 0 or price > 100000000:
+        flash("Цена должна быть больше нуля.", "error")
+        return redirect(request.referrer or url_for("admin.departures_page"))
+
+    items = Departure.query.filter(
+        Departure.tour_id == tour.id,
+        Departure.start_date >= date.today(),
+    ).all()
+
+    for item in items:
+        item.price_per_person = price
+
+    db.session.commit()
+
+    flash(
+        "«{}»: цена {} ₸ с человека — применена к {} выездам.".format(
+            tour.title, "{:,}".format(price).replace(",", " "), len(items)),
         "success",
     )
 
