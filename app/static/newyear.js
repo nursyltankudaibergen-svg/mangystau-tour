@@ -172,7 +172,7 @@
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 
         /* Телефонда жеңілірек */
-        var count = Math.round(Math.min(110, Math.max(34, (width * height) / 15000)));
+        var count = Math.round(Math.min(56, Math.max(20, (width * height) / 28000)));
         if (width < 700) count = Math.round(count * 0.6);
 
         while (flakes.length < count) flakes.push(prepare(makeFlake(true)));

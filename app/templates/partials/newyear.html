@@ -7,24 +7,13 @@
 (function () {
     var root = document.documentElement;
     root.classList.add("ny");
-    {% if ny_scene %}root.classList.add("ny-scene");{% endif %}
-    try {
+        try {
         if (window.localStorage.getItem("ny_theme") === "night") root.classList.add("ny-night");
         if (window.localStorage.getItem("ny_snow") === "off") root.classList.add("ny-paused");
-    } catch (e) {}
-    try {
-        if (window.sessionStorage.getItem("ny_bar_closed") === "1") root.classList.add("ny-bar-off");
     } catch (e) {}
 })();
 </script>
 <link rel="stylesheet" href="{{ asset('newyear.css') }}">
-
-<div class="ny-bar" role="region" aria-label="{{ ny.text }}">
-    <span class="ny-bar-flake" aria-hidden="true">&#10052;</span>
-    <span class="ny-bar-text">{{ ny.text }}</span>
-    <a class="ny-bar-cta" href="{{ book_url }}">{{ tr.book }}</a>
-    <button type="button" class="ny-bar-close" aria-label="{{ tr.ny_close }}">&times;</button>
-</div>
 
 <canvas class="ny-snow" aria-hidden="true"></canvas>
 
