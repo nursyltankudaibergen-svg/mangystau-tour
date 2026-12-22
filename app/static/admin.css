@@ -3832,3 +3832,16 @@ button.admin-link:hover { text-decoration: underline; }
 }
 
 .chat-reply textarea::-webkit-scrollbar { width: 0; height: 0; display: none; }
+/* ---------- Бет нұсқаулығы ---------- */
+.admin-help { margin: 0 0 16px; border: 1px solid rgba(255,255,255,.09); border-radius: 12px; background: rgba(255,255,255,.025); }
+.admin-help summary { display: flex; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; font-size: 13px; font-weight: 700; color: #e8ecf2; list-style: none; }
+.admin-help summary::-webkit-details-marker { display: none; }
+.admin-help summary span { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; background: #ff5a00; color: #fff; font-size: 12px; font-weight: 900; }
+.admin-help ul { margin: 0; padding: 0 16px 13px 34px; color: #aeb6c2; font-size: 13px; line-height: 1.6; }
+.admin-help li { margin-bottom: 4px; }
+@media print { .admin-help { display: none; } }
+
+/* Заявка жолы орташа экранда оң жақтан кесіліп қалмасын */
+@media (min-width: 1051px) and (max-width: 1380px) {
+    .booking-head { grid-template-columns: 48px minmax(100px,1.2fr) minmax(110px,1.4fr) 92px 70px 92px 128px 94px; gap: 8px; padding: 14px 12px; }
+}

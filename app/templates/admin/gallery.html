@@ -62,8 +62,8 @@
 <section class="admin-card notice-card">
     <p>
         <strong>Облако не подключено.</strong>
-        Фото сохраняются на сервер Render и <b>пропадут при перезапуске</b>.
-        Добавьте <code>CLOUDINARY_URL</code> в Render → Environment.
+        Фото сохраняются только на этом сервере и <b>не имеют резервной копии</b>.
+        Добавьте <code>CLOUDINARY_URL</code> в файл <code>.env</code> на сервере.
     </p>
 </section>
 {% elif not use_db and folder_count %}
