@@ -20,6 +20,7 @@
        description БОС шығатын. Енді аударма сөздігінен келеді (EN — фолбэк). #}
     <meta name="description" content="{{ tr.get('seo_home_desc', tr.discover_text) }}">
     {% include 'partials/seo.html' %}
+    {% include 'partials/schema.html' %}
 
     <meta property="og:title" content="{{ tr.get('seo_home_title', settings.brand_name ~ ' — ' ~ settings.brand_subtitle) }}">
     <meta property="og:description" content="{{ tr.get('seo_home_desc', tr.discover_text) }}">

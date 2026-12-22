@@ -3253,7 +3253,7 @@ TRANSLATIONS = {
         "booking": "Брондау",
         "book": "Брондау",
 
-        "hero_eyebrow": "ЖАБАЙЫ ТАБИҒАТ • МАҢҒЫСТАУ",
+        "hero_eyebrow": "МАҢҒЫСТАУ ТУР • АҚТАУДАН ДЖИП ТУРЛАРЫ",
         "hero_explore": "Турларды зерттеу",
         "hero_gallery": "Галереяны көру",
 
@@ -3468,7 +3468,7 @@ TRANSLATIONS = {
         "booking": "Бронирование",
         "book": "Забронировать",
 
-        "hero_eyebrow": "ДИКАЯ ПРИРОДА • МАНГИСТАУ",
+        "hero_eyebrow": "МАНГИСТАУ ТУР • ДЖИП-ТУРЫ ИЗ АКТАУ",
         "hero_explore": "Исследовать туры",
         "hero_gallery": "Смотреть галерею",
 
@@ -3682,7 +3682,7 @@ TRANSLATIONS = {
         "booking": "Booking",
         "book": "Book Now",
 
-        "hero_eyebrow": "WILD NATURE • MANGYSTAU",
+        "hero_eyebrow": "MANGYSTAU TOUR • JEEP TOURS FROM AKTAU",
         "hero_explore": "Explore Tours",
         "hero_gallery": "View Gallery",
 
@@ -5710,11 +5710,11 @@ TRANSLATIONS["ja"].update({
 
 TRANSLATIONS["en"].update({
     "seo_home_title":
-        "Mangystau Jeep Tours from Aktau | Mangystau Tour",
+        "Mangystau Tour: 4x4 Jeep Tours from Aktau, Kazakhstan",
     "seo_home_desc":
-        "4x4 jeep tours of Mangystau from Aktau and Zhanaozen: Bozzhyra, "
-        "Tuzbair, Sherkala, Kyzylkup and the Valley of Balls. Local "
-        "guides, 1-7 days.",
+        "Mangystau Tour (Mangistau) runs 4x4 jeep tours from Aktau and "
+        "Zhanaozen: Bozzhyra, Tuzbair, Sherkala, Kyzylkup, Torysh. "
+        "Local guides, 1-7 days.",
     "seo_tour_suffix":
         "Mangystau Jeep Tour from Aktau",
     "seo_tour_desc":
@@ -5725,11 +5725,11 @@ TRANSLATIONS["en"].update({
 
 TRANSLATIONS["ru"].update({
     "seo_home_title":
-        "Джип-туры по Мангистау из Актау | Mangystau Tour",
+        "Мангистау тур: джип-туры из Актау | Mangystau Tour",
     "seo_home_desc":
-        "Джип-туры по Мангистау из Актау и Жанаозена: Бозжыра, Тузбаир, "
-        "Шеркала, Кызылкуп, долина шаров Торыш. Подготовленные 4x4, "
-        "местные гиды, 1-7 дней.",
+        "Мангистау тур (Mangystau Tour) — джип-туры из Актау и "
+        "Жанаозена: Бозжыра, Тузбаир, Шеркала, Кызылкуп, Торыш. "
+        "Подготовленные 4x4, местные гиды, 1-7 дней.",
     "seo_tour_suffix":
         "джип-тур по Мангистау из Актау",
     "seo_tour_desc":
@@ -5740,11 +5740,11 @@ TRANSLATIONS["ru"].update({
 
 TRANSLATIONS["kz"].update({
     "seo_home_title":
-        "Маңғыстау джип турлары, Ақтаудан | Mangystau Tour",
+        "Маңғыстау тур: Ақтаудан джип турлары | Mangystau Tour",
     "seo_home_desc":
-        "Ақтау мен Жаңаөзеннен Маңғыстау бойынша джип турлары: Бозжыра, "
-        "Тұзбайыр, Шерқала, Қызылқұп, Торыш шар даласы. Дайындалған "
-        "4x4, жергілікті гидтер, 1-7 күн.",
+        "Маңғыстау тур (Mangystau Tour) — Ақтау мен Жаңаөзеннен джип "
+        "турлары: Бозжыра, Тұзбайыр, Шерқала, Қызылқұп, Торыш. "
+        "Дайындалған 4x4, жергілікті гидтер, 1-7 күн.",
     "seo_tour_suffix":
         "Маңғыстау джип туры, Ақтаудан",
     "seo_tour_desc":

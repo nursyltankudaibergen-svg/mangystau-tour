@@ -1,0 +1,19 @@
+{# Google-ға сайттың атын және кім екенін түсіндіретін код (schema.org).
+   Экранда көрінбейді. alternateName — адамдар атауды қалай жазатыны.
+   Телефон мен Instagram админкадағы «Настройки» бөлімінен алынады. #}
+{% set _home = site_base() ~ '/' %}
+{% set _names = ['Мангистау тур', 'Маңғыстау тур', 'Mangistau Tour', 'mangystautour.kz'] %}
+{% set _wa = (settings.whatsapp or '')|replace('+', '')|replace(' ', '') %}
+{% set _site = {'@type': 'WebSite', '@id': _home ~ '#website', 'name': 'Mangystau Tour',
+    'alternateName': _names, 'url': _home, 'publisher': {'@id': _home ~ '#company'}} %}
+{% set _company = {'@type': 'TravelAgency', '@id': _home ~ '#company', 'name': 'Mangystau Tour',
+    'alternateName': _names[:3], 'url': _home,
+    'logo': absolute_url(url_for('static', filename='apple-touch-icon.png')),
+    'image': absolute_url(media_url(settings.hero_image)),
+    'description': tr.get('seo_home_desc', ''),
+    'address': {'@type': 'PostalAddress', 'addressRegion': 'Mangystau Region', 'addressCountry': 'KZ'},
+    'areaServed': 'Mangystau, Kazakhstan'} %}
+{% if _wa %}{% set _ = _company.update({'telephone': '+' ~ _wa}) %}{% endif %}
+{% if settings.instagram %}{% set _ = _company.update({'sameAs': ['https://www.instagram.com/' ~ settings.instagram]}) %}{% endif %}
+<meta property="og:site_name" content="Mangystau Tour">
+<script type="application/ld+json">{{ {'@context': 'https://schema.org', '@graph': [_site, _company]}|tojson }}</script>
