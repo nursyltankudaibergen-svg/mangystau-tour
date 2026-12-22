@@ -1,0 +1,54 @@
+/* ===========================================================================
+   КАРТА: СКРОЛЛМЕН БІРГЕ ЖҮРЕТІН АНИМАЦИЯ
+   Бет төмен жүрген сайын карта түзеліп, үлкейеді, сосын орындар
+   батыстан шығысқа қарай бірінен соң бірі шығады.
+   Есебі: static/map-scroll.js. Өшіру үшін index.html ішінен
+   map-scroll.css пен map-scroll.js жолдарын алып таста.
+=========================================================================== */
+
+/* sticky жұмыс істеуі үшін: hidden орнына clip */
+@supports (overflow: clip) {
+    html body { overflow-x: clip !important; }
+    .map-section { overflow: clip !important; }
+}
+
+.map-track.is-scroll { height: 260vh; height: 260svh; margin-top: -90px; }
+.map-track.is-scroll .map-stage {
+    position: sticky; top: 0;
+    display: flex; align-items: center;
+    height: 100vh; height: 100svh;
+    padding: 104px 0 28px;
+    perspective: 1400px;
+}
+.map-track.is-scroll .map-container {
+    height: 100% !important; max-height: 780px; margin: 0;
+    transform-origin: 50% 0;
+    will-change: transform;
+}
+.map-track.is-scroll #mangystau-map { height: 100% !important; min-height: 0 !important; will-change: transform; }
+
+/* Анимация біткенше картаға басылмайды — саусақ бетті жүргізе береді */
+.map-track.is-scroll:not(.is-done) #mangystau-map { pointer-events: none; }
+
+/* нүктелер */
+.map-track.is-scroll .map-pin-dot { transform: scale(0); transition: transform .5s cubic-bezier(.34, 1.56, .64, 1); }
+.map-track.is-scroll .map-pin.is-on .map-pin-dot { transform: scale(1); }
+.map-track.is-scroll .map-pin.is-on:hover .map-pin-dot,
+.map-track.is-scroll .map-pin.is-now .map-pin-dot { transform: scale(1.7); }
+
+/* соңғы шыққан орынның аты */
+.map-name { display: none; }
+.map-track.is-scroll .map-name {
+    display: block; position: absolute; left: 28px; bottom: 24px; z-index: 700; margin: 0;
+    color: #fff; font-size: clamp(26px, 4.4vw, 60px); font-weight: 900; line-height: 1; letter-spacing: -.03em;
+    text-shadow: 0 2px 24px rgba(0, 0, 0, .75); pointer-events: none;
+    opacity: 0; transition: opacity .35s ease;
+}
+.map-track.is-scroll .map-name.is-on { opacity: 1; }
+
+@media (max-width: 900px) {
+    .map-track.is-scroll { height: 220vh; height: 220svh; margin-top: -70px; }
+    .map-track.is-scroll .map-stage { align-items: flex-start; padding: 96px 0 0; perspective: 900px; }
+    .map-track.is-scroll .map-container { height: 72vh !important; height: 72svh !important; }
+    .map-track.is-scroll .map-name { left: 18px; bottom: 26px; right: 18px; }
+}

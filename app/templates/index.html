@@ -43,6 +43,7 @@
     {# Тур карточкасындағы P / G ауыстырғышы осы файлдан стиль алады #}
     <link rel="stylesheet" href="{{ asset('group.css') }}">
     <link rel="stylesheet" href="{{ asset('place.css') }}">
+    <link rel="stylesheet" href="{{ asset('map-scroll.css') }}">
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 </head>
@@ -240,9 +241,22 @@
         <p>{{ tr.map_text }}</p>
     </div>
 
-<div class="map-container">
-        <div id="mangystau-map"></div>
+    {# Скролл анимациясы: map-scroll.css, map-scroll.js.
+       data-reveal-bound — reveal.js бұл блокқа тиіспесін #}
+    <div class="map-track" id="mapTrack">
+        <div class="map-stage">
+            <div class="map-container" data-reveal-bound="1">
+                <div id="mangystau-map"></div>
+                <p class="map-name" aria-hidden="true"></p>
+            </div>
+        </div>
     </div>
+    <script>
+    if (window.CSS && CSS.supports("overflow", "clip") && window.IntersectionObserver &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.getElementById("mapTrack").classList.add("is-scroll");
+    }
+    </script>
 
 </section>
 
@@ -541,11 +555,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
     map.fitBounds(
         L.latLngBounds(points.map(function (p) { return [p.lat, p.lng]; })),
-        { padding: [50, 50] }
+        { padding: window.innerWidth < 600 ? [22, 22] : [50, 50] }
     );
 
     setTimeout(function () { map.invalidateSize(); }, 300);
     window.addEventListener("resize", function () { map.invalidateSize(); });
+
+    /* map-scroll.js осыны күтеді */
+    window.MANGYSTAU_MAP = { map: map, markers: markers, points: points };
+    document.dispatchEvent(new Event("mangystau:map"));
 });
 </script>
 
@@ -571,6 +589,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 <script src="{{ asset('gallery.js') }}" defer></script>
 
+<script src="{{ asset('map-scroll.js') }}" defer></script>
 <script src="{{ asset('reveal.js') }}" defer></script>
 
 </body>
