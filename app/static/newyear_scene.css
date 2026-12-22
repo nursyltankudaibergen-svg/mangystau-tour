@@ -1,0 +1,225 @@
+/* ==========================================================
+   ЖАҢАЖЫЛДЫҚ ТЕМА — hero-дағы қысқы сурет (күн / түн)
+   Тек html.ny.ny-scene болғанда жұмыс істейді.
+   ========================================================== */
+
+html.ny {
+    --sky-top: #cfe2fb;
+    --sky-bot: #f5f9ff;
+    --nyc-m1: #c4d6ef;
+    --nyc-m2: #acc3e6;
+    --nyc-cap: #ffffff;
+    --nyc-h1: #e6f0fc;
+    --nyc-h2: #ffffff;
+    --nyc-shade: #d5e4f8;
+    --nyc-pine: #1d7a52;
+    --nyc-pine2: #3a9a73;
+    --nyc-snow: #ffffff;
+    --nyc-trunk: #7a4a2b;
+    --ny-ink: #0b1f44;
+    --ny-ink-soft: #2e4166;
+}
+
+html.ny.ny-night {
+    --sky-top: #091230;
+    --sky-bot: #25336b;
+    --nyc-m1: #2b3b78;
+    --nyc-m2: #1f2d63;
+    --nyc-cap: #c7d5f4;
+    --nyc-h1: #2c3b78;
+    --nyc-h2: #44558f;
+    --nyc-shade: #34457f;
+    --nyc-pine: #0f4d3a;
+    --nyc-pine2: #10402f;
+    --nyc-snow: #d6e1fa;
+    --nyc-trunk: #4a2f1c;
+}
+
+/* ---------- сахна ---------- */
+
+html.ny-scene .hero-video,
+html.ny-scene .hero-overlay,
+html.ny-scene .hero::after { display: none !important; }
+
+.ny-scene {
+    background: linear-gradient(180deg, var(--sky-top), var(--sky-bot) 70%);
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.ny-scene-svg {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.sc-m1 { fill: var(--nyc-m1); }
+.sc-m2 { fill: var(--nyc-m2); }
+.sc-cap { fill: var(--nyc-cap); }
+.sc-h1 { fill: var(--nyc-h1); }
+.sc-h2, .sc-front { fill: var(--nyc-h2); }
+.sc-shade { fill: var(--nyc-shade); opacity: .65; }
+.sc-shade2 { fill: #0b2a4f; opacity: .16; }
+.sc-pine { fill: var(--nyc-pine); }
+.sc-pine2 { fill: var(--nyc-pine2); }
+.sc-snow { fill: var(--nyc-snow); }
+.sc-trunk { fill: var(--nyc-trunk); }
+
+.sc-stars, .sc-moon { opacity: 0; transition: opacity .6s; }
+.sc-sun { transition: opacity .6s; }
+.sc-stars circle { fill: #fff; animation: ny-twinkle 3.4s ease-in-out infinite; }
+html.ny-night .sc-stars, html.ny-night .sc-moon { opacity: 1; }
+html.ny-night .sc-sun { opacity: 0; }
+
+.sc-bulb { animation: ny-bulb 2.4s ease-in-out infinite; }
+.sc-star { animation: ny-bulb 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+@keyframes ny-twinkle { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
+@keyframes ny-bulb { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+
+/* шана — экран бойымен ұшып өтеді */
+.sc-sleigh { animation: ny-fly 34s linear infinite; }
+.sc-sleigh-in { animation: ny-bob 2.6s ease-in-out infinite; }
+@keyframes ny-fly {
+    0%   { transform: translate(-260px, 150px); }
+    100% { transform: translate(1700px, 20px); }
+}
+@keyframes ny-bob { 0%,100% { transform: translate(0, 80px); } 50% { transform: translate(0, 92px); } }
+
+/* ---------- мәтін солға, сурет оңға (FundingPips сияқты) ---------- */
+
+@media (min-width: 901px) {
+    html.ny-scene .hero { align-items: flex-start !important; padding-top: 190px !important; }
+    html.ny-scene .hero-content {
+        margin: 0 !important; text-align: left !important; max-width: 600px;
+        display: flex !important; flex-direction: column !important; align-items: flex-start !important;
+    }
+    html.ny-scene .hero-content .eyebrow,
+    html.ny-scene .hero-content > p { margin-left: 0 !important; margin-right: 0 !important; }
+    html.ny-scene .hero-content > p { max-width: 520px; }
+    html.ny-scene .hero-buttons { justify-content: flex-start !important; }
+    html.ny-scene .hero h1, html.ny-scene .hero-content h1 { font-size: clamp(46px, 5vw, 78px) !important; margin: 0 !important; max-width: 600px !important; text-align: left !important; }
+    html.ny-scene .hero-content h1 br { display: block; }
+    html.ny-scene .hero-content > p { margin-top: 22px !important; }
+}
+
+/* ---------- мәтін түсі (күндіз) ---------- */
+
+html.ny-scene:not(.ny-night) .hero h1,
+html.ny-scene:not(.ny-night) .hero-content h1 { color: var(--ny-ink) !important; }
+html.ny-scene:not(.ny-night) .hero p,
+html.ny-scene:not(.ny-night) .hero-content > p { color: var(--ny-ink-soft) !important; }
+
+html.ny-scene:not(.ny-night) .hero-book-btn {
+    background: #fff !important;
+    color: var(--ny-ink) !important;
+    border-color: rgba(11, 31, 68, .18) !important;
+    box-shadow: 0 8px 22px rgba(30, 60, 120, .12);
+}
+html.ny-scene:not(.ny-night) .hero-book-btn:hover {
+    background: #FF5A00 !important; color: #fff !important; border-color: #FF5A00 !important;
+}
+
+/* батырмалардың үстіндегі қар */
+html.ny-scene .hero-buttons .btn { position: relative; overflow: visible; }
+html.ny-scene .hero-buttons .btn::before {
+    content: "";
+    position: absolute;
+    left: 6px; right: 6px; top: -9px;
+    height: 14px;
+    pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='16' viewBox='0 0 150 16'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23d9e6f5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 16 V10 Q8 3 20 9 Q28 0 44 7 Q58 -1 72 7 Q84 2 96 8 Q108 0 124 7 Q138 2 150 10 V16 Z' fill='url(%23g)'/%3E%3C/svg%3E") repeat-x center bottom / 90px 14px;
+    filter: drop-shadow(0 1px 1px rgba(20, 50, 110, .28));
+}
+
+/* ---------- хедер (күндіз ашық) ---------- */
+
+html.ny-scene:not(.ny-night) .header {
+    background: rgba(255, 255, 255, .95) !important;
+    border-color: rgba(11, 31, 68, .08) !important;
+    box-shadow: 0 14px 34px rgba(30, 60, 120, .16) !important;
+}
+html.ny-scene:not(.ny-night) .header .nav a { color: var(--ny-ink-soft); }
+html.ny-scene:not(.ny-night) .header .nav a:hover { color: #FF5A00; }
+html.ny-scene:not(.ny-night) .header .language-btn {
+    color: var(--ny-ink) !important;
+    background: rgba(11, 31, 68, .05) !important;
+    border-color: rgba(11, 31, 68, .1) !important;
+}
+html.ny-scene:not(.ny-night) .header .header-book:not(.btn-primary) {
+    color: var(--ny-ink) !important;
+    border-color: rgba(11, 31, 68, .2) !important;
+    background: #fff !important;
+}
+html.ny-scene:not(.ny-night) .nav-toggle {
+    border-color: rgba(11, 31, 68, .15) !important;
+    background: rgba(11, 31, 68, .05) !important;
+}
+html.ny-scene:not(.ny-night) .nav-toggle span { background: var(--ny-ink); }
+html.ny-scene:not(.ny-night) .nav-toggle[aria-expanded="true"] span { background: #fff; }
+html.ny-scene:not(.ny-night) .ny-cap { filter: drop-shadow(0 1px 1px rgba(40, 80, 150, .4)); }
+
+/* ---------- күн/түн + пауза ---------- */
+
+.ny-controls {
+    position: absolute;
+    z-index: 3;
+    top: 200px;
+    right: 6%;
+    display: flex;
+    gap: 12px;
+}
+
+.ny-controls, .ny-ctl { pointer-events: auto !important; }
+
+.ny-ctl {
+    width: 46px; height: 46px;
+    display: grid; place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--ny-ink);
+    box-shadow: 0 8px 22px rgba(20, 50, 110, .22);
+    cursor: pointer;
+    transition: transform .2s, background .3s, color .3s;
+}
+.ny-ctl:hover { transform: translateY(-2px); }
+.ny-ctl:focus-visible { outline: 2px solid #FF5A00; outline-offset: 3px; }
+.ny-ctl svg { width: 20px; height: 20px; }
+
+html.ny-night .ny-ctl { background: #1d2a5a; color: #fff; box-shadow: 0 8px 22px rgba(0, 0, 0, .4); }
+
+.ny-mode .i-sun { display: none; }
+html.ny-night .ny-mode .i-sun { display: block; }
+html.ny-night .ny-mode .i-moon { display: none; }
+.ny-pause .i-play { display: none; }
+.ny-pause[aria-pressed="false"] .i-pause { display: none; }
+.ny-pause[aria-pressed="false"] .i-play { display: block; }
+
+/* сахналы бетте төменгі сол жақтағы қар батырмасы керек емес */
+html.ny-scene .ny-toggle { display: none; }
+
+/* қозғалысты тоқтату */
+html.ny-paused .ny-scene *,
+html.ny-paused .ny-garland,
+html.ny-paused .ny-garland::before,
+html.ny-paused .ny-garland::after { animation-play-state: paused !important; }
+
+@media (prefers-reduced-motion: reduce) {
+    .ny-scene *, html.ny .ny-garland, html.ny .ny-garland::before, html.ny .ny-garland::after { animation: none !important; }
+}
+
+/* ---------- телефон ---------- */
+
+@media (max-width: 760px) {
+    .ny-scene-svg { height: 42%; }
+    html.ny-scene .hero { align-items: flex-start !important; min-height: 100vh !important; min-height: 100dvh !important; }
+    html.ny-scene .hero-content { padding-top: 118px !important; }
+    .ny-controls { top: auto; right: auto; left: 14px; bottom: 14px; gap: 10px; }
+    .ny-ctl { width: 40px; height: 40px; }
+}

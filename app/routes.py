@@ -7740,14 +7740,14 @@ NEWYEAR_GREETING = {
 }
 
 NEWYEAR_TEXTS = {
-    "en": {"ny_close": "Close", "ny_snow_off": "Turn snow off", "ny_snow_on": "Turn snow on"},
-    "ru": {"ny_close": "Закрыть", "ny_snow_off": "Выключить снег", "ny_snow_on": "Включить снег"},
-    "kz": {"ny_close": "Жабу", "ny_snow_off": "Қарды өшіру", "ny_snow_on": "Қарды қосу"},
-    "zh": {"ny_close": "关闭", "ny_snow_off": "关闭雪花", "ny_snow_on": "开启雪花"},
-    "it": {"ny_close": "Chiudi", "ny_snow_off": "Disattiva la neve", "ny_snow_on": "Attiva la neve"},
-    "fr": {"ny_close": "Fermer", "ny_snow_off": "Désactiver la neige", "ny_snow_on": "Activer la neige"},
-    "pl": {"ny_close": "Zamknij", "ny_snow_off": "Wyłącz śnieg", "ny_snow_on": "Włącz śnieg"},
-    "ja": {"ny_close": "閉じる", "ny_snow_off": "雪を止める", "ny_snow_on": "雪を降らせる"},
+    "en": {"ny_close": "Close", "ny_snow_off": "Turn snow off", "ny_snow_on": "Turn snow on", "ny_day": "Day mode", "ny_night": "Night mode"},
+    "ru": {"ny_close": "Закрыть", "ny_snow_off": "Выключить снег", "ny_snow_on": "Включить снег", "ny_day": "Дневной режим", "ny_night": "Ночной режим"},
+    "kz": {"ny_close": "Жабу", "ny_snow_off": "Қарды өшіру", "ny_snow_on": "Қарды қосу", "ny_day": "Күндізгі режим", "ny_night": "Түнгі режим"},
+    "zh": {"ny_close": "关闭", "ny_snow_off": "关闭雪花", "ny_snow_on": "开启雪花", "ny_day": "日间模式", "ny_night": "夜间模式"},
+    "it": {"ny_close": "Chiudi", "ny_snow_off": "Disattiva la neve", "ny_snow_on": "Attiva la neve", "ny_day": "Modalità giorno", "ny_night": "Modalità notte"},
+    "fr": {"ny_close": "Fermer", "ny_snow_off": "Désactiver la neige", "ny_snow_on": "Activer la neige", "ny_day": "Mode jour", "ny_night": "Mode nuit"},
+    "pl": {"ny_close": "Zamknij", "ny_snow_off": "Wyłącz śnieg", "ny_snow_on": "Włącz śnieg", "ny_day": "Tryb dzienny", "ny_night": "Tryb nocny"},
+    "ja": {"ny_close": "閉じる", "ny_snow_off": "雪を止める", "ny_snow_on": "雪を降らせる", "ny_day": "昼モード", "ny_night": "夜モード"},
 }
 
 for _code, _pairs in NEWYEAR_TEXTS.items():

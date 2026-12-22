@@ -15,7 +15,8 @@
 
     var bar = document.querySelector(".ny-bar");
     var canvas = document.querySelector(".ny-snow");
-    var toggle = document.querySelector(".ny-toggle");
+    var toggles = document.querySelectorAll(".ny-toggle, .ny-pause");
+    var modeBtn = document.querySelector(".ny-mode");
 
     function load(key) {
         try { return window.localStorage.getItem(key); } catch (e) { return null; }
@@ -66,8 +67,57 @@
     updateOffset();
 
     /* ---------------------------------------------------------
+       2b) КҮН / ТҮН
+       --------------------------------------------------------- */
+
+    function renderMode() {
+        if (!modeBtn) return;
+        var night = root.classList.contains("ny-night");
+
+        modeBtn.setAttribute("aria-pressed", night ? "true" : "false");
+        modeBtn.setAttribute("aria-label", modeBtn.getAttribute(
+            night ? "data-label-day" : "data-label-night"
+        ));
+    }
+
+    if (modeBtn) {
+        modeBtn.addEventListener("click", function () {
+            var night = root.classList.toggle("ny-night");
+            save("ny_theme", night ? "night" : "day");
+            renderMode();
+        });
+        renderMode();
+    }
+
+    /* ---------------------------------------------------------
        3) ҚАР
        --------------------------------------------------------- */
+
+    var paused = load("ny_snow") === "off";
+
+    function renderPause() {
+        root.classList.toggle("ny-paused", paused);
+
+        for (var i = 0; i < toggles.length; i++) {
+            toggles[i].setAttribute("aria-pressed", paused ? "false" : "true");
+            toggles[i].setAttribute("aria-label", toggles[i].getAttribute(
+                paused ? "data-label-on" : "data-label-off"
+            ));
+        }
+    }
+
+    /* Қар да, суреттегі қозғалыс та — бір батырмамен */
+    function onToggle() {
+        paused = !paused;
+        save("ny_snow", paused ? "off" : "on");
+        renderPause();
+        if (typeof applySnow === "function") applySnow();
+    }
+
+    for (var t = 0; t < toggles.length; t++) toggles[t].addEventListener("click", onToggle);
+    renderPause();
+
+    var applySnow = null;
 
     if (!canvas || !canvas.getContext) return;
 
@@ -84,7 +134,7 @@
     var running = false;
     var frame = 0;
     var last = 0;
-    var enabled = load("ny_snow") !== "off";
+    var enabled = !paused;
     var pageHidden = document.hidden;
 
     function makeFlake(randomY) {
@@ -138,6 +188,8 @@
 
         ctx.clearRect(0, 0, width, height);
 
+        var light = root.classList.contains("ny-scene") && !root.classList.contains("ny-night");
+
         for (var i = 0; i < flakes.length; i++) {
             var f = flakes[i];
 
@@ -158,6 +210,13 @@
             ctx.beginPath();
             ctx.arc(f.x, f.y, f.r, 0, 6.2832);
             ctx.fill();
+
+            /* Күндізгі ашық суретте ақ түйіршік жоғалмасын: нәзік көк жиек */
+            if (light && f.r > 1.6) {
+                ctx.strokeStyle = "rgba(90,130,200,.55)";
+                ctx.lineWidth = 0.8;
+                ctx.stroke();
+            }
         }
 
         ctx.globalAlpha = 1;
@@ -183,24 +242,13 @@
 
     function render() {
         if (!enabled) ctx.clearRect(0, 0, width, height);
-
-        if (toggle) {
-            toggle.setAttribute("aria-pressed", enabled ? "true" : "false");
-            toggle.setAttribute("aria-label", toggle.getAttribute(
-                enabled ? "data-label-off" : "data-label-on"
-            ));
-        }
     }
 
-    if (toggle) {
-        toggle.addEventListener("click", function () {
-            enabled = !enabled;
-            save("ny_snow", enabled ? "on" : "off");
-
-            if (enabled) start(); else stop();
-            render();
-        });
-    }
+    applySnow = function () {
+        enabled = !paused;
+        if (enabled) start(); else stop();
+        render();
+    };
 
     document.addEventListener("visibilitychange", function () {
         pageHidden = document.hidden;

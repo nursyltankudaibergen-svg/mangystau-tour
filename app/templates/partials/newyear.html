@@ -7,6 +7,11 @@
 (function () {
     var root = document.documentElement;
     root.classList.add("ny");
+    {% if ny_scene %}root.classList.add("ny-scene");{% endif %}
+    try {
+        if (window.localStorage.getItem("ny_theme") === "night") root.classList.add("ny-night");
+        if (window.localStorage.getItem("ny_snow") === "off") root.classList.add("ny-paused");
+    } catch (e) {}
     try {
         if (window.sessionStorage.getItem("ny_bar_closed") === "1") root.classList.add("ny-bar-off");
     } catch (e) {}
