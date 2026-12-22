@@ -7719,67 +7719,6 @@ def _register_template_helpers(state):
         app.jinja_env.globals["csrf_token"] = lambda: ""
 
 
-# =========================================================
-# ЖАҢАЖЫЛДЫҚ ТЕМА
-# =========================================================
-# Админка → Настройки → «Праздничная тема».
-#   авто  — 15 желтоқсаннан 20 қаңтарға дейін өзі қосылады
-#   on    — әрқашан қосулы
-#   off   — өшірулі
-# Стандартты құттықтауда жеңілдік не акция ЖОҚ — бағаны өзің қоясың.
-
-NEWYEAR_GREETING = {
-    "en": "Happy New Year {year}! Book your Mangystau adventure",
-    "ru": "С Новым годом {year}! Бронируйте приключение в Мангистау",
-    "kz": "Жаңа жылыңызбен {year}! Маңғыстау сапарын брондаңыз",
-    "zh": "{year} 新年快乐！预订您的曼格斯套之旅",
-    "it": "Buon Anno {year}! Prenota la tua avventura nel Mangystau",
-    "fr": "Bonne année {year} ! Réservez votre aventure au Mangystau",
-    "pl": "Szczęśliwego Nowego Roku {year}! Zarezerwuj przygodę w Mangystau",
-    "ja": "{year}年あけましておめでとうございます！マンギスタウの旅をご予約ください",
-}
-
-NEWYEAR_TEXTS = {
-    "en": {"ny_close": "Close", "ny_snow_off": "Turn snow off", "ny_snow_on": "Turn snow on", "ny_day": "Day mode", "ny_night": "Night mode"},
-    "ru": {"ny_close": "Закрыть", "ny_snow_off": "Выключить снег", "ny_snow_on": "Включить снег", "ny_day": "Дневной режим", "ny_night": "Ночной режим"},
-    "kz": {"ny_close": "Жабу", "ny_snow_off": "Қарды өшіру", "ny_snow_on": "Қарды қосу", "ny_day": "Күндізгі режим", "ny_night": "Түнгі режим"},
-    "zh": {"ny_close": "关闭", "ny_snow_off": "关闭雪花", "ny_snow_on": "开启雪花", "ny_day": "日间模式", "ny_night": "夜间模式"},
-    "it": {"ny_close": "Chiudi", "ny_snow_off": "Disattiva la neve", "ny_snow_on": "Attiva la neve", "ny_day": "Modalità giorno", "ny_night": "Modalità notte"},
-    "fr": {"ny_close": "Fermer", "ny_snow_off": "Désactiver la neige", "ny_snow_on": "Activer la neige", "ny_day": "Mode jour", "ny_night": "Mode nuit"},
-    "pl": {"ny_close": "Zamknij", "ny_snow_off": "Wyłącz śnieg", "ny_snow_on": "Włącz śnieg", "ny_day": "Tryb dzienny", "ny_night": "Tryb nocny"},
-    "ja": {"ny_close": "閉じる", "ny_snow_off": "雪を止める", "ny_snow_on": "雪を降らせる", "ny_day": "昼モード", "ny_night": "夜モード"},
-}
-
-for _code, _pairs in NEWYEAR_TEXTS.items():
-    TRANSLATIONS.setdefault(_code, {}).update(_pairs)
-
-
-def newyear_context(language, values, today=None):
-    """Жаңажылдық тема қосулы ма, қандай жылмен және қандай мәтінмен."""
-
-    today = today or date.today()
-
-    mode = ((values or {}).get("newyear_mode") or "").strip().lower()
-
-    in_season = (
-        (today.month == 12 and today.day >= 15)
-        or (today.month == 1 and today.day <= 20)
-    )
-
-    on = mode == "on" or (mode != "off" and in_season)
-
-    # Желтоқсанда келесі жылды құттықтаймыз
-    year = today.year + 1 if today.month == 12 else today.year
-
-    custom = ((values or {}).get("newyear_text") or "").strip()
-
-    text = custom or NEWYEAR_GREETING.get(
-        language, NEWYEAR_GREETING["en"]
-    ).replace("{year}", str(year))
-
-    return {"on": on, "year": year, "text": text}
-
-
 @site_bp.app_context_processor
 def _inject_site_context():
     """
@@ -7794,7 +7733,6 @@ def _inject_site_context():
         "language": language,
         "tr": Tr(language),
         "settings": site_settings,
-        "ny": newyear_context(language, site_settings),
         "now_year": date.today().year,
 
         # Іздеу жүйелері үшін — толық https мекенжайлар
@@ -11263,20 +11201,6 @@ SETTING_FIELDS = [
                      "его брони. Если оставить пусто — покажется наш список, "
                      "переведённый на все языки сайта",
              "type": "textarea"},
-        ],
-    },
-    {
-        "group": "Праздничная тема",
-        "items": [
-            {"key": "newyear_mode", "label": "Новогоднее оформление",
-             "hint": "Лёгкий снег и тёплые огоньки под шапкой сайта. «Авто» — включается "
-                     "само с 15 декабря и выключается 20 января",
-             "type": "choice",
-             "options": [
-                 ["", "Авто (15 дек — 20 янв)"],
-                 ["on", "Всегда включено"],
-                 ["off", "Выключено"],
-             ]},
         ],
     },
     {
