@@ -27,7 +27,6 @@
 .place-links a { -webkit-tap-highlight-color: transparent; }
 .place a:focus-visible, .place-links a:focus-visible { outline: 2px solid #ff5a00; outline-offset: 3px; }
 .place-body .place-links { margin-top: 52px; }
-.place-links.is-home { padding-top: 24px; }
 @media (max-width: 720px) {
     .place-hero { min-height: 52vh; padding: 110px 18px 28px; }
     .place-body { padding: 20px 18px 70px; }
@@ -42,3 +41,40 @@
     .place-row::-webkit-scrollbar { display: none; }
     .place-row a { flex: 0 0 auto; margin: 0; white-space: nowrap; }
 }
+
+/* ---------- Басты бет: орын карточкалары ---------- */
+.spots-section h2 { margin-bottom: 32px; }
+.spots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.spot { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-height: 150px; padding: 22px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,.12); border-radius: 14px; color: #fff; -webkit-tap-highlight-color: transparent; transition: border-color .2s; }
+.spot:hover, .spot:active, .spot:focus-visible { border-color: #ff5a00; outline: none; }
+.spot strong { font-size: 20px; letter-spacing: -.01em; }
+.spot span { min-height: 3em; color: #a7afba; font-size: 14px; line-height: 1.5; }
+.spots.has-photo .spot { min-height: 260px; }
+.spots.has-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.spots.has-photo .spot::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, rgba(7,9,12,.88)); }
+.spots.has-photo strong, .spots.has-photo span { position: relative; z-index: 1; }
+.spots.has-photo span { color: #dde1e6; }
+/* Компьютерде алтауы БІР жолда: фото болса — тек аты, болмаса — аты мен қысқа мәтін */
+@media (min-width: 1101px) {
+    .spot { justify-content: flex-start; padding: 18px 16px; }
+    .spot strong { font-size: 18px; }
+    .spot span { font-size: 13px; }
+    .spots.has-photo .spot { justify-content: flex-end; min-height: 300px; }
+    .spots.has-photo span { display: none; }
+}
+@media (max-width: 720px) {
+    .spots-section { scroll-margin-top: 45px; }
+    .spots-section h2 { margin-bottom: 20px; }
+}
+
+/* Телефон мен планшетте — бір жол, саусақпен жылжиды */
+@media (max-width: 1100px) {
+    .spots { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .spots::-webkit-scrollbar { display: none; }
+    .spot { flex: 0 0 min(82%, 300px); scroll-snap-align: start; min-height: 140px; padding: 18px; }
+    .spots.has-photo .spot { min-height: 230px; }
+}
+
+/* Пікірлер лентасы беттің енін кеңейтіп жібермесін (компьютерде бет оңға сырғитын) */
+.reviews-marquee { overflow-x: hidden; overflow-x: clip; }

@@ -207,21 +207,20 @@
 
 
 <!-- =========================================================
-     WHY
+     ОРЫНДАР — әр карточка орынның өз бетіне апарады.
+     Мәтіні: app/places_data.py
 ========================================================= -->
-<section class="benefits-section" id="about">
+<section class="section spots-section" id="about">
 
-    <h2 class="section-label">{{ tr.why }}</h2>
+    <h2>{{ place_ui.eyebrow }}</h2>
 
-    <div class="benefits-grid">
-        {% for i in [1, 2, 3, 4] %}
-        <div class="benefit">
-            <span class="benefit-icon" aria-hidden="true">{{ "%02d"|format(i) }}</span>
-            <div>
-                <h3>{{ tr['benefit_%d_title'|format(i)] }}</h3>
-                <p>{{ tr['benefit_%d_text'|format(i)] }}</p>
-            </div>
-        </div>
+    <div class="spots{% if places_photo %} has-photo{% endif %}">
+        {% for p in place_links %}
+        <a class="spot" href="{{ p.url }}">
+            {% if places_photo %}<img src="{{ p.image }}" alt="{{ p.name }} — Mangystau" loading="lazy" decoding="async">{% endif %}
+            <strong>{{ p.name }}</strong>
+            <span>{{ p.short }}</span>
+        </a>
         {% endfor %}
     </div>
 
@@ -244,15 +243,6 @@
 <div class="map-container">
         <div id="mangystau-map"></div>
     </div>
-
-    {# Орын беттеріне сілтеме — Google солар арқылы табады #}
-    <nav class="place-links is-home">
-        <div class="place-row">
-        {% for p in place_links %}
-        <a href="{{ p.url }}">{{ p.name }}</a>
-        {% endfor %}
-        </div>
-    </nav>
 
 </section>
 

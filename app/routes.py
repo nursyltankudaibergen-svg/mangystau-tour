@@ -8025,13 +8025,17 @@ def index():
     # Тур карточкасындағы «P / G» ауыстырғышы үшін
     group_data = tours_group_data(tours, language)
 
+    spots, spots_photo = place_cards(language)
+
     return render_template(
         "index.html",
         tours=tours,
         group_data=group_data,
         group_days=group_days_data(tours, group_data),
         map_data=map_data(tours, language),
-        place_links=place_links(language),
+        place_links=spots,
+        places_photo=spots_photo,
+        place_ui=PLACE_UI.get(language) or PLACE_UI["en"],
         gallery=gallery_images(),
         gallery_slots=gallery_slots(),
         gallery_items=gallery_flat(),
@@ -8119,6 +8123,12 @@ def tour_detail(id):
     )
 
 
+# Мәзірдегі «О нас» енді орындар бөліміне апарады
+for _code, _ui in PLACE_UI.items():
+    if _code in TRANSLATIONS:
+        TRANSLATIONS[_code]["about"] = _ui["nav"]
+
+
 # =========================================================
 # ОРЫН БЕТТЕРІ — /ru/place/bozzhyra
 # =========================================================
@@ -8132,6 +8142,7 @@ def place_links(language):
         {
             "key": p["key"],
             "name": p["text"][language]["name"],
+            "short": p["text"][language]["see"][0],
             "url": url_for(
                 "site.place_page", language=language, key=p["key"]
             ),
@@ -8140,14 +8151,30 @@ def place_links(language):
     ]
 
 
-def place_image(point, tours):
+def place_cards(language):
+    """
+    Басты беттегі орын карточкалары.
+    Алты орынның БӘРІНІҢ фотосы табылса ғана фотомен шығады,
+    әйтпесе бәрі мәтінмен — аралас болып кетпес үшін.
+    """
+
+    cards = place_links(language)
+    points = {p["key"]: p for p in MAP_POINTS}
+
+    for card in cards:
+        card["image"] = place_image(points[card["key"]], [], 800)
+
+    return cards, all(card["image"] for card in cards)
+
+
+def place_image(point, tours, width=1920):
     """Алдымен галереядағы осы атты фото, болмаса карта/тур суреті."""
 
     for item in gallery_flat():
         caption = (item.get("caption") or "").lower()
 
         if caption and any(a in caption for a in point["aliases"]):
-            return cld_url(item["url"], 1920)
+            return cld_url(item["url"], width)
 
     found = find_point_image(point)
 
@@ -8157,7 +8184,7 @@ def place_image(point, tours):
     for tour in tours:
         found = media_url(getattr(tour, "image", ""))
         if found:
-            return cld_url(found, 1920)
+            return cld_url(found, width)
 
     return ""
 
