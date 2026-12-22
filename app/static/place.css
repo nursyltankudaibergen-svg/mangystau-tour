@@ -20,17 +20,17 @@
 .place-tours a { display: flex; justify-content: space-between; gap: 16px; padding: 16px 0; border-top: 1px solid rgba(255,255,255,.1); transition: color .2s; }
 .place-tours a:last-child { border-bottom: 1px solid rgba(255,255,255,.1); }
 .place-tours span { color: #8b939e; white-space: nowrap; }
-.place-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 36px 0 56px; }
-.place-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border: 1px solid #ff5a00; border-radius: 10px; background: #ff5a00; color: #fff; font-weight: 800; }
-.place-btn.is-ghost { border-color: rgba(255,255,255,.25); background: transparent; }
 .place-links a { display: inline-block; margin: 0 8px 10px 0; padding: 10px 16px; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; color: #c3c9d1; font-size: 14px; transition: border-color .2s, color .2s; }
-.place-links a:hover, .place-tours a:hover { color: #fff; border-color: rgba(255,255,255,.4); }
+.place-tours a:hover { color: #ff5a00; }
+/* Орын батырмасы: басқанда және ашық тұрған бетте қызғылт сары сызық */
+.place-links a:hover, .place-links a:active, .place-links a.is-active { color: #fff; border-color: #ff5a00; }
+.place-links a { -webkit-tap-highlight-color: transparent; }
 .place a:focus-visible, .place-links a:focus-visible { outline: 2px solid #ff5a00; outline-offset: 3px; }
+.place-body .place-links { margin-top: 52px; }
 .place-links.is-home { padding-top: 24px; }
 @media (max-width: 720px) {
     .place-hero { min-height: 52vh; padding: 110px 18px 28px; }
     .place-body { padding: 20px 18px 70px; }
     .place-lead { font-size: 17px; margin-bottom: 34px; }
     .place-cols { grid-template-columns: 1fr; gap: 32px; }
-    .place-actions .place-btn { flex: 1 1 100%; }
 }

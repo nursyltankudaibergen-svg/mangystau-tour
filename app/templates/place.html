@@ -77,18 +77,10 @@
             </div>
         </section>
 
-        <div class="place-actions">
-            <a class="place-btn" href="{{ url_for('site.booking') }}">{{ ui.book }}</a>
-            {% if settings.whatsapp %}
-            <a class="place-btn is-ghost" target="_blank" rel="noopener noreferrer"
-               href="https://wa.me/{{ settings.whatsapp|replace('+', '')|replace(' ', '') }}?text={{ ui.hello.replace('{n}', place.name)|urlencode }}">{{ ui.wa }}</a>
-            {% endif %}
-        </div>
-
-        <nav class="place-links" aria-label="{{ ui.other }}">
-            <h2>{{ ui.other }}</h2>
-            {% for p in place_links if p.key != key %}
-            <a href="{{ p.url }}">{{ p.name }}</a>
+        <nav class="place-links" aria-label="{{ ui.eyebrow }}">
+            <h2>{{ ui.eyebrow }}</h2>
+            {% for p in place_links %}
+            <a href="{{ p.url }}"{% if p.key == key %} class="is-active" aria-current="page"{% endif %}>{{ p.name }}</a>
             {% endfor %}
         </nav>
 
