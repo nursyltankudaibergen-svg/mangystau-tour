@@ -247,9 +247,11 @@
 
     {# Орын беттеріне сілтеме — Google солар арқылы табады #}
     <nav class="place-links is-home">
+        <div class="place-row">
         {% for p in place_links %}
         <a href="{{ p.url }}">{{ p.name }}</a>
         {% endfor %}
+        </div>
     </nav>
 
 </section>

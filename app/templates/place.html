@@ -79,15 +79,26 @@
 
         <nav class="place-links" aria-label="{{ ui.eyebrow }}">
             <h2>{{ ui.eyebrow }}</h2>
+            <div class="place-row">
             {% for p in place_links %}
             <a href="{{ p.url }}"{% if p.key == key %} class="is-active" aria-current="page"{% endif %}>{{ p.name }}</a>
             {% endfor %}
+            </div>
         </nav>
 
     </div>
 </main>
 
 {% include 'partials/footer.html' %}
+
+<script>
+/* Телефонда ашық тұрған орынның батырмасы қатарда көрініп тұрсын */
+(function () {
+    var row = document.querySelector(".place-row");
+    var on = row && row.querySelector(".is-active");
+    if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - 40;
+})();
+</script>
 
 </body>
 </html>

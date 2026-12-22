@@ -34,3 +34,11 @@
     .place-lead { font-size: 17px; margin-bottom: 34px; }
     .place-cols { grid-template-columns: 1fr; gap: 32px; }
 }
+
+/* Телефонда орын батырмалары БІР жолда, саусақпен жылжиды */
+@media (max-width: 720px) {
+    .place-row { display: flex; gap: 8px; padding: 3px 28px 3px 3px; margin-left: -3px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+        -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+    .place-row::-webkit-scrollbar { display: none; }
+    .place-row a { flex: 0 0 auto; margin: 0; white-space: nowrap; }
+}
