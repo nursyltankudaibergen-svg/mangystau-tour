@@ -37,6 +37,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="{{ asset('depth.css') }}">
     <link rel="stylesheet" href="{{ asset('mobile.css') }}">
+    <link rel="stylesheet" href="{{ asset('gallery.css') }}">
 
     {# Тур карточкасындағы P / G ауыстырғышы осы файлдан стиль алады #}
     <link rel="stylesheet" href="{{ asset('group.css') }}">
@@ -258,61 +259,101 @@
         <p>{{ tr.moments_text }}</p>
     </div>
 
-    {# Үш блок. Суреттер үшеуіне кезекпен бөлінеді де,
-       әр блок өз ішіндегілерді автоматты алмастырып тұрады. #}
-    {% if gallery_slots and (gallery_slots[0] or gallery_slots[1] or gallery_slots[2]) %}
-    <div class="gallery">
+    {# Галерея: үлкен кинобаннер + суретшелер (компьютер) / сырғитын лента (телефон).
+       Барлық сурет бір тізімде (gallery_items), басқанда толық экранға ашылады. #}
+    {% if gallery_items %}
+    {% set total = gallery_items|length %}
 
-        {% for slot in [0, 1, 2] %}
-        {# Әр блоктың өз суреттері бар: static/gallery/1, /2, /3.
-           Суреттер бір-біріне араласпайды — админкадан бөлек жүктеледі. #}
-        {% set items = gallery_slots[slot] if gallery_slots else [] %}
-        {% if items %}
-        <div class="gallery-slot gallery-slot-{{ slot + 1 }}" data-slot="{{ slot }}">
+    <div class="gx" id="gx" data-total="{{ total }}">
 
-            {% for item in items %}
-            <button
-                type="button"
-                class="gallery-slide{{ ' is-active' if loop.first }}"
-                data-gallery-src="{{ item.url }}"
-                data-gallery-label="{{ item.label }}"
-                aria-label="{{ item.label }}"
-                {% if not loop.first %}tabindex="-1"{% endif %}
-            >
-                <img
-                    src="{{ item.url }}"
-                    alt="{{ item.label }}, Mangystau"
-                    loading="lazy" decoding="async"
-                >
-                <span class="gallery-caption">{{ item.label }}</span>
-            </button>
-            {% endfor %}
+        <div class="gx-stage" role="region" aria-roledescription="carousel" aria-label="{{ tr.gallery }}">
 
-            {% if items|length > 1 %}
-            <div class="gallery-dots" aria-hidden="true">
-                {% for item in items %}
-                <span class="gallery-dot{{ ' is-active' if loop.first }}"></span>
+            <div class="gx-track">
+                {% for item in gallery_items %}
+                {% set small = item.url|cld(800) %}
+                <figure class="gx-slide{{ ' is-active' if loop.first }}" data-index="{{ loop.index0 }}">
+                    <button type="button" class="gx-open"
+                            data-gx-open="{{ loop.index0 }}"
+                            data-full="{{ item.url|cld(2200) }}"
+                            data-caption="{{ item.caption }}"
+                            data-alt="{{ item.alt }}"
+                            aria-label="{{ item.caption or item.alt }} — {{ loop.index }} / {{ total }}">
+                        <img src="{{ item.url|cld(1600) }}"
+                             {% if small != item.url %}srcset="{{ small }} 800w, {{ item.url|cld(1600) }} 1600w"
+                             sizes="(max-width: 760px) 84vw, 1200px"{% endif %}
+                             alt="{{ item.alt }}"
+                             {% if not loop.first %}loading="lazy"{% endif %}
+                             decoding="async" draggable="false">
+                    </button>
+
+                    <figcaption class="gx-cap">
+                        <span class="gx-kicker">{{ tr.moments_label }}</span>
+                        {% if item.caption %}<span class="gx-place">{{ item.caption }}</span>{% endif %}
+                    </figcaption>
+                </figure>
+                {% endfor %}
+            </div>
+
+            {% if total > 1 %}
+            <button type="button" class="gx-nav gx-prev" data-gx-step="-1"
+                    aria-label="{{ tr.gallery_prev }}">&#8249;</button>
+            <button type="button" class="gx-nav gx-next" data-gx-step="1"
+                    aria-label="{{ tr.gallery_next }}">&#8250;</button>
+            {% endif %}
+
+            <div class="gx-count" aria-live="off">
+                <b data-gx-now>01</b><span> / {{ '%02d'|format(total) }}</span>
+                {% if total > 1 %}
+                <button type="button" class="gx-play" data-gx-play
+                        data-label-pause="{{ tr.gallery_pause }}"
+                        data-label-play="{{ tr.gallery_play }}"
+                        aria-label="{{ tr.gallery_pause }}">
+                    <i class="gx-ico-pause" aria-hidden="true"></i>
+                </button>
+                {% endif %}
+            </div>
+
+            <div class="gx-bar" aria-hidden="true"><i></i></div>
+        </div>
+
+        <div class="gx-foot">
+            {% if total > 1 %}
+            <div class="gx-thumbs">
+                {% for item in gallery_items %}
+                <button type="button" class="gx-thumb{{ ' is-active' if loop.first }}"
+                        data-gx-go="{{ loop.index0 }}"
+                        aria-label="{{ item.caption or item.alt }} — {{ loop.index }} / {{ total }}">
+                    <img src="{{ item.url|cld(320) }}" alt="" loading="lazy" decoding="async" draggable="false">
+                </button>
                 {% endfor %}
             </div>
             {% endif %}
 
+            <button type="button" class="gx-all" data-gx-all>
+                <span>{{ tr.gallery_all }}</span>
+                <em>{{ total }}</em>
+            </button>
         </div>
-        {% endif %}
-        {% endfor %}
 
     </div>
 
     <!-- ЛАЙТБОКС -->
-    <div class="lightbox" id="lightbox" hidden>
-        <button type="button" class="lightbox-close" data-lightbox-close aria-label="&times;">&times;</button>
-        <button type="button" class="lightbox-nav lightbox-prev" data-lightbox-step="-1" aria-label="&larr;">&#8249;</button>
+    <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="{{ tr.gallery }}">
+        <button type="button" class="lightbox-close" data-lightbox-close
+                aria-label="{{ tr.gallery_close }}">&times;</button>
+        <button type="button" class="lightbox-nav lightbox-prev" data-lightbox-step="-1"
+                aria-label="{{ tr.gallery_prev }}">&#8249;</button>
 
         <figure class="lightbox-figure">
             <img id="lightboxImage" src="" alt="">
-            <figcaption id="lightboxCaption"></figcaption>
+            <figcaption>
+                <span id="lightboxCaption"></span>
+                <span id="lightboxCount" class="lightbox-count"></span>
+            </figcaption>
         </figure>
 
-        <button type="button" class="lightbox-nav lightbox-next" data-lightbox-step="1" aria-label="&rarr;">&#8250;</button>
+        <button type="button" class="lightbox-nav lightbox-next" data-lightbox-step="1"
+                aria-label="{{ tr.gallery_next }}">&#8250;</button>
     </div>
     {% endif %}
 
@@ -538,158 +579,7 @@ document.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 
-<script>
-/* ГАЛЕРЕЯ
-   Үш блоктың әрқайсысы өз суреттерін автоматты алмастырады.
-   Блоктар бір мезгілде алмаспауы үшін бастау уақыты жылжытылған. */
-(function () {
-
-    var slots = document.querySelectorAll(".gallery-slot");
-    var lightbox = document.getElementById("lightbox");
-
-    /* ---------- автоматты алмасу ---------- */
-
-    var INTERVAL = 5000;
-    var timers = [];
-
-    function rotate(slot) {
-        var slides = slot.querySelectorAll(".gallery-slide");
-        var dots = slot.querySelectorAll(".gallery-dot");
-        if (slides.length < 2) return;
-
-        var index = 0;
-
-        for (var i = 0; i < slides.length; i++) {
-            if (slides[i].classList.contains("is-active")) index = i;
-        }
-
-        var next = (index + 1) % slides.length;
-
-        slides[index].classList.remove("is-active");
-        slides[index].tabIndex = -1;
-
-        slides[next].classList.add("is-active");
-        slides[next].tabIndex = 0;
-
-        if (dots.length) {
-            for (var j = 0; j < dots.length; j++) {
-                dots[j].classList.toggle("is-active", j === next);
-            }
-        }
-    }
-
-    function start() {
-        stop();
-
-        for (var i = 0; i < slots.length; i++) {
-            (function (slot, order) {
-                /* Әр блок 1,2 секундқа кешігіп бастайды */
-                var delay = order * 1200;
-
-                timers.push(window.setTimeout(function () {
-                    timers.push(window.setInterval(function () {
-                        rotate(slot);
-                    }, INTERVAL));
-                }, delay));
-            })(slots[i], i);
-        }
-    }
-
-    function stop() {
-        for (var i = 0; i < timers.length; i++) {
-            window.clearTimeout(timers[i]);
-            window.clearInterval(timers[i]);
-        }
-        timers = [];
-    }
-
-    var reduced = window.matchMedia
-        && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (!reduced) {
-        start();
-
-        /* Бет көрінбей тұрғанда таймерді тоқтатамыз — батареяны үнемдейді */
-        document.addEventListener("visibilitychange", function () {
-            if (document.hidden) { stop(); } else { start(); }
-        });
-    }
-
-    /* ---------- лайтбокс ---------- */
-
-    if (!lightbox) return;
-
-    var image = document.getElementById("lightboxImage");
-    var caption = document.getElementById("lightboxCaption");
-    /* Лайтбокс: үш блоктың барлық суреті бір тізімде.
-       Енді блоктар бөлек суреттермен толады, сондықтан бәрін аламыз. */
-    var all = document.querySelectorAll(".gallery-slide");
-    var current = 0;
-
-    function open(index) {
-        var slide = all[index];
-        if (!slide) return;
-
-        current = index;
-
-        image.src = slide.getAttribute("data-gallery-src");
-        image.alt = slide.getAttribute("data-gallery-label") || "";
-        caption.textContent = slide.getAttribute("data-gallery-label") || "";
-
-        lightbox.hidden = false;
-        requestAnimationFrame(function () { lightbox.classList.add("is-open"); });
-        document.body.style.overflow = "hidden";
-        stop();
-    }
-
-    function close() {
-        lightbox.classList.remove("is-open");
-        document.body.style.overflow = "";
-        window.setTimeout(function () { lightbox.hidden = true; }, 250);
-        if (!reduced) start();
-    }
-
-    function step(direction) {
-        open((current + direction + all.length) % all.length);
-    }
-
-    document.addEventListener("click", function (event) {
-        var slide = event.target.closest(".gallery-slide");
-
-        if (slide && slide.classList.contains("is-active")) {
-            var source = slide.getAttribute("data-gallery-src");
-
-            for (var i = 0; i < all.length; i++) {
-                if (all[i].getAttribute("data-gallery-src") === source) {
-                    open(i);
-                    return;
-                }
-            }
-
-            open(0);
-            return;
-        }
-
-        var nav = event.target.closest("[data-lightbox-step]");
-        if (nav) {
-            step(parseInt(nav.getAttribute("data-lightbox-step"), 10));
-            return;
-        }
-
-        if (event.target.closest("[data-lightbox-close]") || event.target === lightbox) {
-            close();
-        }
-    });
-
-    document.addEventListener("keydown", function (event) {
-        if (lightbox.hidden) return;
-
-        if (event.key === "Escape") close();
-        if (event.key === "ArrowLeft") step(-1);
-        if (event.key === "ArrowRight") step(1);
-    });
-})();
-</script>
+<script src="{{ asset('gallery.js') }}" defer></script>
 
 <script src="{{ asset('reveal.js') }}" defer></script>
 

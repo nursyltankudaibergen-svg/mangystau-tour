@@ -4,7 +4,7 @@
 {% block heading %}Галерея{% endblock %}
 
 {% block subheading %}
-    <p>Три блока на главной — у каждого свои фото, они не смешиваются</p>
+    <p>Все фото показываются на главной одной лентой. Блоки задают порядок: 1-е фото блока 1, 1-е блока 2, 1-е блока 3, затем вторые…</p>
 {% endblock %}
 
 {% block actions %}
@@ -14,6 +14,49 @@
 {% endblock %}
 
 {% block content %}
+
+<style>
+    .thumb-caption {
+        display: flex;
+        gap: 6px;
+        padding: 8px 8px 0;
+    }
+
+    .thumb-caption input {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 7px 9px;
+        border: 1px solid rgba(255, 255, 255, .14);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, .25);
+        color: inherit;
+        font-size: 12px;
+    }
+
+    .thumb-caption input::placeholder { color: rgba(255, 255, 255, .35); }
+
+    .thumb-caption button {
+        padding: 0 11px;
+        border: 1px solid rgba(255, 255, 255, .14);
+        border-radius: 8px;
+        background: rgba(255, 90, 0, .16);
+        color: #ff8a4c;
+        font-weight: 700;
+        cursor: pointer;
+    }
+</style>
+
+{% if use_db %}
+<section class="admin-card notice-card">
+    <p>
+        <strong>Подписи к фото.</strong>
+        Под каждым фото есть поле «Название места» — оно появляется на главной
+        крупным текстом поверх фото (например «Бозжыра»). Если поле пустое,
+        показывается только «MANGYSTAU». Подписи помогают и Google: фото
+        находят по названию места.
+    </p>
+</section>
+{% endif %}
 
 {% if not cloud %}
 <section class="admin-card notice-card">
@@ -70,7 +113,7 @@
 
             <span>
                 <h2>{{ slot.title }}</h2>
-                <small>{{ slot.images | length }} фото · меняются каждые 5 секунд</small>
+                <small>{{ slot.images | length }} фото</small>
             </span>
         </div>
 
@@ -101,6 +144,19 @@
             {% for img in slot.images %}
             <figure class="thumb">
                 <img src="{{ img.url }}" alt="" loading="lazy">
+
+                {% if img.id %}
+                {# Подпись — название места под фото на главной: «Бозжыра», «Шеркала». #}
+                <form class="thumb-caption" method="POST"
+                      action="{{ url_for('admin.gallery_caption', id=img.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="text" name="caption" maxlength="160"
+                           value="{{ img.caption or '' }}"
+                           placeholder="Название места"
+                           aria-label="Подпись к фото">
+                    <button type="submit" title="Сохранить подпись">✓</button>
+                </form>
+                {% endif %}
 
                 <figcaption class="thumb-tools">
                     <form method="POST" action="{{ url_for('admin.gallery_move', slot=slot.n) }}">

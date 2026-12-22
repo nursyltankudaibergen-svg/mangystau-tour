@@ -479,6 +479,13 @@ class GalleryImage(db.Model):
         default=0
     )
 
+    # Суреттің астында көрінетін орын атауы: «Бозжыра», «Шерқала».
+    # Бос болса — тек «Mangystau» деген жалпы тақырып шығады.
+    caption = db.Column(
+        db.String(160),
+        default=""
+    )
+
     created_at = db.Column(
         db.DateTime,
         default=datetime.utcnow

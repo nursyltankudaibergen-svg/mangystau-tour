@@ -2300,7 +2300,13 @@ def db_slot_images(slot):
         return []
 
     return [
-        {"id": r.id, "name": r.public_id or str(r.id), "url": r.url, "label": "Mangystau"}
+        {
+            "id": r.id,
+            "name": r.public_id or str(r.id),
+            "url": r.url,
+            "label": (getattr(r, "caption", "") or "").strip() or "Mangystau",
+            "caption": (getattr(r, "caption", "") or "").strip(),
+        }
         for r in rows
     ]
 
@@ -2343,6 +2349,76 @@ def gallery_slots():
     for i in range(GALLERY_SLOTS):
         shift = step * i
         result.append(flat[shift:] + flat[:shift])
+
+    return result
+
+
+def cld_url(url, width=1600):
+    """
+    Cloudinary суретін керекті енге кішірейтеді: телефонға 4000 px
+    сурет жүктеудің қажеті жоқ. Басқа сілтемелерге тиіспейді.
+
+    .../upload/abc.jpg  ->  .../upload/w_800,c_limit/abc.jpg
+    """
+
+    url = url or ""
+
+    if "res.cloudinary.com" not in url or "/upload/" not in url:
+        return url
+
+    try:
+        width = int(width)
+    except (TypeError, ValueError):
+        return url
+
+    if width < 100 or width > 4000:
+        return url
+
+    return url.replace(
+        "/upload/", "/upload/w_{},c_limit/".format(width), 1
+    )
+
+
+def gallery_flat():
+    """
+    Галереяның барлық суреті ЖАЛҒЫЗ тізімде.
+
+    Блок 1, 2, 3 енді бөлек слайдер емес — олар тек тәртіпті береді:
+    1-блоктың 1-суреті, 2-блоктың 1-суреті, 3-блоктың 1-суреті, содан
+    кейін екінші айналым. Сонда көрші суреттер бір-біріне ұқсамайды.
+    """
+
+    slots = gallery_slots() or [[], [], []]
+
+    result = []
+    seen = set()
+
+    longest = max([len(s) for s in slots] or [0])
+
+    for position in range(longest):
+        for slot in slots:
+
+            if position >= len(slot):
+                continue
+
+            item = slot[position]
+            url = item.get("url")
+
+            if not url or url in seen:
+                continue
+
+            seen.add(url)
+
+            caption = (item.get("caption") or "").strip()
+
+            result.append({
+                "url": url,
+                "caption": caption,
+                "alt": (
+                    "{} — Mangystau".format(caption) if caption
+                    else "Mangystau, Kazakhstan — 4x4 jeep tour"
+                ),
+            })
 
     return result
 
@@ -7525,6 +7601,44 @@ for _code, _pairs in FULL_I18N.items():
                 _target[_key] = _value
 
 
+# ===========================================================================
+# ГАЛЕРЕЯ: батырма жазулары (8 тіл)
+# ---------------------------------------------------------------------------
+# Сайт жазулары TRANSLATIONS ішінде тұрады. Жаңа кілттерді барлық
+# тілге бірден қосамыз, сонда ешбір тілде ағылшынша жазу қалмайды.
+# ===========================================================================
+
+GALLERY_TEXTS = {
+    "en": {"gallery_all": "View all photos", "gallery_prev": "Previous photo",
+           "gallery_next": "Next photo", "gallery_close": "Close",
+           "gallery_pause": "Pause slideshow", "gallery_play": "Play slideshow"},
+    "ru": {"gallery_all": "Все фото", "gallery_prev": "Предыдущее фото",
+           "gallery_next": "Следующее фото", "gallery_close": "Закрыть",
+           "gallery_pause": "Остановить показ", "gallery_play": "Запустить показ"},
+    "kz": {"gallery_all": "Барлық фото", "gallery_prev": "Алдыңғы фото",
+           "gallery_next": "Келесі фото", "gallery_close": "Жабу",
+           "gallery_pause": "Слайдты тоқтату", "gallery_play": "Слайдты қосу"},
+    "zh": {"gallery_all": "查看全部照片", "gallery_prev": "上一张",
+           "gallery_next": "下一张", "gallery_close": "关闭",
+           "gallery_pause": "暂停播放", "gallery_play": "继续播放"},
+    "it": {"gallery_all": "Tutte le foto", "gallery_prev": "Foto precedente",
+           "gallery_next": "Foto successiva", "gallery_close": "Chiudi",
+           "gallery_pause": "Metti in pausa", "gallery_play": "Riprendi"},
+    "fr": {"gallery_all": "Toutes les photos", "gallery_prev": "Photo précédente",
+           "gallery_next": "Photo suivante", "gallery_close": "Fermer",
+           "gallery_pause": "Mettre en pause", "gallery_play": "Reprendre"},
+    "pl": {"gallery_all": "Wszystkie zdjęcia", "gallery_prev": "Poprzednie zdjęcie",
+           "gallery_next": "Następne zdjęcie", "gallery_close": "Zamknij",
+           "gallery_pause": "Zatrzymaj pokaz", "gallery_play": "Wznów pokaz"},
+    "ja": {"gallery_all": "すべての写真", "gallery_prev": "前の写真",
+           "gallery_next": "次の写真", "gallery_close": "閉じる",
+           "gallery_pause": "一時停止", "gallery_play": "再生"},
+}
+
+for _code, _pairs in GALLERY_TEXTS.items():
+    TRANSLATIONS.setdefault(_code, {}).update(_pairs)
+
+
 class Tr(dict):
     """
     Аудармасы жоқ кілт EN нұсқасына түседі — бет ешқашан бос шықпайды.
@@ -7557,6 +7671,7 @@ def _register_template_helpers(state):
 
     app.jinja_env.filters["money"] = money
     app.jinja_env.filters["nl2br"] = nl2br
+    app.jinja_env.filters["cld"] = cld_url
 
     app.jinja_env.globals.update(
         LANGUAGES=LANGUAGES,
@@ -7847,6 +7962,7 @@ def index():
         map_data=map_data(tours, language),
         gallery=gallery_images(),
         gallery_slots=gallery_slots(),
+        gallery_items=gallery_flat(),
         db_reviews=db_reviews,
     )
 
@@ -10471,6 +10587,28 @@ def gallery_delete(slot):
             flash("Фото удалено.", "success")
 
     return redirect(url_for("admin.gallery_page") + "#slot-{}".format(slot))
+
+
+@admin_bp.post("/gallery/<int:id>/caption")
+@login_required
+def gallery_caption(id):
+    """Суретке орын атауын жазу — галереяда суреттің астында көрінеді."""
+
+    if GalleryImage is None or not hasattr(GalleryImage, "caption"):
+        abort(404)
+
+    row = db.get_or_404(GalleryImage, id)
+
+    row.caption = (request.form.get("caption") or "").strip()[:160]
+
+    db.session.commit()
+
+    flash("Подпись сохранена.", "success")
+
+    return redirect(
+        request.referrer
+        or url_for("admin.gallery_page") + "#slot-{}".format(row.slot)
+    )
 
 
 @admin_bp.post("/gallery/<int:slot>/move")
