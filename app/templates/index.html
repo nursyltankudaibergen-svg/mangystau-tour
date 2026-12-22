@@ -58,8 +58,15 @@
 
     {# preload — 'auto' бүкіл видеоны мобиль трафикпен жүктейтін.
        metadata + poster — бірінші экран әлдеқайда тез ашылады. #}
-    {% set hero_video = media_url(settings.hero_video, 'IMG_3077.MP4') %}
-    {% set hero_poster = media_url(settings.hero_poster) %}
+    {# Жаңажылдық мезгілде (15 жел – 20 қаң) қыстық бейне көрсетіледі;
+       мезгіл біткенде өздігінен әдеттегі бейнеге оралады. #}
+    {% if ny and ny.on %}
+        {% set hero_video = url_for('static', filename='hero_winter.mp4') %}
+        {% set hero_poster = url_for('static', filename='hero_winter.jpg') %}
+    {% else %}
+        {% set hero_video = media_url(settings.hero_video, 'IMG_3077.MP4') %}
+        {% set hero_poster = media_url(settings.hero_poster) %}
+    {% endif %}
 
     {# Видео autoplay үшін muted + playsinline МІНДЕТТІ —
        браузерлер дыбысы бар видеоны өздігінен жібермейді. #}
