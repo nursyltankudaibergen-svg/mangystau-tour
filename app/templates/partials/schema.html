@@ -11,7 +11,8 @@
     'logo': absolute_url(url_for('static', filename='apple-touch-icon.png')),
     'image': absolute_url(media_url(settings.hero_image)),
     'description': tr.get('seo_home_desc', ''),
-    'address': {'@type': 'PostalAddress', 'addressRegion': 'Mangystau Region', 'addressCountry': 'KZ'},
+    'address': {'@type': 'PostalAddress', 'streetAddress': '17th microdistrict, 50',
+        'addressLocality': 'Aktau', 'postalCode': '130000', 'addressRegion': 'Mangystau Region', 'addressCountry': 'KZ'},
     'areaServed': 'Mangystau, Kazakhstan'} %}
 {% if _wa %}{% set _ = _company.update({'telephone': '+' ~ _wa}) %}{% endif %}
 {% if settings.instagram %}{% set _ = _company.update({'sameAs': ['https://www.instagram.com/' ~ settings.instagram]}) %}{% endif %}

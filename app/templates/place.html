@@ -1,0 +1,101 @@
+{# ОРЫН БЕТІ — /ru/place/bozzhyra. Мәтіні: app/places_data.py #}
+<!doctype html>
+<html lang="{{ html_lang(language) }}">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    {% set page_title = ui.title.replace('{n}', place.name) %}
+    {% set page_desc = place.lead|truncate(155, False, '…') %}
+
+    <title>{{ page_title }} | Mangystau Tour</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="48x48">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32x32.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <meta name="theme-color" content="#0b0f14">
+
+    <meta name="description" content="{{ page_desc }}">
+    {% include 'partials/seo.html' %}
+    <meta property="og:site_name" content="Mangystau Tour">
+    <meta property="og:title" content="{{ page_title }}">
+    <meta property="og:description" content="{{ page_desc }}">
+    {% if image %}<meta property="og:image" content="{{ absolute_url(image) }}">{% endif %}
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ canonical_url() }}">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <script type="application/ld+json">{{ schema|tojson }}</script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('site.css') }}">
+    <link rel="stylesheet" href="{{ asset('mobile.css') }}">
+    <link rel="stylesheet" href="{{ asset('place.css') }}">
+</head>
+
+<body>
+
+{% include 'partials/header.html' %}
+
+<main id="main" class="place">
+
+    <section class="place-hero{% if not image %} is-plain{% endif %}">
+        {% if image %}<img src="{{ image }}" alt="{{ place.name }} — Mangystau, Kazakhstan" fetchpriority="high">{% endif %}
+        <div class="place-hero-text">
+            <p class="place-eyebrow">{{ ui.eyebrow }}</p>
+            <h1>{{ page_title.replace('-', '‑') }}</h1>
+            {% if km %}<p class="place-km">{{ ui.km.replace('{km}', km|string) }}</p>{% endif %}
+        </div>
+    </section>
+
+    <div class="place-body">
+
+        <p class="place-lead">{{ place.lead }}</p>
+
+        <div class="place-cols">
+            <section>
+                <h2>{{ ui.see }}</h2>
+                <ul>{% for item in place.see %}<li>{{ item }}</li>{% endfor %}</ul>
+            </section>
+            <section>
+                <h2>{{ ui.tip }}</h2>
+                <p>{{ place.tip }}</p>
+            </section>
+        </div>
+
+        <section>
+            <h2>{{ ui.tours if visiting else ui.all }}</h2>
+            <div class="place-tours">
+                {% for t in tours %}
+                <a href="{{ url_for('site.tour_detail', language=language, id=t.id) }}">
+                    <strong>{{ t.title }}</strong>
+                    <span>{{ translate_duration(t.duration, language) }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+
+        <div class="place-actions">
+            <a class="place-btn" href="{{ url_for('site.booking') }}">{{ ui.book }}</a>
+            {% if settings.whatsapp %}
+            <a class="place-btn is-ghost" target="_blank" rel="noopener noreferrer"
+               href="https://wa.me/{{ settings.whatsapp|replace('+', '')|replace(' ', '') }}?text={{ ui.hello.replace('{n}', place.name)|urlencode }}">{{ ui.wa }}</a>
+            {% endif %}
+        </div>
+
+        <nav class="place-links" aria-label="{{ ui.other }}">
+            <h2>{{ ui.other }}</h2>
+            {% for p in place_links if p.key != key %}
+            <a href="{{ p.url }}">{{ p.name }}</a>
+            {% endfor %}
+        </nav>
+
+    </div>
+</main>
+
+{% include 'partials/footer.html' %}
+
+</body>
+</html>

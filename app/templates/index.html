@@ -42,6 +42,7 @@
 
     {# Тур карточкасындағы P / G ауыстырғышы осы файлдан стиль алады #}
     <link rel="stylesheet" href="{{ asset('group.css') }}">
+    <link rel="stylesheet" href="{{ asset('place.css') }}">
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 </head>
@@ -243,6 +244,13 @@
 <div class="map-container">
         <div id="mangystau-map"></div>
     </div>
+
+    {# Орын беттеріне сілтеме — Google солар арқылы табады #}
+    <nav class="place-links is-home">
+        {% for p in place_links %}
+        <a href="{{ p.url }}">{{ p.name }}</a>
+        {% endfor %}
+    </nav>
 
 </section>
 

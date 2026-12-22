@@ -29,6 +29,7 @@ from markupsafe import Markup, escape
 
 from . import db
 from .models import SiteSetting, Tour, TourRoute, Booking, Review
+from .places_data import PLACES, PLACES_BY_KEY, UI as PLACE_UI
 
 try:
     from .models import GalleryImage
@@ -1792,7 +1793,7 @@ def translate_duration(duration, language):
 
     if language == "ru":
         day_word = "дня" if 2 <= days <= 4 else "дней"
-        night_word = "ночи" if 2 <= nights <= 4 else "ночей"
+        night_word = "ночь" if nights == 1 else "ночи" if 2 <= nights <= 4 else "ночей"
         return "{} {} / {} {}".format(days, day_word, nights, night_word) if nights \
             else "{} {}".format(days, day_word)
 
@@ -7916,6 +7917,12 @@ def sitemap_xml():
             "site.tour_detail", {"id": tour.id}, "monthly", "0.9"
         ))
 
+    # Орын беттері: Бозжыра, Тұзбайыр, Шерқала ...
+    for place in PLACES:
+        groups.append((
+            "site.place_page", {"key": place["key"]}, "monthly", "0.8"
+        ))
+
     groups.append(("site.booking", {}, "monthly", "0.6"))
 
     bugin = date.today().isoformat()
@@ -8024,6 +8031,7 @@ def index():
         group_data=group_data,
         group_days=group_days_data(tours, group_data),
         map_data=map_data(tours, language),
+        place_links=place_links(language),
         gallery=gallery_images(),
         gallery_slots=gallery_slots(),
         gallery_items=gallery_flat(),
@@ -8108,6 +8116,127 @@ def tour_detail(id):
         selected_route=selected_route,
         group=group,
         departures=departures,
+    )
+
+
+# =========================================================
+# ОРЫН БЕТТЕРІ — /ru/place/bozzhyra
+# =========================================================
+# Мәтіндер places_data.py файлында. Осы орынға баратын турлар
+# маршрут атауларынан өздігінен табылады (points_for_tour).
+
+def place_links(language):
+    """Орын беттерінің сілтемелері — басты бет пен орын беттеріне."""
+
+    return [
+        {
+            "key": p["key"],
+            "name": p["text"][language]["name"],
+            "url": url_for(
+                "site.place_page", language=language, key=p["key"]
+            ),
+        }
+        for p in PLACES
+    ]
+
+
+def place_image(point, tours):
+    """Алдымен галереядағы осы атты фото, болмаса карта/тур суреті."""
+
+    for item in gallery_flat():
+        caption = (item.get("caption") or "").lower()
+
+        if caption and any(a in caption for a in point["aliases"]):
+            return cld_url(item["url"], 1920)
+
+    found = find_point_image(point)
+
+    if found:
+        return found
+
+    for tour in tours:
+        found = media_url(getattr(tour, "image", ""))
+        if found:
+            return cld_url(found, 1920)
+
+    return ""
+
+
+@site_bp.get("/place/<key>")
+@site_bp.get("/<lang:language>/place/<key>")
+def place_page(key):
+
+    place = PLACES_BY_KEY.get(key)
+    point = next((p for p in MAP_POINTS if p["key"] == key), None)
+
+    if not place or not point:
+        abort(404)
+
+    moved = language_redirect()
+
+    if moved:
+        return moved
+
+    language = session.get("language", DEFAULT_LANGUAGE)
+
+    if language not in PLACE_UI:
+        language = DEFAULT_LANGUAGE
+
+    tours = (
+        Tour.query
+        .filter_by(active=True)
+        .order_by(Tour.sort_order)
+        .all()
+    )
+
+    visiting = [t for t in tours if key in points_for_tour(t)]
+    text = place["text"][language]
+    image = place_image(point, visiting or tours)
+    home = site_base() + url_for("site.index", language=language)
+
+    schema = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "TouristAttraction",
+                "name": text["name"],
+                "description": text["lead"],
+                "url": canonical_url(),
+                "image": absolute_url(image),
+                "geo": {
+                    "@type": "GeoCoordinates",
+                    "latitude": point["lat"],
+                    "longitude": point["lng"],
+                },
+                "address": {
+                    "@type": "PostalAddress",
+                    "addressRegion": "Mangystau Region",
+                    "addressCountry": "KZ",
+                },
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1,
+                     "name": "Mangystau Tour", "item": home},
+                    {"@type": "ListItem", "position": 2,
+                     "name": text["name"], "item": canonical_url()},
+                ],
+            },
+        ],
+    }
+
+    return render_template(
+        "place.html",
+        key=key,
+        place=text,
+        km=place["km"],
+        ui=PLACE_UI[language],
+        image=image,
+        tours=visiting or tours,
+        visiting=bool(visiting),
+        place_links=place_links(language),
+        schema=schema,
     )
 
 
