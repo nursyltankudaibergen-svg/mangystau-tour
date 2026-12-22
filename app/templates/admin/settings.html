@@ -82,6 +82,15 @@
                         placeholder="Закрытая удобная обувь&#10;Тёплая куртка&#10;Наличные в тенге"
                     >{{ value }}</textarea>
 
+                <!-- ---------- ТАҢДАУ ---------- -->
+                {% elif item.type == 'choice' %}
+
+                    <select name="{{ item.key }}">
+                        {% for option in item.options %}
+                        <option value="{{ option[0] }}" {{ 'selected' if (value or '') == option[0] }}>{{ option[1] }}</option>
+                        {% endfor %}
+                    </select>
+
                 <!-- ---------- ҚАРАПАЙЫМ ӨРІС ---------- -->
                 {% else %}
 

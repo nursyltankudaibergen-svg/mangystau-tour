@@ -7,24 +7,8 @@
 (function () {
     var root = document.documentElement;
     root.classList.add("ny");
-        try {
-        if (window.localStorage.getItem("ny_theme") === "night") root.classList.add("ny-night");
-        if (window.localStorage.getItem("ny_snow") === "off") root.classList.add("ny-paused");
-    } catch (e) {}
 })();
 </script>
 <link rel="stylesheet" href="{{ asset('newyear.css') }}">
 
-<canvas class="ny-snow" aria-hidden="true"></canvas>
-
-<button type="button" class="ny-toggle" aria-pressed="true"
-        data-label-off="{{ tr.ny_snow_off }}" data-label-on="{{ tr.ny_snow_on }}"
-        aria-label="{{ tr.ny_snow_off }}">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-        <path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/>
-        <path d="M9.5 3.8L12 6l2.5-2.2M9.5 20.2L12 18l2.5 2.2M3 10.2l3-.2-.9-2.9M21 13.8l-3 .2.9 2.9M3 13.8l3 .2-.9 2.9M21 10.2l-3-.2.9-2.9"/>
-    </svg>
-</button>
-
-<script src="{{ asset('newyear.js') }}" defer></script>
 {% endif %}
