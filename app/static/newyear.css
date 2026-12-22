@@ -1,0 +1,257 @@
+/* ==========================================================
+   ЖАҢАЖЫЛДЫҚ ТЕМА
+   Қосу/өшіру: админка → Настройки → «Праздничная тема».
+   Элементтер: құттықтау жолағы, шам тізбегі, қар қалпақ,
+   жауып тұрған қар (canvas), қарды тоқтататын батырма.
+
+   Барлық ереже html.ny ішінде — тема өшірілсе, мұның ешқайсысы
+   әсер етпейді (partial мүлде қосылмайды).
+   ========================================================== */
+
+html.ny {
+    --ny-offset: 46px;      /* жолақтың биіктігі; JS нақтылайды */
+    --ny-gold: #ffc766;
+}
+
+/* ---------------------------------------------------------
+   ҚҰТТЫҚТАУ ЖОЛАҒЫ (беттің ең үстінде, айналдырғанда кетеді)
+   --------------------------------------------------------- */
+
+.ny-bar {
+    position: relative;
+    z-index: 1001;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 40px;
+    padding: 8px 52px 8px 18px;
+
+    background:
+        radial-gradient(60% 220% at 50% 0%, rgba(255, 140, 40, .28), transparent 70%),
+        linear-gradient(90deg, #1a0d07, #3b1606 50%, #1a0d07);
+    border-bottom: 1px solid rgba(255, 199, 102, .22);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    text-align: center;
+}
+
+html.ny-bar-off .ny-bar { display: none; }
+html.ny-bar-off { --ny-offset: 0px; }
+
+.ny-bar-text { line-height: 1.35; }
+
+.ny-bar-flake {
+    color: var(--ny-gold);
+    font-size: 15px;
+}
+
+.ny-bar-cta {
+    flex: 0 0 auto;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: #ff5a00;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: background .2s, transform .2s;
+}
+
+.ny-bar-cta:hover { background: #ff7424; transform: translateY(-1px); }
+
+.ny-bar-close {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    width: 30px;
+    height: 30px;
+    margin-top: -15px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: rgba(255, 255, 255, .7);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ny-bar-close:hover,
+.ny-bar-close:focus-visible { background: rgba(255, 255, 255, .12); color: #fff; outline: none; }
+
+/* Хедер қалқымалы (fixed). Жолақ көрінгенде оны жолақтың астына түсіреміз,
+   айналдырғанда JS --ny-offset мәнін азайтып, хедер жоғарыға көтеріледі. */
+html.ny .header {
+    top: calc(14px + var(--ny-offset, 0px));
+}
+
+@media (max-width: 900px) {
+    html.ny .header {
+        top: calc(8px + env(safe-area-inset-top, 0px) + var(--ny-offset, 0px)) !important;
+    }
+}
+
+/* ---------------------------------------------------------
+   ҚАР ҚАЛПАҚ — хедердің үстіңгі жиегінде
+   --------------------------------------------------------- */
+
+html.ny .ny-cap {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    top: -9px;
+    height: 16px;
+    pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='16' viewBox='0 0 150 16'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23d9e6f5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 16 V10 Q8 3 20 9 Q28 0 44 7 Q58 -1 72 7 Q84 2 96 8 Q108 0 124 7 Q138 2 150 10 V16 Z' fill='url(%23g)'/%3E%3C/svg%3E") repeat-x left bottom / 150px 16px;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35));
+    z-index: 2;
+}
+
+/* ---------------------------------------------------------
+   ШАМ ТІЗБЕГІ — хедердің астында
+   --------------------------------------------------------- */
+
+html.ny .ny-garland {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    top: calc(100% - 3px);
+    height: 44px;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='44' viewBox='0 0 280 44'%3E%3Cpath d='M0 5 Q70 33 140 5 Q210 33 280 5' fill='none' stroke='%232a323c' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left top / 280px 44px;
+}
+
+html.ny .ny-garland::before,
+html.ny .ny-garland::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-repeat: repeat-x;
+    background-position: left top;
+    background-size: 280px 44px;
+    filter: drop-shadow(0 0 5px rgba(255, 190, 90, .55));
+    animation: ny-twinkle 2.6s ease-in-out infinite alternate;
+}
+
+html.ny .ny-garland::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='44' viewBox='0 0 280 44'%3E%3Crect x='18.0' y='11.3' width='3.2' height='3.6' rx='.8' fill='%231d232b'/%3E%3Cellipse cx='19.6' cy='17.1' rx='3.6' ry='5.2' fill='%23ff3b30'/%3E%3Cellipse cx='18.4' cy='15.3' rx='1.1' ry='1.9' fill='%23fff' opacity='.55'/%3E%3Crect x='68.4' y='18.6' width='3.2' height='3.6' rx='.8' fill='%231d232b'/%3E%3Cellipse cx='70.0' cy='24.4' rx='3.6' ry='5.2' fill='%2334d27b'/%3E%3Cellipse cx='68.8' cy='22.6' rx='1.1' ry='1.9' fill='%23fff' opacity='.55'/%3E%3Crect x='118.8' y='11.3' width='3.2' height='3.6' rx='.8' fill='%231d232b'/%3E%3Cellipse cx='120.4' cy='17.1' rx='3.6' ry='5.2' fill='%23ff7a1a'/%3E%3Cellipse cx='119.2' cy='15.3' rx='1.1' ry='1.9' fill='%23fff' opacity='.55'/%3E%3Crect x='183.2' y='16.8' width='3.2' height='3.6' rx='.8' fill='%231d232b'/%3E%3Cellipse cx='184.8' cy='22.6' rx='3.6' ry='5.2' fill='%23ffb020'/%3E%3Cellipse cx='183.6' cy='20.8' rx='1.1' ry='1.9' fill='%23fff' opacity='.55'/%3E%3Crect x='233.6' y='16.8' width='3.2' height='3.6' rx='.8' fill='%231d232b'/%3E%3Cellipse cx='235.2' cy='22.6' rx='3.6' ry='5.2' fill='%234aa3ff'/%3E%3Cellipse cx='234.0' cy='20.8' rx='1.1' ry='1.9' fill='%23fff' opacity='.55'/%3E%3C/svg%3E"); }
+
+html.ny .ny-garland::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='44' viewBox='0 0 280 44'%3E%3Crect x='43.2' y='16.8' width='3.2' height='3.6' rx='.8' fill='%231d232b'/%3E%3Cellipse cx='44.8' cy='22.6' rx='3.6' ry='5.2' fill='%23ffb020'/%3E%3Cellipse cx='43.6' cy='20.8' rx='1.1' ry='1.9' fill='%23fff' opacity='.55'/%3E%3Crect x='93.6' y='16.8' width='3.2' height='3.6' rx='.8' fill='%231d232b'/%3E%3Cellipse cx='95.2' cy='22.6' rx='3.6' ry='5.2' fill='%234aa3ff'/%3E%3Cellipse cx='94.0' cy='20.8' rx='1.1' ry='1.9' fill='%23fff' opacity='.55'/%3E%3Crect x='158.0' y='11.3' width='3.2' height='3.6' rx='.8' fill='%231d232b'/%3E%3Cellipse cx='159.6' cy='17.1' rx='3.6' ry='5.2' fill='%23ff3b30'/%3E%3Cellipse cx='158.4' cy='15.3' rx='1.1' ry='1.9' fill='%23fff' opacity='.55'/%3E%3Crect x='208.4' y='18.6' width='3.2' height='3.6' rx='.8' fill='%231d232b'/%3E%3Cellipse cx='210.0' cy='24.4' rx='3.6' ry='5.2' fill='%2334d27b'/%3E%3Cellipse cx='208.8' cy='22.6' rx='1.1' ry='1.9' fill='%23fff' opacity='.55'/%3E%3Crect x='258.8' y='11.3' width='3.2' height='3.6' rx='.8' fill='%231d232b'/%3E%3Cellipse cx='260.4' cy='17.1' rx='3.6' ry='5.2' fill='%23ff7a1a'/%3E%3Cellipse cx='259.2' cy='15.3' rx='1.1' ry='1.9' fill='%23fff' opacity='.55'/%3E%3C/svg%3E");
+    animation-delay: -1.3s;
+}
+
+@keyframes ny-twinkle {
+    from { opacity: .42; }
+    to   { opacity: 1; }
+}
+
+/* Мобиль мәзір ашылғанда шамдар мәзірдің астында қалмасын */
+html.ny .header .nav { z-index: 3; }
+
+@media (max-width: 900px) {
+    html.ny .ny-garland {
+        height: 30px;
+        background-size: 190px 30px;
+    }
+
+    html.ny .ny-garland::before,
+    html.ny .ny-garland::after { background-size: 190px 30px; }
+
+    html.ny .ny-cap {
+        left: 16px;
+        right: 16px;
+        top: -7px;
+        height: 12px;
+        background-size: 112px 12px;
+    }
+}
+
+/* ---------------------------------------------------------
+   ЖАУЫП ТҰРҒАН ҚАР
+   --------------------------------------------------------- */
+
+.ny-snow {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 900;           /* мазмұннан жоғары, хедерден (1000) төмен */
+    pointer-events: none;
+}
+
+/* ---------------------------------------------------------
+   ҚАРДЫ ТОҚТАТАТЫН БАТЫРМА (сол жақ төменгі бұрыш)
+   --------------------------------------------------------- */
+
+.ny-toggle {
+    position: fixed;
+    left: 16px;
+    bottom: 18px;
+    z-index: 950;
+
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+
+    border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 50%;
+    background: rgba(10, 13, 17, .6);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: #cfe4ff;
+    cursor: pointer;
+    transition: border-color .2s, color .2s, background .2s, opacity .2s;
+}
+
+.ny-toggle svg { width: 20px; height: 20px; }
+
+.ny-toggle:hover,
+.ny-toggle:focus-visible {
+    border-color: var(--ny-gold);
+    color: #fff;
+    outline: none;
+}
+
+/* Қар өшірулі: белгі сызылып тұрады */
+.ny-toggle[aria-pressed="false"] { color: rgba(255, 255, 255, .45); }
+
+.ny-toggle[aria-pressed="false"]::after {
+    content: "";
+    position: absolute;
+    width: 24px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transform: rotate(-45deg);
+}
+
+@media (max-width: 900px) {
+    .ny-bar {
+        padding: 9px 40px 9px 14px;
+        font-size: 12px;
+        gap: 10px;
+    }
+
+    html.ny { --ny-offset: 50px; }
+
+    .ny-bar-cta { display: none; }
+
+    .ny-toggle { left: 12px; bottom: 14px; width: 38px; height: 38px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.ny .ny-garland::before,
+    html.ny .ny-garland::after { animation: none; opacity: 1; }
+
+    .ny-snow,
+    .ny-toggle { display: none; }
+}

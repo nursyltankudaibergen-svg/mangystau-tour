@@ -12,6 +12,8 @@
 
 <a class="skip-link" href="#main">{{ tr.get('skip', 'Skip to content') }}</a>
 
+{% include 'partials/newyear.html' %}
+
 <header class="header">
 
     <a class="logo" href="{{ home }}">
@@ -91,6 +93,12 @@
         </a>
 
     </div>
+
+    {% if ny and ny.on %}
+    {# Жаңажылдық безендіру: қар қалпақ пен шам тізбегі #}
+    <span class="ny-cap" aria-hidden="true"></span>
+    <span class="ny-garland" aria-hidden="true"></span>
+    {% endif %}
 
 </header>
 
