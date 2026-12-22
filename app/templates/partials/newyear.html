@@ -10,5 +10,13 @@
 })();
 </script>
 <link rel="stylesheet" href="{{ asset('newyear.css') }}">
-
+<canvas class="ny-snow" aria-hidden="true"></canvas>
+<button type="button" class="ny-toggle" aria-pressed="true"
+        data-label-off="{{ tr.ny_snow_off }}" data-label-on="{{ tr.ny_snow_on }}"
+        aria-label="{{ tr.ny_snow_off }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/>
+    </svg>
+</button>
+<script src="{{ asset('newyear_snow.js') }}" defer></script>
 {% endif %}
