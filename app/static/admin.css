@@ -3832,16 +3832,81 @@ button.admin-link:hover { text-decoration: underline; }
 }
 
 .chat-reply textarea::-webkit-scrollbar { width: 0; height: 0; display: none; }
-/* ---------- Бет нұсқаулығы ---------- */
-.admin-help { margin: 0 0 16px; border: 1px solid rgba(255,255,255,.09); border-radius: 12px; background: rgba(255,255,255,.025); }
-.admin-help summary { display: flex; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; font-size: 13px; font-weight: 700; color: #e8ecf2; list-style: none; }
-.admin-help summary::-webkit-details-marker { display: none; }
-.admin-help summary span { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; background: #ff5a00; color: #fff; font-size: 12px; font-weight: 900; }
-.admin-help ul { margin: 0; padding: 0 16px 13px 34px; color: #aeb6c2; font-size: 13px; line-height: 1.6; }
-.admin-help li { margin-bottom: 4px; }
-@media print { .admin-help { display: none; } }
-
 /* Заявка жолы орташа экранда оң жақтан кесіліп қалмасын */
 @media (min-width: 1051px) and (max-width: 1380px) {
     .booking-head { grid-template-columns: 48px minmax(100px,1.2fr) minmax(110px,1.4fr) 92px 70px 92px 128px 94px; gap: 8px; padding: 14px 12px; }
 }
+
+/* ===========================================================================
+   МИНИМАЛИЗМ: бір фон, жіңішке сызық, реңк тек керек жерде.
+   Қайтару үшін осы блокты өшіру жеткілікті. Файлдың соңында тұрсын.
+=========================================================================== */
+:root {
+    --bg: #0b0c0e; --panel: #0b0c0e; --panel-2: #121316;
+    --line: rgba(255,255,255,.08); --line-2: rgba(255,255,255,.14);
+    --r-card: 10px; --r-tile: 8px; --r-control: 8px;
+}
+body.admin { background: var(--bg); }
+
+/* мәзір */
+.admin-sidebar { width: 220px; }
+.admin-main { margin-left: 220px; padding: 28px 32px 48px; }
+.admin-logo { border-bottom: 0; }
+.admin-logo strong { color: var(--text); font-size: 13px; text-transform: none; }
+.admin-logo small { text-transform: none; letter-spacing: 0; font-size: 11px; }
+.admin-nav { gap: 1px; }
+.admin-nav-item { padding: 9px 12px; border-radius: 8px; }
+.admin-icon { display: none; }
+.admin-nav-item.is-active { background: rgba(255,255,255,.06); color: var(--text); }
+.admin-nav-item.is-active::before { display: none; }
+
+/* тақырып */
+.admin-top { margin-bottom: 24px; }
+.admin-top-text h1 { font-size: 22px; }
+
+/* блоктар: градиент, көлеңке жоқ */
+body.admin .admin-card, body.admin .stat, body.admin .bank, body.admin .bank-stats,
+body.admin .bank-list, body.admin .bank-mini, body.admin .fin-mini, body.admin .booking,
+body.admin .tour-item, body.admin .trip, body.admin .review-item, body.admin .route-row,
+body.admin .chat-threads, body.admin .chat-panel, body.admin .notice-card,
+body.admin .expense-form, body.admin .gallery-block, body.admin .lang-card, body.admin .help-card {
+    background: transparent; background-image: none; box-shadow: none;
+    border-color: var(--line); border-radius: var(--r-card);
+}
+body.admin .bank::before, body.admin .bank::after,
+body.admin .stat::before, body.admin .stat::after { display: none; }
+
+/* сандар */
+.stat-grid { gap: 10px; }
+.stat { padding: 16px var(--pad-card); }
+.stat-label, .field-label, .bank-label, .admin-table th {
+    text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 700;
+}
+.stat-value { font-size: 24px; font-weight: 800; }
+body.admin .stat-accent .stat-value { color: var(--accent); }
+
+/* батырмалар мен өрістер */
+.admin-btn { min-height: 36px; border-radius: 8px; }
+.admin-btn:hover { transform: none; }
+.admin-btn-ghost, .admin-btn-ghost:hover { border-color: var(--line-2); }
+.press-wave { display: none; }
+body.admin input:not([type=checkbox]):not([type=radio]):not([type=range]),
+body.admin select, body.admin textarea { border-radius: 8px; box-shadow: none; }
+body.admin .chip { border-radius: 8px; }
+
+@media (max-width: 1050px) {
+    .admin-main { margin-left: 0; padding: 16px 14px 40px; }
+    .admin-sidebar { width: 252px; }
+}
+
+/* минимализм: бас әріпсіз тақырыптар, ақ тіл батырмалары жоқ */
+body.admin .admin-card-head h2, body.admin .booking-grid h3, body.admin .form-field > span,
+body.admin .tour-item-main h3, body.admin .package-prices-title, body.admin .fin-mini > span,
+body.admin .bank-mini > span, body.admin .bank-stats-head span, body.admin .chat-answers-label,
+body.admin .grp .kicker, body.admin .grp label.lbl, body.admin .grp .stat small,
+body.admin .grp h2.section, body.admin .grp th, body.admin .grp .month-title {
+    text-transform: none; letter-spacing: 0;
+}
+body.admin .admin-card-head h2 { font-size: 15px; }
+body.admin .lang-tab { background: transparent; border-color: var(--line-2); color: var(--dim); }
+body.admin .lang-tab.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
