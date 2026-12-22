@@ -24,9 +24,9 @@
     isolation: isolate;
     overflow: hidden;
 
-    aspect-ratio: 16 / 8.2;
-    min-height: 320px;
-    max-height: 74vh;
+    aspect-ratio: 16 / 6.6;
+    min-height: 420px;
+    max-height: 580px;
 
     border-radius: 22px;
     border: 1px solid rgba(255, 255, 255, .08);
@@ -103,11 +103,56 @@
     pointer-events: none;
 }
 
+/* ---------- тақырып суреттің бетінде (сурет — фон) ---------- */
+
+/* Жоғарғы қараңғы градиент — ақ жазу ашық суретте де оқылсын */
+.gx-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 66%;
+    z-index: 2;
+    background: linear-gradient(to bottom,
+        rgba(5, 7, 10, .82) 0%,
+        rgba(5, 7, 10, .46) 50%,
+        rgba(5, 7, 10, 0) 100%);
+    pointer-events: none;
+}
+
+.gx-head {
+    position: absolute;
+    left: clamp(22px, 3.4vw, 52px);
+    top: clamp(24px, 3.4vw, 46px);
+    z-index: 3;
+    max-width: min(600px, 64%);
+    pointer-events: none;
+}
+
+.gx-head .section-label {
+    margin: 0 0 12px;
+    color: rgba(255, 255, 255, .78);
+}
+
+.gx-head h2 {
+    margin: 0;
+    font-size: clamp(34px, 4vw, 58px);
+    color: #fff;
+    text-shadow: 0 2px 24px rgba(0, 0, 0, .4);
+}
+
+.gx-head .gx-lead {
+    margin: 14px 0 0;
+    max-width: 400px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, .82);
+}
+
 /* ---------- суреттің астындағы жазу ---------- */
 
 .gx-cap {
     position: absolute;
-    left: clamp(18px, 3vw, 40px);
+    left: clamp(22px, 3.4vw, 52px);
     right: 30%;
     bottom: clamp(28px, 4vw, 54px);
     z-index: 2;
@@ -135,8 +180,12 @@
     background: var(--gx-accent);
 }
 
+@media (min-width: 761px) {
+    .gx-kicker { display: none; }
+}
+
 .gx-place {
-    font-size: clamp(26px, 3.6vw, 52px);
+    font-size: clamp(24px, 2.8vw, 40px);
     font-weight: 800;
     line-height: 1.02;
     letter-spacing: -.03em;
@@ -179,100 +228,18 @@
     margin-right: 2px;
 }
 
-.gx-play {
-    display: inline-grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    border: 1px solid rgba(255, 255, 255, .28);
-    border-radius: 50%;
-    background: rgba(8, 10, 14, .4);
-    color: #fff;
-    cursor: pointer;
-    transition: border-color .2s, background .2s;
-}
-
-.gx-play:hover,
-.gx-play:focus-visible {
-    border-color: var(--gx-accent);
-    background: rgba(255, 90, 0, .2);
-    outline: none;
-}
-
-/* Белгілерді CSS-пен саламыз — қосымша сурет керек емес */
-.gx-ico-pause {
-    display: block;
-    width: 10px;
-    height: 12px;
-    border-left: 3px solid currentColor;
-    border-right: 3px solid currentColor;
-}
-
-.gx-play.is-paused .gx-ico-pause {
-    width: 0;
-    height: 0;
-    border-left: 10px solid currentColor;
-    border-right: 0;
-    border-top: 6px solid transparent;
-    border-bottom: 6px solid transparent;
-    margin-left: 2px;
-}
-
-/* ---------- алға-артқа көрсеткілер ---------- */
-
-.gx-nav {
-    position: absolute;
-    top: 50%;
-    z-index: 4;
-    width: 50px;
-    height: 50px;
-    margin-top: -25px;
-    padding: 0 0 4px;
-
-    border: 1px solid rgba(255, 255, 255, .25);
-    border-radius: 50%;
-    background: rgba(8, 10, 14, .45);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    color: #fff;
-    font-size: 28px;
-    line-height: 1;
-    cursor: pointer;
-
-    opacity: 0;
-    transition: opacity .25s, border-color .2s, background .2s;
-}
-
-.gx-prev { left: 18px; }
-.gx-next { right: 18px; }
-
-.gx-stage:hover .gx-nav,
-.gx-nav:focus-visible {
-    opacity: 1;
-}
-
-.gx-nav:hover,
-.gx-nav:focus-visible {
-    border-color: var(--gx-accent);
-    background: rgba(255, 90, 0, .22);
-    outline: none;
-}
-
-@media (hover: none) {
-    .gx-nav { opacity: 1; }
-}
-
 /* ---------- автоалмасу жолағы ---------- */
 
+/* Көрінбейді (минимализм), бірақ анимациясы автоалмасудың таймері
+   болып жүре береді: opacity:0 анимацияны тоқтатпайды. */
 .gx-bar {
     position: absolute;
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 3;
     height: 3px;
-    background: rgba(255, 255, 255, .14);
+    opacity: 0;
+    pointer-events: none;
 }
 
 .gx-bar i {
@@ -352,39 +319,6 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-}
-
-.gx-all {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-
-    padding: 13px 20px;
-    border: 1px solid rgba(255, 255, 255, .2);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, .04);
-    color: #fff;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: .04em;
-    cursor: pointer;
-    transition: border-color .2s, background .2s;
-}
-
-.gx-all em {
-    font-style: normal;
-    font-weight: 800;
-    color: var(--gx-accent);
-}
-
-.gx-all:hover,
-.gx-all:focus-visible {
-    border-color: var(--gx-accent);
-    background: rgba(255, 90, 0, .12);
-    outline: none;
 }
 
 /* ---------------------------------------------------------
@@ -471,17 +405,43 @@
 
     .gx-count b { font-size: 17px; }
 
-    .gx-nav,
     .gx-bar,
-    .gx-play,
     .gx-thumbs { display: none; }
 
-    .gx-foot { margin-top: 12px; }
+    .gx-foot { margin-top: 0; }
 
-    .gx-all {
-        width: 100%;
-        justify-content: center;
-        padding: 15px 20px;
+    /* Тақырып лентаның үстінде қалыпты орнында (бұрынғыдай) */
+    .gx-stage::before { display: none; }
+
+    .gx-head {
+        position: static;
+        max-width: none;
+        margin-bottom: 28px;
+        pointer-events: auto;
+    }
+
+    /* Бұрынғы телефон тақырыбымен бірдей (mobile.css-тегі .section-top мәндері) */
+    .gx-head .section-label {
+        margin: 0 0 12px;
+        color: #8b93a1;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .16em;
+    }
+
+    .gx-head h2 {
+        font-size: clamp(28px, 8vw, 36px);
+        line-height: 1.05;
+        letter-spacing: -.03em;
+        text-shadow: none;
+    }
+
+    .gx-head .gx-lead {
+        margin: 10px 0 0;
+        max-width: none;
+        color: #9aa2ad;
+        font-size: 14px;
+        line-height: 1.6;
     }
 }
 
@@ -498,8 +458,7 @@
 
     .gx-place { transition: none; transform: none; opacity: 1; }
 
-    .gx-bar,
-    .gx-play { display: none; }
+    .gx-bar { display: none; }
 }
 
 /* ---------------------------------------------------------

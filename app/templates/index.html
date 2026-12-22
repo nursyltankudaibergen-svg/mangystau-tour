@@ -251,6 +251,8 @@
 ========================================================= -->
 <section class="section gallery-section" id="gallery">
 
+    {# Сурет бар болса тақырып суреттің бетінде тұрады (.gx-head), жоқ болса — бұрынғыдай. #}
+    {% if not gallery_items %}
     <div class="section-top">
         <div>
             <p class="section-label">{{ tr.moments_label }}</p>
@@ -258,6 +260,7 @@
         </div>
         <p>{{ tr.moments_text }}</p>
     </div>
+    {% endif %}
 
     {# Галерея: үлкен кинобаннер + суретшелер (компьютер) / сырғитын лента (телефон).
        Барлық сурет бір тізімде (gallery_items), басқанда толық экранға ашылады. #}
@@ -267,6 +270,12 @@
     <div class="gx" id="gx" data-total="{{ total }}">
 
         <div class="gx-stage" role="region" aria-roledescription="carousel" aria-label="{{ tr.gallery }}">
+
+            <div class="gx-head">
+                <p class="section-label">{{ tr.moments_label }}</p>
+                <h2>{{ tr.moments_title|nl2br }}</h2>
+                <p class="gx-lead">{{ tr.moments_text }}</p>
+            </div>
 
             <div class="gx-track">
                 {% for item in gallery_items %}
@@ -294,23 +303,8 @@
                 {% endfor %}
             </div>
 
-            {% if total > 1 %}
-            <button type="button" class="gx-nav gx-prev" data-gx-step="-1"
-                    aria-label="{{ tr.gallery_prev }}">&#8249;</button>
-            <button type="button" class="gx-nav gx-next" data-gx-step="1"
-                    aria-label="{{ tr.gallery_next }}">&#8250;</button>
-            {% endif %}
-
             <div class="gx-count" aria-live="off">
                 <b data-gx-now>01</b><span> / {{ '%02d'|format(total) }}</span>
-                {% if total > 1 %}
-                <button type="button" class="gx-play" data-gx-play
-                        data-label-pause="{{ tr.gallery_pause }}"
-                        data-label-play="{{ tr.gallery_play }}"
-                        aria-label="{{ tr.gallery_pause }}">
-                    <i class="gx-ico-pause" aria-hidden="true"></i>
-                </button>
-                {% endif %}
             </div>
 
             <div class="gx-bar" aria-hidden="true"><i></i></div>
@@ -328,11 +322,6 @@
                 {% endfor %}
             </div>
             {% endif %}
-
-            <button type="button" class="gx-all" data-gx-all>
-                <span>{{ tr.gallery_all }}</span>
-                <em>{{ total }}</em>
-            </button>
         </div>
 
     </div>

@@ -2,8 +2,8 @@
    ГАЛЕРЕЯ
 
    Компьютер: сахнада суреттер ауысып тұрады (6,5 сек), астында
-              суретшелер. Автоалмасуды прогресс-жолақтың анимациясы
-              басқарады — таймер жоқ, сондықтан «тоқтату» қарапайым.
+              суретшелер. Автоалмасуды көрінбейтін жолақтың анимациясы
+              басқарады (CSS), сондықтан тінтуір тигенде тоқтату оңай.
    Телефон:   суреттер көлденең сырғитын лентада, автоалмасу жоқ.
    Екеуінде:  басқанда толық экранға (лайтбокс) ашылады.
    ========================================================== */
@@ -20,7 +20,6 @@
     var thumbs = [].slice.call(root.querySelectorAll(".gx-thumb"));
     var nowLabel = root.querySelector("[data-gx-now]");
     var bar = root.querySelector(".gx-bar i");
-    var playButton = root.querySelector("[data-gx-play]");
     var total = slides.length;
 
     if (!total) return;
@@ -32,7 +31,6 @@
     var inView = false;
     var hovering = false;
     var focusInside = false;
-    var userPaused = false;
     var lightboxOpen = false;
     var pageHidden = document.hidden;
     var swallowClick = false;
@@ -125,7 +123,7 @@
     }
 
     function syncPause() {
-        var paused = userPaused || !inView || hovering || focusInside
+        var paused = !inView || hovering || focusInside
             || lightboxOpen || pageHidden;
 
         stage.classList.toggle("is-paused", paused);
@@ -159,19 +157,6 @@
 
     stage.addEventListener("focusin", function () { focusInside = true; syncPause(); });
     stage.addEventListener("focusout", function () { focusInside = false; syncPause(); });
-
-    if (playButton) {
-        playButton.addEventListener("click", function () {
-            userPaused = !userPaused;
-
-            playButton.classList.toggle("is-paused", userPaused);
-            playButton.setAttribute("aria-label", playButton.getAttribute(
-                userPaused ? "data-label-play" : "data-label-pause"
-            ));
-
-            syncPause();
-        });
-    }
 
     /* ---------------------------------------------------------
        Телефон: лента қай суретте тұрғанын санауышқа жазу
@@ -352,16 +337,6 @@
             return;
         }
 
-        var step = event.target.closest("[data-gx-step]");
-
-        if (step) {
-            select(index + parseInt(step.getAttribute("data-gx-step"), 10));
-            return;
-        }
-
-        if (event.target.closest("[data-gx-all]")) {
-            lbOpen(index);
-        }
     });
 
     if (lightbox) {
