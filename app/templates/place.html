@@ -33,6 +33,8 @@
     <link rel="stylesheet" href="{{ asset('site.css') }}">
     <link rel="stylesheet" href="{{ asset('mobile.css') }}">
     <link rel="stylesheet" href="{{ asset('place.css') }}">
+    <script src="{{ asset('place-morph.js') }}"></script>
+    <link rel="expect" href="#placeHero" blocking="render">
 </head>
 
 <body>
@@ -41,7 +43,7 @@
 
 <main id="main" class="place">
 
-    <section class="place-hero{% if not image %} is-plain{% endif %}">
+    <section id="placeHero" class="place-hero{% if not image %} is-plain{% endif %}"{% if thumb %} style="background: url('{{ thumb }}') center / cover;"{% endif %}>
         {% if image %}<img src="{{ image }}" alt="{{ place.name }} — Mangystau, Kazakhstan" fetchpriority="high">{% endif %}
         <div class="place-hero-text">
             <p class="place-eyebrow">{{ ui.eyebrow }}</p>

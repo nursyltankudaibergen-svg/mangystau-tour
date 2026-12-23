@@ -8163,6 +8163,7 @@ def place_cards(language):
 
     for card in cards:
         card["image"] = place_image(points[card["key"]], [], 800)
+        card["full"] = place_image(points[card["key"]], [])
 
     return cards, all(card["image"] for card in cards)
 
@@ -8219,6 +8220,9 @@ def place_page(key):
     visiting = [t for t in tours if key in points_for_tour(t)]
     text = place["text"][language]
     image = place_image(point, visiting or tours)
+
+    # Басты беттегі карточканың суреті: үлкені жүктелгенше соның орнында тұрады
+    thumb = place_image(point, visiting or tours, 800)
     home = site_base() + url_for("site.index", language=language)
 
     schema = {
@@ -8260,6 +8264,7 @@ def place_page(key):
         km=place["km"],
         ui=PLACE_UI[language],
         image=image,
+        thumb=thumb,
         tours=visiting or tours,
         visiting=bool(visiting),
         place_links=place_links(language),

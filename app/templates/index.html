@@ -43,6 +43,7 @@
     {# Тур карточкасындағы P / G ауыстырғышы осы файлдан стиль алады #}
     <link rel="stylesheet" href="{{ asset('group.css') }}">
     <link rel="stylesheet" href="{{ asset('place.css') }}">
+    <script src="{{ asset('place-morph.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('map-scroll.css') }}">
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
@@ -217,7 +218,7 @@
 
     <div class="spots{% if places_photo %} has-photo{% endif %}">
         {% for p in place_links %}
-        <a class="spot" href="{{ p.url }}">
+        <a class="spot" href="{{ p.url }}"{% if places_photo %} data-full="{{ p.full }}"{% endif %}>
             {% if places_photo %}<img src="{{ p.image }}" alt="{{ p.name }} — Mangystau" loading="lazy" decoding="async">{% endif %}
             <strong>{{ p.name }}</strong>
             <span>{{ p.short }}</span>
