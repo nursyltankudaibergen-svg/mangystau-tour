@@ -126,6 +126,30 @@
 </form>
 
 
+<!-- ===================== EMAIL ===================== -->
+<section class="admin-card help-card">
+
+    <div class="admin-card-head"><h2>Email-уведомления клиенту</h2></div>
+
+    {% if mail_ready %}
+    <p>
+        Ответы из чата уходят с адреса <strong>{{ mail_from }}</strong>,
+        если клиент не прочитал их на сайте за минуту.
+    </p>
+    <form method="POST" action="{{ url_for('admin.mail_test') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="admin-btn admin-btn-ghost">Отправить тестовое письмо себе</button>
+    </form>
+    {% else %}
+    <p>
+        Не подключены. Добавьте <code>MAIL_USER</code> и <code>MAIL_PASSWORD</code>
+        в файл <code>.env</code> на сервере и перезапустите сайт.
+    </p>
+    {% endif %}
+
+</section>
+
+
 <!-- ===================== КӨМЕК ===================== -->
 <section class="admin-card help-card">
 

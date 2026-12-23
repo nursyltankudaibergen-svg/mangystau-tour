@@ -599,6 +599,24 @@ class ChatThread(db.Model):
         default=""
     )
 
+    # Жауап баратын пошта (email_notify.py)
+    email = db.Column(
+        db.String(160),
+        default=""
+    )
+
+    # Поштаға жіберілген соңғы хабардың нөмірі — екі рет кетпесін
+    emailed_id = db.Column(
+        db.Integer,
+        default=0
+    )
+
+    # Соңғы хаттың күйі: "ok|уақыт" немесе "error|себебі"
+    email_note = db.Column(
+        db.String(200),
+        default=""
+    )
+
     # Қай тілде жазып отыр
     language = db.Column(
         db.String(5),

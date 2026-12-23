@@ -87,7 +87,7 @@
             <span class="chat-panel-actions">
                 {% if current.contact %}
                 {% set digits = current.contact | replace('+','') | replace(' ','') | replace('-','') %}
-                {% if digits | length >= 10 %}
+                {% if digits | length >= 10 and '@' not in digits %}
                 <a
                     class="admin-btn admin-btn-ghost"
                     href="https://wa.me/{{ digits }}"
@@ -113,6 +113,10 @@
                 </form>
             </span>
         </header>
+
+        {# Клиенттің поштасы және соңғы хаттың күйі (email_notify.py) #}
+        <p class="chat-mail" id="chatMail" data-email="{{ current.email or '' }}"
+           data-note="{{ current.email_note or '' }}" data-ready="{{ '1' if mail_ready else '' }}"></p>
 
         {% if answers %}
         <div class="chat-answers">
@@ -206,6 +210,32 @@
 
     localizeAll();
 
+    /* Email жолы: адрес және соңғы хат кетті ме */
+    var mail = document.getElementById("chatMail");
+
+    function drawMail(email, note) {
+        if (!mail) return;
+
+        var parts = String(note || "").split("|");
+        var text;
+
+        if (!mail.getAttribute("data-ready")) {
+            text = "Email-уведомления не подключены: см. «Настройки».";
+        } else if (!email) {
+            text = "Email клиента неизвестен. Попросите написать его в чате — он сохранится сам.";
+        } else {
+            text = "Email: " + email + ". ";
+            if (parts[0] === "ok") text += "Последнее письмо отправлено " + local(parts[1]) + ".";
+            else if (parts[0] === "error") text += "Ошибка: " + parts[1] + ".";
+            else text += "Если клиент не прочитает ответ за минуту, он придёт на почту.";
+        }
+
+        mail.textContent = text;
+        mail.classList.toggle("is-error", parts[0] === "error");
+    }
+
+    if (mail) drawMail(mail.getAttribute("data-email"), mail.getAttribute("data-note"));
+
     log.querySelectorAll("[data-id]").forEach(function (node) {
         var id = parseInt(node.getAttribute("data-id"), 10);
         if (id > lastId) lastId = id;
@@ -245,7 +275,11 @@
         fetch("/admin/chat/" + threadId + "/messages?after=" + lastId)
             .then(function (response) { return response.json(); })
             .then(function (data) {
-                if (!data || !data.ok || !data.messages.length) return;
+                if (!data || !data.ok) return;
+
+                drawMail(data.email, data.email_note);
+
+                if (!data.messages.length) return;
 
                 data.messages.forEach(function (message) {
                     if (message.id > lastId) lastId = message.id;

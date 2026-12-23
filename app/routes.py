@@ -57,8 +57,10 @@ except ImportError:          # ескі models.py — топтық турлар 
 # Telegram хабарламасы. Файл жоқ болса да сайт жұмыс істей береді.
 try:
     from . import telegram_notify
+    from . import email_notify
 except ImportError:
     telegram_notify = None
+    email_notify = None
 
 
 # =========================================================
@@ -5363,6 +5365,7 @@ TRANSLATIONS["en"].update({
     "cq_guests_4": "7 or more",
     "cq_contact": "Leave a phone number or WhatsApp so we can reach you.",
     "cq_later": "I'll say later",
+    "cq_email": "And your email? If you leave the site, our reply will reach you there.",
     "cq_done": "Thank you! Our manager will reply here shortly. You can keep writing — we read everything.",
 })
 
@@ -5386,6 +5389,7 @@ TRANSLATIONS["kz"].update({
     "cq_guests_4": "7-ден көп",
     "cq_contact": "Нөміріңізді немесе WhatsApp-ыңызды жазыңыз — хабарласамыз.",
     "cq_later": "Кейін айтамын",
+    "cq_email": "Email-іңізді де жазыңызшы. Сайттан шығып кетсеңіз, жауабымыз сол жерге барады.",
     "cq_done": "Рақмет! Менеджер жақын арада осы жерде жауап береді. Жаза беріңіз — бәрін оқимыз.",
 })
 
@@ -5409,6 +5413,7 @@ TRANSLATIONS["ru"].update({
     "cq_guests_4": "7 и больше",
     "cq_contact": "Оставьте номер или WhatsApp — мы свяжемся с вами.",
     "cq_later": "Скажу позже",
+    "cq_email": "И ваш email? Если вы закроете сайт, наш ответ придёт туда.",
     "cq_done": "Спасибо! Менеджер ответит здесь в ближайшее время. Пишите — мы всё читаем.",
 })
 
@@ -5432,6 +5437,7 @@ TRANSLATIONS["zh"].update({
     "cq_guests_4": "7 位以上",
     "cq_contact": "请留下电话或 WhatsApp，我们会联系您。",
     "cq_later": "稍后再说",
+    "cq_email": "您的邮箱是？如果您离开网站，我们会把回复发到邮箱。",
     "cq_done": "谢谢！客服稍后会在这里回复您。您可以继续留言，我们都会看到。",
 })
 
@@ -5455,6 +5461,7 @@ TRANSLATIONS["it"].update({
     "cq_guests_4": "7 o più",
     "cq_contact": "Lascia un numero o WhatsApp, ti ricontattiamo.",
     "cq_later": "Lo dico dopo",
+    "cq_email": "E la tua email? Se lasci il sito, ti risponderemo lì.",
     "cq_done": "Grazie! Il nostro referente ti risponderà qui a breve. Scrivi pure, leggiamo tutto.",
 })
 
@@ -5478,6 +5485,7 @@ TRANSLATIONS["fr"].update({
     "cq_guests_4": "7 ou plus",
     "cq_contact": "Laissez un numéro ou WhatsApp, nous vous recontactons.",
     "cq_later": "Je le dirai plus tard",
+    "cq_email": "Et votre e-mail ? Si vous quittez le site, notre réponse vous y attendra.",
     "cq_done": "Merci ! Notre équipe vous répondra ici très vite. Écrivez-nous, nous lisons tout.",
 })
 
@@ -5501,6 +5509,7 @@ TRANSLATIONS["pl"].update({
     "cq_guests_4": "7 lub więcej",
     "cq_contact": "Zostaw numer lub WhatsApp — odezwiemy się.",
     "cq_later": "Powiem później",
+    "cq_email": "A Twój e-mail? Jeśli opuścisz stronę, tam wyślemy odpowiedź.",
     "cq_done": "Dziękujemy! Nasz opiekun odpowie tutaj wkrótce. Pisz śmiało — czytamy wszystko.",
 })
 
@@ -5524,6 +5533,7 @@ TRANSLATIONS["ja"].update({
     "cq_guests_4": "7名以上",
     "cq_contact": "お電話番号か WhatsApp をお知らせください。こちらからご連絡します。",
     "cq_later": "後で伝えます",
+    "cq_email": "メールアドレスもお知らせください。サイトを離れても、返信をメールでお届けします。",
     "cq_done": "ありがとうございます！担当者がまもなくこちらで返信します。お気軽にお書きください。",
 })
 
@@ -9346,6 +9356,14 @@ CHAT_FLOW = [
         "q": "cq_contact",
         "options": ["cq_later"],
     },
+    # Пошта бапталмаған болса немесе email белгілі болса — сұралмайды
+    # (_chat_skip_email). Әрқашан СОҢҒЫ қадам болып тұрсын.
+    {
+        "key": "email",
+        "label": "Email",
+        "q": "cq_email",
+        "options": ["cq_later"],
+    },
 ]
 
 # Менеджерге орысша көрінеді
@@ -9355,6 +9373,7 @@ CHAT_FLOW_LABELS = {
     "date": "Когда",
     "guests": "Человек",
     "contact": "Контакт",
+    "email": "Email",
 }
 CHAT_FLOOD_SECONDS = 2           # хабарлар арасындағы ең аз уақыт
 CHAT_MAX_PER_HOUR = 60           # бір әңгімеден сағатына
@@ -9438,6 +9457,18 @@ def chat_answer_rows(thread):
     return rows
 
 
+def _chat_skip_email(thread):
+    """Email сұрағын қоюдың қажеті жоқ болса — өткізіп жібереміз."""
+
+    index = int(thread.step or 0)
+
+    if index >= len(CHAT_FLOW) or CHAT_FLOW[index]["key"] != "email":
+        return
+
+    if thread.email or email_notify is None or not email_notify.is_enabled():
+        thread.step = index + 1
+
+
 def chat_save_answer(thread, text):
     """
     Клиенттің жауабын жазып, келесі сұраққа көшеді.
@@ -9474,6 +9505,8 @@ def chat_save_answer(thread, text):
             thread.contact = clean
 
     thread.step = index + 1
+
+    _chat_skip_email(thread)
 
     if thread.step >= len(CHAT_FLOW):
         thread.bot_done = True
@@ -9639,6 +9672,13 @@ def chat_start():
 
     thread.last_at = now
     thread.closed = False
+
+    # Клиент email-ін кез келген хабарда жазса да, танып аламыз
+    if email_notify is not None:
+        found = email_notify.find_email(text)
+
+        if found:
+            thread.email = found
 
     replies = [message]
 
@@ -10195,6 +10235,7 @@ def chat(id=None):
         messages=messages,
         answers=answers,
         show_closed=show_closed,
+        mail_ready=bool(email_notify and email_notify.is_enabled()),
         unread_total=chat_unread_total(),
         stats={
             "new": Booking.query.filter_by(status="Новая").count(),
@@ -10239,6 +10280,22 @@ def chat_reply(id):
         thread.bot_done = True
 
         db.session.commit()
+
+        # Клиент сайтта болмаса, жауап поштасына барады (1 минуттан соң)
+        if email_notify is not None and thread.email:
+            language = thread.language if thread.language in LANGUAGE_CODES \
+                else DEFAULT_LANGUAGE
+
+            email_notify.notify_client(
+                current_app._get_current_object(),
+                thread.id,
+                message.id,
+                "{}{}#chat={}".format(
+                    site_base(),
+                    url_for("site.index", language=language),
+                    thread.token,
+                ),
+            )
 
     # Бет JavaScript арқылы жіберсе — жауапты JSON-мен қайтарамыз.
     # Сонда бет қайта жүктелмейді: хабар орнында шығады, курсор қалады.
@@ -10285,6 +10342,8 @@ def chat_messages(id):
         "ok": True,
         "messages": [_chat_json(row) for row in rows],
         "unread_total": chat_unread_total(),
+        "email": thread.email or "",
+        "email_note": thread.email_note or "",
     })
 
 
@@ -11559,7 +11618,35 @@ def settings_page():
         groups=SETTING_FIELDS,
         values=values,
         usd_rate=usd_rate(),
+        mail_ready=bool(email_notify and email_notify.is_enabled()),
+        mail_from=email_notify.sender() if email_notify else "",
     )
+
+
+@admin_bp.post("/settings/mail-test")
+@login_required
+def mail_test():
+    """Өзіңнің поштаңа сынақ хат — баптау дұрыс па, соны көрсетеді."""
+
+    if email_notify is None or not email_notify.is_enabled():
+        flash("Почта ещё не подключена.", "error")
+        return redirect(url_for("admin.settings_page"))
+
+    link = site_base() + url_for("site.index", language="ru")
+
+    try:
+        email_notify.send(
+            email_notify.sender(),
+            *email_notify.build(
+                "ru", "", ["Это проверка. Так клиент увидит ваш ответ."], link
+            )
+        )
+        flash("Тестовое письмо отправлено на " + email_notify.sender(), "success")
+    except Exception as error:
+        current_app.logger.warning("Email сынағы: %s", type(error).__name__)
+        flash("Не получилось: " + email_notify.explain(error) + ".", "error")
+
+    return redirect(url_for("admin.settings_page"))
 
 
 @admin_bp.post("/settings")

@@ -3910,3 +3910,9 @@ body.admin .grp h2.section, body.admin .grp th, body.admin .grp .month-title {
 body.admin .admin-card-head h2 { font-size: 15px; }
 body.admin .lang-tab { background: transparent; border-color: var(--line-2); color: var(--dim); }
 body.admin .lang-tab.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Чат: клиенттің поштасы */
+.chat-mail { margin: 0; padding: 9px 16px; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 12px; line-height: 1.5; flex: 0 0 auto; }
+.chat-mail:empty { display: none; }
+.chat-mail.is-error { color: #ff8a80; }
+.help-card > p { margin: 0 0 14px; line-height: 1.6; }

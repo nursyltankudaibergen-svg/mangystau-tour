@@ -431,8 +431,35 @@
         root.setAttribute("data-fresh", "1");
     }
 
+    /* Поштадағы "Чатты ашу" сілтемесі: .../ru/#chat=КОД
+       Код # белгісінен кейін тұр — серверге де, логқа да түспейді */
+    function fromMail() {
+        var found = /^#chat=([\w-]{16,40})$/.exec(window.location.hash);
+        if (!found) return false;
+
+        if (found[1] !== token) {
+            token = found[1];
+            write(KEY_TOKEN, token);
+            lastId = 0;
+            body.querySelectorAll("[data-id]").forEach(function (node) {
+                node.parentNode.removeChild(node);
+            });
+        }
+
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        return true;
+    }
+
+    var mailed = fromMail();
+
     if (token) {
         history();
         schedule();
     }
+
+    if (mailed) toggle(true);
+
+    window.addEventListener("hashchange", function () {
+        if (fromMail()) toggle(true);
+    });
 })();
