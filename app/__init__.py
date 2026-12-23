@@ -173,6 +173,11 @@ def create_app():
 
         _seed_once(seed_database)
 
+        # Код немесе дизайн жаңарды — сақталған беттер ескірді
+        from . import page_cache
+
+        page_cache.clear()
+
     return app
 
 

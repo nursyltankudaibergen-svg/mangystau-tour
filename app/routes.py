@@ -21,13 +21,15 @@ from flask import (
     Response,
 )
 
-from flask import g
+from flask import g, has_request_context
 
 from werkzeug.routing import BaseConverter
 
 from markupsafe import Markup, escape
 
 from . import db
+from . import page_cache
+from .page_cache import once
 from .models import SiteSetting, Tour, TourRoute, Booking, Review
 from .places_data import PLACES, PLACES_BY_KEY, UI as PLACE_UI
 
@@ -91,10 +93,10 @@ admin_bp = Blueprint("admin", __name__)
 # =========================================================
 
 def settings():
-    return {
+    return dict(once("settings", lambda: {
         x.key: x.value
         for x in SiteSetting.query.all()
-    }
+    }))
 
 
 # =========================================================
@@ -1198,6 +1200,37 @@ for _code, _rows in ROUTE_FALLBACK_I18N.items():
             _item["desc"].update(_extra["desc"])
 
 
+def _route_rows(tour_id):
+    """Турдың маршрут жолдары. all_route_rows() шақырылса — базасыз."""
+
+    ready = g.get("_all_routes") if has_request_context() else None
+
+    if ready is not None:
+        return ready.get(tour_id, [])
+
+    return once(("routes", tour_id), lambda: (
+        TourRoute.query
+        .filter_by(tour_id=tour_id)
+        .order_by(TourRoute.day_number, TourRoute.sort_order)
+        .all()
+    ))
+
+
+def all_route_rows():
+    """Бірнеше тур шығатын бетте: бәрін БІР сұраныспен аламыз."""
+
+    ready = {}
+
+    for row in (
+        TourRoute.query
+        .order_by(TourRoute.day_number, TourRoute.sort_order)
+        .all()
+    ):
+        ready.setdefault(row.tour_id, []).append(row)
+
+    g._all_routes = ready
+
+
 def routes_for(tour):
     """
     Турдың маршруттарын қайтарады.
@@ -1210,12 +1243,7 @@ def routes_for(tour):
     if tour is None:
         return []
 
-    rows = (
-        TourRoute.query
-        .filter_by(tour_id=tour.id)
-        .order_by(TourRoute.day_number, TourRoute.sort_order)
-        .all()
-    )
+    rows = _route_rows(tour.id)
 
     items = []
 
@@ -2324,6 +2352,12 @@ def gallery_uses_db():
 
 
 def gallery_slots():
+    """Бір бет ішінде базадан бір рет қана оқылады."""
+
+    return once("gallery_slots", _load_gallery_slots)
+
+
+def _load_gallery_slots():
     """
     [[блок 1 суреттері], [блок 2], [блок 3]]
 
@@ -3045,22 +3079,22 @@ def departures_for(tour=None, only_bookable=True, limit=0):
     if Departure is None:
         return []
 
-    query = Departure.query.filter(Departure.start_date >= date.today())
+    # Алдағы шығулар аз — бәрін бір рет алып, турға сай сүземіз
+    rows = list(once("departures", lambda: (
+        Departure.query
+        .filter(Departure.start_date >= date.today())
+        .order_by(Departure.start_date)
+        .all()
+    )))
 
     if tour is not None:
         tour_code = (getattr(tour, "code", "") or "").strip()
 
-        if tour_code:
-            query = query.filter(
-                db.or_(
-                    Departure.tour_id == tour.id,
-                    Departure.tour_code == tour_code,
-                )
-            )
-        else:
-            query = query.filter(Departure.tour_id == tour.id)
-
-    rows = query.order_by(Departure.start_date).all()
+        rows = [
+            r for r in rows
+            if r.tour_id == tour.id
+            or (tour_code and r.tour_code == tour_code)
+        ]
 
     if only_bookable:
         rows = [r for r in rows if departure_bookable(r)]
@@ -7781,6 +7815,27 @@ def newyear_context(language, values, today=None):
     return {"on": on, "year": year, "text": text}
 
 
+@site_bp.after_app_request
+def _refresh_pages(response):
+    """
+    Админкада бірдеңе өзгерсе немесе бронь түссе/тоқтатылса — сақталған
+    беттерді тазалаймыз. Чат хабарламалары беттерге әсер етпейді.
+    """
+
+    if request.method in ("GET", "HEAD", "OPTIONS"):
+        return response
+
+    endpoint = request.endpoint or ""
+
+    if ((endpoint.startswith("admin.") and "chat" not in endpoint
+            and endpoint != "admin.login")
+            or endpoint.startswith("site.booking")
+            or endpoint.startswith("site.cancel")):
+        page_cache.clear()
+
+    return response
+
+
 @site_bp.app_context_processor
 def _inject_site_context():
     """
@@ -7997,6 +8052,13 @@ def index():
     if moved:
         return moved
 
+    return page_cache.cached(site_base(), _index_html)
+
+
+def _index_html():
+
+    all_route_rows()
+
     tours = (
         Tour.query
         .filter_by(active=True)
@@ -8083,6 +8145,11 @@ def tour_detail(id):
 
     if moved:
         return moved
+
+    return page_cache.cached(site_base(), lambda: _tour_html(id))
+
+
+def _tour_html(id):
 
     tour = db.get_or_404(Tour, id)
 
@@ -8204,6 +8271,15 @@ def place_page(key):
 
     if moved:
         return moved
+
+    return page_cache.cached(
+        site_base(), lambda: _place_html(key, place, point)
+    )
+
+
+def _place_html(key, place, point):
+
+    all_route_rows()
 
     language = session.get("language", DEFAULT_LANGUAGE)
 

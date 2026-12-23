@@ -21,3 +21,9 @@
 {% if seo_noindex %}
 <meta name="robots" content="noindex,follow">
 {% endif %}
+
+{# Тінтуірді апарғанда не саусақ тигенде тур мен орын беті алдын ала
+   жүктеледі — басқанда бірден ашылады (Chrome, Edge). #}
+<script type="speculationrules">
+{"prefetch": [{"where": {"href_matches": ["/{{ language }}/tour/*", "/{{ language }}/place/*"]}, "eagerness": "moderate"}]}
+</script>
