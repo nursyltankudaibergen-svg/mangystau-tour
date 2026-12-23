@@ -36,7 +36,6 @@
 
     {# Турдың P / G қосқышы осы файлдан стиль алады #}
     <link rel="stylesheet" href="{{ asset('group.css') }}">
-    <link rel="stylesheet" href="{{ asset('scroll-fx.css') }}">
 </head>
 
 <body>
@@ -152,14 +151,9 @@
                     </span>
                 </div>
 
-                {# Көп күндік турда күндер жолмен қосылады (scroll-fx.js).
-                   Бір күндік турда бұлар — таңдайтын бағыттар, сондықтан
-                   жол сызылмайды. #}
-                {% set trail = meta.unit == 'day' and routes|length > 1 %}
-                <ul class="routes-list{% if trail %} is-trail{% endif %}">
-                    {% if trail %}<li class="trail-line" aria-hidden="true" data-reveal-bound="1"><i></i></li>{% endif %}
+                <ul class="routes-list">
                     {% for route in routes %}
-                    <li{% if trail %} data-reveal-bound="1"{% endif %}>
+                    <li>
                         <button
                             type="button"
                             class="route-card"
@@ -920,7 +914,6 @@
 })();
 </script>
 
-<script src="{{ asset('scroll-fx.js') }}" defer></script>
 <script src="{{ asset('reveal.js') }}" defer></script>
 
 </body>
