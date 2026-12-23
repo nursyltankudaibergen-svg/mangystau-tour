@@ -44,6 +44,7 @@
     <link rel="stylesheet" href="{{ asset('group.css') }}">
     <link rel="stylesheet" href="{{ asset('place.css') }}">
     <link rel="stylesheet" href="{{ asset('map-scroll.css') }}">
+    <link rel="stylesheet" href="{{ asset('scroll-fx.css') }}">
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 </head>
@@ -66,6 +67,7 @@
 
     {# Видео autoplay үшін muted + playsinline МІНДЕТТІ —
        браузерлер дыбысы бар видеоны өздігінен жібермейді. #}
+    <div class="hero-media">
     <video
         class="hero-video"
         autoplay
@@ -80,6 +82,7 @@
     </video>
 
     <div class="hero-overlay"></div>
+    </div>
 
     <div class="hero-content">
 
@@ -590,6 +593,7 @@ document.addEventListener("DOMContentLoaded", function () {
 <script src="{{ asset('gallery.js') }}" defer></script>
 
 <script src="{{ asset('map-scroll.js') }}" defer></script>
+<script src="{{ asset('scroll-fx.js') }}" defer></script>
 <script src="{{ asset('reveal.js') }}" defer></script>
 
 </body>
