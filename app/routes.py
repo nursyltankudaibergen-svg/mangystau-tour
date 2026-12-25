@@ -9205,9 +9205,10 @@ def booking_mail(item, event, delay=None):
                 (words.bs_guests, item.guests or 1),
                 (words.bs_total, price),
             ],
+            # Қысқа тура сілтеме: бағыттайтын (redirect) сілтемені
+            # пошталар спам деп санауы мүмкін
             site_base() + url_for(
-                "site.set_language", lang=language,
-                next=url_for("site.booking_status", code=code),
+                "site.booking_status", code=code, lang=language
             ),
             settings().get("whatsapp", ""),
         )
@@ -9360,6 +9361,13 @@ def prep_list(booking, language):
 @site_bp.get("/booking/<code>")
 def booking_status(code):
     """Брондаудың беті: нөмірі, мәліметі және бас тарту түймесі."""
+
+    # Хаттан келді: клиенттің тілін қоямыз
+    if request.args.get("lang") in LANGUAGE_CODES:
+        session["language"] = request.args["lang"]
+        session.permanent = True
+
+        return redirect(url_for("site.booking_status", code=code))
 
     item = find_booking_by_code(code)
 
@@ -11783,12 +11791,12 @@ def mail_test():
 
     try:
         email_notify.send(
-            email_notify.sender(),
+            email_notify.inbox(),
             *email_notify.build(
                 "ru", "", ["Это проверка. Так клиент увидит ваш ответ."], link
             )
         )
-        flash("Тестовое письмо отправлено на " + email_notify.sender(), "success")
+        flash("Тестовое письмо отправлено на " + email_notify.inbox(), "success")
     except Exception as error:
         current_app.logger.warning("Email сынағы: %s", type(error).__name__)
         flash("Не получилось: " + email_notify.explain(error) + ".", "error")

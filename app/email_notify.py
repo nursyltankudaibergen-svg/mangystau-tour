@@ -21,6 +21,10 @@
     MAIL_HOST=smtp.mail.ru
     MAIL_PORT=465
 
+  Өз доменіңнен жіберсең (логин мен адрес бөлек болса):
+    MAIL_FROM=info@mangystautour.kz
+    MAIL_REPLY_TO=жауап келетін адрес
+
 Бапталмаса, модуль үнсіз тұрады, бот та email сұрамайды.
 Пароль ешқайда жазылмайды: логта да, админкада да көрінбейді.
 """
@@ -75,7 +79,13 @@ def is_enabled():
 
 
 def sender():
-    return _value("MAIL_USER")
+    """Клиент көретін адрес."""
+    return _value("MAIL_FROM") or _value("MAIL_USER")
+
+
+def inbox():
+    """Сынақ хат баратын адрес — өз поштаң."""
+    return _value("MAIL_REPLY_TO") or sender()
 
 
 class BadSettings(Exception):
@@ -154,9 +164,14 @@ def send(to, subject, plain, html):
 
     message = EmailMessage()
     message["Subject"] = subject
-    message["From"] = formataddr(("Mangystau Tour", user))
+    # MAIL_FROM — логиннен бөлек адрес (өз доменіңнен жібергенде)
+    address = _value("MAIL_FROM") or user
+    message["From"] = formataddr(("Mangystau Tour", address))
+    if _value("MAIL_REPLY_TO"):
+        message["Reply-To"] = _value("MAIL_REPLY_TO")
+    message["Auto-Submitted"] = "auto-generated"
     message["To"] = to
-    message["Message-ID"] = make_msgid(domain=user.split("@")[-1])
+    message["Message-ID"] = make_msgid(domain=address.split("@")[-1])
     message.set_content(plain)
     message.add_alternative(html, subtype="html")
 
@@ -362,7 +377,7 @@ def build_booking(event, language, name, rows, link, whatsapp=""):
     plain = [hello, text, "\n".join("{}: {}".format(a, b) for a, b in rows),
              "{}: {}".format(button, link)]
     if digits:
-        plain.append("WhatsApp: https://wa.me/" + digits)
+        plain.append("WhatsApp: +" + digits)
     plain = "\n\n".join(plain + ["—\n" + footer])
 
     table = "".join(
@@ -385,8 +400,8 @@ def build_booking(event, language, name, rows, link, whatsapp=""):
     ).format(
         title=escape(title), hello=escape(hello), text=escape(text), table=table,
         link=escape(link, quote=True), button=escape(button), footer=escape(footer),
-        wa='<p style="margin:0">WhatsApp: <a href="https://wa.me/{0}" '
-           'style="color:#e65100">+{0}</a></p>'.format(digits) if digits else "",
+        # wa.me сілтемесін қоймаймыз: қысқа сілтемелер спам белгісі
+        wa='<p style="margin:0">WhatsApp: +{}</p>'.format(digits) if digits else "",
     )
     return title + " · Mangystau Tour", plain, html
 
