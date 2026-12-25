@@ -73,6 +73,10 @@ def sender():
     return _value("MAIL_USER")
 
 
+class BadSettings(Exception):
+    """.env ішіндегі мән дұрыс емес. Мәтіні менеджерге көрсетіледі."""
+
+
 def find_email(text):
     """Мәтін ішіндегі email. Жоқ болса — бос жол."""
     found = EMAIL_RE.search(str(text or "")) if "@" in str(text or "") else None
@@ -133,7 +137,15 @@ def send(to, subject, plain, html):
     port = _value("MAIL_PORT")
 
     if "gmail" in host:
-        password = password.replace(" ", "")      # Google 4-4-4-4 қылып көрсетеді
+        # Google 4-4-4-4 қылып көрсетеді. Көшіргенде көрінбейтін ерекше
+        # бос орын да түседі — бәрін алып тастаймыз.
+        password = re.sub(r"[\s\u00a0\u2000-\u200f\u2060\ufeff]+", "", password)
+
+    if not password.isascii() or not user.isascii():
+        raise BadSettings(
+            "в MAIL_USER или MAIL_PASSWORD есть русские буквы или лишние "
+            "символы, наберите их заново английскими"
+        )
 
     message = EmailMessage()
     message["Subject"] = subject
@@ -168,6 +180,8 @@ def send(to, subject, plain, html):
 
 def explain(error):
     """Қатені менеджерге түсінікті тілде (админка орысша)."""
+    if isinstance(error, BadSettings):
+        return str(error)
     if isinstance(error, smtplib.SMTPAuthenticationError):
         return "почта не приняла логин или пароль приложения"
     if isinstance(error, smtplib.SMTPRecipientsRefused):
@@ -177,7 +191,12 @@ def explain(error):
             or (isinstance(error, OSError)
                 and not isinstance(error, smtplib.SMTPException))):
         return "нет связи с почтовым сервером (возможно, хостинг закрыл порты 465 и 587)"
-    return "письмо не отправлено"
+
+    # Белгісіз қате: түрі мен кодын көрсетеміз, құпия дерек жоқ
+    code = getattr(error, "smtp_code", "")
+    return "письмо не отправлено ({}{})".format(
+        type(error).__name__, " {}".format(code) if code else ""
+    )
 
 
 def notify_client(app, thread_id, message_id, link):
