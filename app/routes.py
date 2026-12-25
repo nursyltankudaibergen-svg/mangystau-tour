@@ -4985,6 +4985,7 @@ TRANSLATIONS["en"].update({
     "bs_cancelled_text": "Your booking has been cancelled. If this was a mistake, contact us and we will restore it.",
     "bs_check_link": "Check a booking",
     "bs_new": "New",
+    "bs_mail_sent": "We also sent the details to {email}. If you don't see the email, check your Spam folder.",
     "bs_in_work": "In progress",
     "bs_confirmed": "Confirmed",
     "bs_cancelled": "Cancelled",
@@ -5016,6 +5017,7 @@ TRANSLATIONS["kz"].update({
     "bs_cancelled_text": "Брондауыңыз тоқтатылды. Егер бұл қателік болса, бізге хабарласыңыз — қайта қалпына келтіреміз.",
     "bs_check_link": "Брондауды тексеру",
     "bs_new": "Жаңа",
+    "bs_mail_sent": "Мәліметті {email} поштасына да жібердік. Хат көрінбесе, «Спам» папкасын қараңыз.",
     "bs_in_work": "Қаралуда",
     "bs_confirmed": "Расталды",
     "bs_cancelled": "Тоқтатылды",
@@ -5047,6 +5049,7 @@ TRANSLATIONS["ru"].update({
     "bs_cancelled_text": "Ваше бронирование отменено. Если это произошло по ошибке — напишите нам, мы восстановим заявку.",
     "bs_check_link": "Проверить бронирование",
     "bs_new": "Новая",
+    "bs_mail_sent": "Мы также отправили детали на {email}. Если письма нет, проверьте папку «Спам».",
     "bs_in_work": "В работе",
     "bs_confirmed": "Подтверждена",
     "bs_cancelled": "Отменена",
@@ -5078,6 +5081,7 @@ TRANSLATIONS["zh"].update({
     "bs_cancelled_text": "您的预订已取消。如果操作有误，请联系我们，我们会为您恢复。",
     "bs_check_link": "查询预订",
     "bs_new": "新申请",
+    "bs_mail_sent": "我们也已将详情发送至 {email}。如未收到，请查看垃圾邮件文件夹。",
     "bs_in_work": "处理中",
     "bs_confirmed": "已确认",
     "bs_cancelled": "已取消",
@@ -5109,6 +5113,7 @@ TRANSLATIONS["it"].update({
     "bs_cancelled_text": "La tua prenotazione è stata annullata. Se è stato un errore, scrivici e la ripristineremo.",
     "bs_check_link": "Controlla prenotazione",
     "bs_new": "Nuova",
+    "bs_mail_sent": "Abbiamo inviato i dettagli anche a {email}. Se non vedi l'email, controlla la cartella Spam.",
     "bs_in_work": "In lavorazione",
     "bs_confirmed": "Confermata",
     "bs_cancelled": "Annullata",
@@ -5140,6 +5145,7 @@ TRANSLATIONS["fr"].update({
     "bs_cancelled_text": "Votre réservation a été annulée. S'il s'agit d'une erreur, écrivez-nous et nous la rétablirons.",
     "bs_check_link": "Vérifier une réservation",
     "bs_new": "Nouvelle",
+    "bs_mail_sent": "Nous avons aussi envoyé les détails à {email}. Si vous ne voyez pas l'e-mail, vérifiez vos spams.",
     "bs_in_work": "En cours",
     "bs_confirmed": "Confirmée",
     "bs_cancelled": "Annulée",
@@ -5171,6 +5177,7 @@ TRANSLATIONS["pl"].update({
     "bs_cancelled_text": "Twoja rezerwacja została anulowana. Jeśli to pomyłka, napisz do nas — przywrócimy zgłoszenie.",
     "bs_check_link": "Sprawdź rezerwację",
     "bs_new": "Nowa",
+    "bs_mail_sent": "Szczegóły wysłaliśmy też na {email}. Jeśli nie widzisz wiadomości, sprawdź folder Spam.",
     "bs_in_work": "W trakcie",
     "bs_confirmed": "Potwierdzona",
     "bs_cancelled": "Anulowana",
@@ -5202,6 +5209,7 @@ TRANSLATIONS["ja"].update({
     "bs_cancelled_text": "予約はキャンセルされました。お間違いの場合はご連絡ください。元に戻します。",
     "bs_check_link": "予約の確認",
     "bs_new": "新規",
+    "bs_mail_sent": "詳細を {email} にもお送りしました。届かない場合は迷惑メールフォルダをご確認ください。",
     "bs_in_work": "対応中",
     "bs_confirmed": "確定",
     "bs_cancelled": "キャンセル済み",
@@ -8681,8 +8689,12 @@ def booking_group_post(form, tours, language, tr):
     if hasattr(booking_row, "code"):
         booking_row.code = generate_booking_code()
 
+    booking_row.language = language
+
     db.session.add(booking_row)
     db.session.commit()
+
+    booking_mail_new(booking_row)
 
     # --- TELEGRAM ---------------------------------------------
 
@@ -9090,8 +9102,12 @@ def booking():
     if hasattr(booking_row, "code"):
         booking_row.code = generate_booking_code()
 
+    booking_row.language = language
+
     db.session.add(booking_row)
     db.session.commit()
+
+    booking_mail_new(booking_row)
 
     # -----------------------------------------------------
     # TELEGRAM ХАБАРЛАМАСЫ
@@ -9116,6 +9132,128 @@ def booking():
     return redirect(
         url_for("site.booking_status", code=booking_code(booking_row), new=1)
     )
+
+
+# =========================================================
+# БРОНЬ ТУРАЛЫ ХАТ (email_notify.py)
+# =========================================================
+
+# Статус → хаттың түрі. «В работе» туралы хат бармайды.
+MAIL_EVENTS = {"Подтверждена": "confirmed", "Отменена": "cancelled"}
+
+
+def booking_mail(item, event, delay=None):
+    """
+    Клиентке бронь туралы хат. Кетсе — True.
+    Қате шықса да бронь бұзылмайды.
+    """
+
+    try:
+        if (email_notify is None or not email_notify.is_enabled()
+                or not email_notify.valid(item.email)):
+            return False
+
+        if event == "new":
+            # Біреу бөтен адрес жазып, хатпен мазаламасын:
+            # бір адреске тәулігіне 3 хаттан артық емес
+            day_ago = datetime.utcnow() - timedelta(days=1)
+
+            if Booking.query.filter(
+                Booking.email == item.email,
+                Booking.created_at >= day_ago,
+            ).count() > 3:
+                return False
+
+        elif item.tour_date and item.tour_date < date.today():
+            # Өтіп кеткен турдың статусын реттегенде хат жібермейміз
+            return False
+
+        language = item.language or ""
+
+        if language not in LANGUAGE_CODES:
+            language = "ru" if (item.phone or "").startswith("+7") else "en"
+
+        words = Tr(language)
+        when = date_label(item.tour_date, language) if item.tour_date else ""
+
+        if item.departure_id and Departure is not None:
+            departure = db.session.get(Departure, item.departure_id)
+
+            if departure is not None:
+                when = date_range_label(
+                    departure.start_date, departure.end_date, language
+                )
+
+        price = ""
+
+        if item.total_price:
+            price = "{} ₸".format(money(item.total_price))
+            rate = usd_rate()
+
+            if rate and language not in ("ru", "kz"):
+                price += " (≈ ${})".format(money(item.total_price / rate))
+
+        code = booking_code(item)
+
+        letter = email_notify.build_booking(
+            event, language, item.name,
+            [
+                (words.bs_number, code),
+                (words.bs_tour, item.tour),
+                (words.bs_route, item.route),
+                (words.tour_date, when),
+                (words.bs_guests, item.guests or 1),
+                (words.bs_total, price),
+            ],
+            site_base() + url_for(
+                "site.set_language", lang=language,
+                next=url_for("site.booking_status", code=code),
+            ),
+            settings().get("whatsapp", ""),
+        )
+
+        email_notify.notify_booking(
+            current_app._get_current_object(),
+            item.id, event, item.status or "", letter, delay,
+        )
+        return True
+
+    except Exception:
+        _db_rollback()
+        current_app.logger.exception("Email: бронь хатын құру сәтсіз")
+        return False
+
+
+def booking_mail_new(booking_row):
+    """Жаңа өтінім: хат кетсе, рақмет бетінде адресін көрсетеміз."""
+
+    email = booking_row.email
+
+    if booking_mail(booking_row, "new", delay=0):
+        session["booking_mail"] = email
+
+
+@admin_bp.app_template_global("booking_mail_line")
+def booking_mail_line(item):
+    """Админкаға: соңғы хат туралы бір жол."""
+
+    event, _, rest = (getattr(item, "mail_note", "") or "").partition("|")
+    state, _, value = rest.partition("|")
+
+    name = {"new": "Заявка получена", "confirmed": "Бронь подтверждена",
+            "cancelled": "Бронь отменена"}.get(event)
+
+    if not name:
+        return ""
+
+    if state != "ok":
+        return "«{}» не ушло: {}".format(name, value)
+
+    try:
+        when = datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ") + timedelta(hours=5)
+        return "«{}», {}".format(name, when.strftime("%d.%m.%Y %H:%M"))
+    except ValueError:
+        return "«{}»".format(name)
 
 
 # =========================================================
@@ -9253,6 +9391,7 @@ def booking_status(code):
         item=item,
         code=booking_code(item),
         is_new=request.args.get("new") == "1",
+        mail_to=session.pop("booking_mail", ""),
         status_key=CLIENT_STATUS_KEYS.get(item.status or "Новая", "bs_new"),
         is_cancelled=is_cancelled,
         days_left=days_left,
@@ -9286,6 +9425,8 @@ def booking_cancel(code):
             item.cancel_reason = reason
 
         db.session.commit()
+
+        booking_mail(item, "cancelled", delay=0)
 
         # Бізге Telegram-ға хабар
         if telegram_notify is not None:
@@ -10395,8 +10536,14 @@ def booking_status(id):
     value = (request.form.get("status") or "").strip()
 
     if value in BOOKING_STATUSES:
+        changed = (item.status or "Новая") != value
+
         item.status = value
         db.session.commit()
+
+        # Клиентке хат: 1 минуттан соң, статус сол күйі тұрса
+        if changed and value in MAIL_EVENTS:
+            booking_mail(item, MAIL_EVENTS[value])
 
     return redirect(request.referrer or url_for("admin.bookings"))
 

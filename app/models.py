@@ -353,6 +353,24 @@ class Booking(db.Model):
         nullable=True
     )
 
+    # Қай тілде броньдады — хат сол тілде барады (email_notify.py)
+    language = db.Column(
+        db.String(5),
+        default=""
+    )
+
+    # Қай статус туралы хат кетті: "confirmed" / "cancelled"
+    mailed_status = db.Column(
+        db.String(20),
+        default=""
+    )
+
+    # Соңғы хаттың күйі: "оқиға|ok|уақыт" немесе "оқиға|error|себебі"
+    mail_note = db.Column(
+        db.String(240),
+        default=""
+    )
+
     # "client" — клиенттің өзі, "admin" — менеджер
     cancelled_by = db.Column(
         db.String(20),

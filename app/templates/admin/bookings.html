@@ -342,6 +342,11 @@
                         <span>Email</span>
                         <strong>{{ b.email }}</strong>
                     </p>
+                    {% set mail_line = booking_mail_line(b) %}
+                    <p class="field">
+                        <span>Письмо клиенту</span>
+                        <strong>{{ mail_line or 'Ещё не отправляли' }}</strong>
+                    </p>
                     {% endif %}
 
                     <div class="booking-actions">
